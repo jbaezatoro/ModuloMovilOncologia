@@ -230,7 +230,7 @@ export class NotificationCoordinator {
   /**
    * Cancela y vuelve a programar todos los avisos del paciente. Se usa cuando el paciente da el
    * permiso «Alarmas y recordatorios»: los avisos que ya estaban programados quedaron inexactos y
-   * Android no los cambia solo. Mantiene los mismos UUID; si alguna cancelación falla, queda en
+   * Android no los cambia solo. Mantiene los mismos UUID. Si alguna cancelación falla, queda en
    * 'cancelacion_pendiente' y se resuelve en la próxima revisión, como siempre.
    */
   async rescheduleAll(

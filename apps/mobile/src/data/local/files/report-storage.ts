@@ -706,7 +706,7 @@ export async function shareReportPdf(pdfUri: string): Promise<ShareReportResult>
   return shareReportFile(pdfUri, 'pdf');
 }
 
-/** Borra las copias sin cifrar que se hicieron para compartir en una sesión anterior; los originales cifrados se quedan. */
+/** Borra las copias sin cifrar que se hicieron para compartir en una sesión anterior. Los originales cifrados se quedan. */
 export function cleanupTransientReportExports() {
   const directory = new Directory(Paths.cache, 'qc_share');
   if (!directory.exists) return;
@@ -718,7 +718,7 @@ export function cleanupTransientReportExports() {
 
 /**
  * Lista las rutas de los reportes guardados del paciente (PDF y XLSX).
- * Si la carpeta aún no existe devuelve []; otros errores de acceso se lanzan.
+ * Si la carpeta aún no existe devuelve []. Otros errores de acceso se lanzan.
  */
 export async function listPatientReports(
   pacienteId: string,
@@ -737,7 +737,7 @@ export async function listPatientReports(
 
 /**
  * Lista los datos de los reportes guardados del paciente, del más nuevo al más antiguo.
- * Los archivos que no son reportes se saltan; los errores reales al leer la carpeta se lanzan.
+ * Los archivos que no son reportes se saltan, pero los errores reales al leer la carpeta se lanzan.
  */
 async function listPatientReportsInternal(
   pacienteId: string,

@@ -28,7 +28,7 @@ export async function ingestMedicalFormBundle(
     validateConditionIntegrity(form);
   }
 
-  // 2. Se guardan los formularios y preguntas; uno que ya existe no puede cambiar
+  // 2. Se guardan los formularios y preguntas. Uno que ya existe no puede cambiar
   for (const form of forms) {
     const existing = await connection.first<FormDefinitionRecord>(
       'SELECT * FROM formulario_cache WHERE formulario_id = ? AND version = ?',

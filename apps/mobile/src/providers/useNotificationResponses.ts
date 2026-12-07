@@ -25,7 +25,7 @@ function openAgendaDestination(data: unknown) {
 
 /**
  * Atiende los avisos que el paciente toca (incluido el que abrió la app cerrada) y los que llegan
- * con la app abierta. El toque se guarda aunque la base aún no esté abierta; antes de navegar
+ * con la app abierta. El toque se guarda aunque la base aún no esté abierta. Antes de navegar
  * se revisa que el aviso sea del paciente activo.
  */
 export function useNotificationResponses({

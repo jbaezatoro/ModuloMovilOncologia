@@ -3,7 +3,7 @@ import * as Network from 'expo-network';
 import { Platform } from 'react-native';
 import type { PodcastEpisode } from './PodcastPlaybackContext';
 
-/** Enlaces del sitio de la autora, revisados el 28-10-2026, en el orden de la presentación CUIDAQUIMIO. */
+/** Enlaces del sitio de la autora, en el orden de la presentación CUIDAQUIMIO. */
 import { CUIDAQUIMIO_PODCASTS } from './podcast-catalog';
 export { CUIDAQUIMIO_PODCASTS } from './podcast-catalog';
 

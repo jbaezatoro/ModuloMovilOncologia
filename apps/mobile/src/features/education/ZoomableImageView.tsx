@@ -395,8 +395,8 @@ export const ZoomableImageView = forwardRef<ZoomableImageViewRef, ZoomableImageV
           );
           const duration = Date.now() - touchStartTimeRef.current;
 
-          // Cuenta como toque solo si fue con un dedo, casi sin moverse y breve;
-          // un arrastre o un pellizco no cuentan
+          // Cuenta como toque solo si fue con un dedo, casi sin moverse y breve.
+          // Un arrastre o un pellizco no cuentan
           const isTap =
             touchCountMaxRef.current === 1 &&
             !hasMovedBeyondSlopRef.current &&

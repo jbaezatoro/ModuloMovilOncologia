@@ -248,7 +248,7 @@ describe('P04 C10 immutable transport and owner states', () => {
   });
 });
 
-describe('P04 durable clinical writes (SQLite; native SDK acceptance is separate)', () => {
+describe('P04 durable clinical writes (SQLite, native SDK acceptance is separate)', () => {
   it('saves history, immutable SDK command and event in one transaction', async () => {
     const db = await database();
     await save(db);

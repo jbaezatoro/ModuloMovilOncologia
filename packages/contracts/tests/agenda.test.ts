@@ -67,7 +67,7 @@ describe('Agenda civil compartida por servidor y Android', () => {
     expect(normalized.dias_semana).toEqual([1, 7]);
     expect(normalized.titulo).toBe('  Mi horario  ');
   });
-  it('omite pausados, fechas ajenas y el tipo cumplido; conserva medicación', () => {
+  it('omite pausados, fechas ajenas y el tipo cumplido, y conserva medicación', () => {
     const now = '2026-10-29T10:00:00Z';
     const medication = {
       ...rule,

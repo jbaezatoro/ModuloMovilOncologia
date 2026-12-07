@@ -655,7 +655,7 @@ describe('Revocación del consentimiento desde la app (A.5, Ley 21.719)', () => 
     expect(h.session.getSnapshot().consentRevokedAt).toEqual(expect.any(String));
     expect(h.session.getSnapshot().uploadAllowed).toBe(false);
   });
-  // Auditoría ff82035, hallazgo #1: sin red, la marca local debe leerse igual al reiniciar.
+  // Sin red, la marca local debe leerse igual al reiniciar.
   it('al reiniciar sin servidor conserva la revocación en el estado', async () => {
     const h = harness();
     await login(h);
@@ -667,7 +667,7 @@ describe('Revocación del consentimiento desde la app (A.5, Ley 21.719)', () => 
     expect(restarted.session.getSnapshot().consentRevokedAt).toBe(at);
     expect(restarted.session.getSnapshot().uploadAllowed).toBe(false);
   });
-  // Hallazgo #2: renovar un token vencido no debe devolver el estado a context_ready.
+  // Renovar un token vencido no debe devolver el estado a context_ready.
   it('tras renovar un token vencido no vuelve a mostrar el contexto listo', async () => {
     const h = harness();
     await login(h);
@@ -685,7 +685,7 @@ describe('Revocación del consentimiento desde la app (A.5, Ley 21.719)', () => 
     expect(h.session.getState()).toBe('terms_pending');
     expect(h.session.getSnapshot().uploadAllowed).toBe(false);
   });
-  // Hallazgo #5: otra cuenta no hereda la marca aunque falle antes de consultar el consentimiento.
+  // Otra cuenta no hereda la marca aunque falle antes de consultar el consentimiento.
   it('al entrar con otra cuenta que falla antes del consentimiento no hereda la revocación', async () => {
     const h = harness();
     await login(h);
@@ -923,7 +923,7 @@ describe('Actualización automática y concurrente de identidad', () => {
       await expect(h.session.refreshIdentity()).rejects.toMatchObject({ kind: 'unavailable' });
       const me = () => h.calls.filter((call) => call.path === '/api/v1/auth/me').length;
       h.calls.splice(0);
-      // El primer pedido consulta; los siguientes, dentro de la espera, no salen a la red.
+      // El primer pedido consulta y los siguientes, dentro de la espera, no salen a la red.
       await expect(h.session.credentialsForSync()).rejects.toMatchObject({ kind: 'unavailable' });
       await expect(h.session.credentialsForSync()).rejects.toMatchObject({ kind: 'unavailable' });
       expect(me()).toBe(1);

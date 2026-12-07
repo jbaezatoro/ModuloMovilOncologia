@@ -186,7 +186,7 @@ describe('NotificationCoordinator', () => {
     expect(withSameNotifId).toHaveLength(1);
   });
 
-  it('pausa a B si A tiene cancelaciones pendientes; reintenta cancelaciones en la reconciliación y desbloquea a B', async () => {
+  it('pausa a B si A tiene cancelaciones pendientes, reintenta cancelaciones en la reconciliación y desbloquea a B', async () => {
     const db = open();
     await migrateDatabase(db);
     await seedPatientContextIfEmpty(db, patientA, patientB);
@@ -298,7 +298,7 @@ describe('NotificationCoordinator', () => {
     adapter.scheduled.clear();
     expect(adapter.scheduled.size).toBe(0);
 
-    // 3. Reconciliar nuevamente: el coordinador no debe confirmar 14 si hay 0 en Android; debe reprogramar
+    // 3. Reconciliar nuevamente: el coordinador no debe confirmar 14 si hay 0 en Android, debe reprogramar
     const res2 = await coordinator.reconcile(patientA);
     expect(res2.status).toBe('programada');
     expect(adapter.scheduled.size).toBe(res2.programadasConfirmadas);

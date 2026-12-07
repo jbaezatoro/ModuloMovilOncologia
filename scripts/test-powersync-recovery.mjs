@@ -137,7 +137,7 @@ system:
           break;
         }
       } catch {
-        /* La instancia nueva puede estar migrando o tomando su primera copia; se reintenta. */
+        /* La instancia nueva puede estar migrando o tomando su primera copia. Se reintenta. */
       }
     }
     if (!verified)

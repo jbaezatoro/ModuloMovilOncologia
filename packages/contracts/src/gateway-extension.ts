@@ -2,7 +2,7 @@ import extension from '../schemas/agenda-medication-v1.schema.json' with { type:
 import type { ContractDocument, JsonObject } from './documents.js';
 import { BACKUP_SECONDS } from './agenda.js';
 
-/** Agrega nuestras enmiendas sobre una copia; nunca modifica los esquemas originales ni los mensajes push. */
+/** Agrega nuestras enmiendas sobre una copia. Nunca modifica los esquemas originales ni los mensajes push. */
 export function withMedicationBinding(source: ContractDocument): ContractDocument {
   const document = structuredClone(source);
   const schemas = document.components.schemas as Record<string, JsonObject>;
@@ -59,9 +59,9 @@ export function withFastBackup(source: ContractDocument): ContractDocument {
 }
 
 /**
- * Enmienda del equipo a G-02 (24-11-2026): si una cuenta cerró sesión sin conexión, otra cuenta
+ * Enmienda del equipo a G-02: si una cuenta cerró sesión sin conexión, otra cuenta
  * puede registrar el push en el mismo teléfono. El registro anterior solo se libera si coinciden
- * la instalación y el token; si coincide solo uno de los dos, sigue siendo REGISTRO_EN_CONFLICTO.
+ * la instalación y el token. Si coincide solo uno de los dos, sigue siendo REGISTRO_EN_CONFLICTO.
  */
 export function withPhoneRelease(source: ContractDocument): ContractDocument {
   const document = structuredClone(source);

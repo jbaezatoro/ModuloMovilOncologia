@@ -5,8 +5,8 @@ export interface DailyFormContext {
   periodoClave: string; // dia:YYYY-MM-DD
   zonaHoraria: string;
   iniciadoEn: string; // fecha y hora UTC (ISO)
-  ventanaDesde: string; // UTC (ISO); inicio de las 24 horas que el paciente debe recordar
-  ventanaHasta: string; // UTC (ISO); fin de esas 24 horas
+  ventanaDesde: string; // UTC (ISO). Inicio de las 24 horas que el paciente debe recordar
+  ventanaHasta: string; // UTC (ISO). Fin de esas 24 horas
 }
 
 const CIVIL_DATE_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;

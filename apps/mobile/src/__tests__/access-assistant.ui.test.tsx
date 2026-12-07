@@ -1109,7 +1109,7 @@ describe('Incremento 6: UI de Acceso, Navegación Raíz, Sesión y Asistente', (
       ).toBeTruthy();
     });
 
-    describe('RNF-08: aviso permanente en todos los estados del asistente', () => {
+    describe('aviso permanente en todos los estados del asistente', () => {
       const aviso = 'Orientación educativa. No reemplaza a tu equipo de salud.';
 
       async function montarAsistente() {

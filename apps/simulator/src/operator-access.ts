@@ -6,7 +6,7 @@ import { ApiError } from './errors.js';
 
 /**
  * Da de alta a los operadores autorizados. Si no hay lista configurada, se mantienen los operadores
- * creados a mano; si hay lista, esa lista manda.
+ * creados a mano. Si hay lista, esa lista manda.
  */
 export async function ensureOperatorAccess(
   db: SqlClient,

@@ -32,7 +32,7 @@ afterEach(async () => {
   server = undefined;
 });
 
-describe('CORS del simulador (hallazgo ZAP del 28-11-2026)', () => {
+describe('CORS del simulador (aviso del escáner ZAP)', () => {
   it('por omisión no autoriza ningún origen de navegador', async () => {
     const base = await start();
     const get = await fetch(base + '/health', { headers: { origin: foreign } });
@@ -60,7 +60,7 @@ describe('CORS del simulador (hallazgo ZAP del 28-11-2026)', () => {
     expect(other.headers.get('access-control-allow-origin')).toBeNull();
   });
 
-  // Hallazgo ZAP 90004 (protección contra Spectre), que apareció al cerrar CORS; igual que en el gateway.
+  // Hallazgo ZAP 90004 (protección contra Spectre), que apareció al cerrar CORS. Es igual que en el gateway.
   it('declara Cross-Origin-Resource-Policy same-origin en las respuestas', async () => {
     const base = await start();
     for (const path of ['/health', '/api/v1/auth/me', '/ruta-inexistente'])

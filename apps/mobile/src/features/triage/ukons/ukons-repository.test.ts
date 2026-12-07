@@ -40,7 +40,7 @@ describe('Evaluaciones UKONS guardadas en el teléfono', () => {
     expect(history[0]).toMatchObject({ id: 'e1', outcome: 'amber' });
   });
 
-  it('el reintento idéntico no duplica; otro contenido con el mismo id se rechaza', async () => {
+  it('el reintento idéntico no duplica y otro contenido con el mismo id se rechaza', async () => {
     const db = harness.open();
     await migrateDatabase(db);
     const repo = createUkonsRepository(db, scope);

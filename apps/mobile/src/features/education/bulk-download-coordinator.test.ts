@@ -518,7 +518,7 @@ describe('Coordinador de descargas masivas de infografías (bulk-download-coordi
 
     vi.spyOn(storageService, 'downloadAndSaveInfographic').mockImplementation(
       async ({ resource }) => {
-        // Fallan los tres primeros recursos; solo el cuarto tiene éxito
+        // Fallan los tres primeros recursos y solo el cuarto tiene éxito
         if (resource.id === 'f-1' || resource.id === 'f-2' || resource.id === 'f-3') {
           throw new Error('Fallo de red en descarga');
         }

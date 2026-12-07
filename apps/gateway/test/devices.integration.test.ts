@@ -161,7 +161,7 @@ describe('Device HTTP with real PostgreSQL and authoritative C-01', () => {
       });
     },
   );
-  it('does not let B read, overwrite or revoke A; absent and foreign are neutral', async () => {
+  it('does not let B read, overwrite or revoke A, and absent and foreign are neutral', async () => {
     const a = body();
     await request('push-token', 'POST', a);
     for (const method of ['GET', 'DELETE']) {

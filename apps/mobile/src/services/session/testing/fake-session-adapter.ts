@@ -1,7 +1,7 @@
 import type { SessionAdapter } from '../session-adapter';
 import type { SessionResult, SessionState, SessionUser } from '../session-types';
 
-/** Cuentas inventadas para las pruebas; sus ids son los mismos que usa la base SQLite de prueba. */
+/** Cuentas inventadas para las pruebas. Sus ids son los mismos que usa la base SQLite de prueba. */
 export const TEST_USERS: readonly SessionUser[] = [
   { id: '11111111-1111-4111-8111-111111111111', name: 'Paciente de prueba A', isDemo: false },
   { id: '22222222-2222-4222-8222-222222222222', name: 'Paciente de prueba B', isDemo: false },

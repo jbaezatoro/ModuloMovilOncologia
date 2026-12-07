@@ -48,7 +48,7 @@ const YES_NO_UNKNOWN = [
   ['unknown', 'No sé'],
 ] as const;
 
-/** Temperatura escrita por la persona: 36, 36,5 o 36.5; null si no es un número válido. */
+/** Temperatura escrita por la persona: 36, 36,5 o 36.5. Devuelve null si no es un número válido. */
 export function parseTemperature(text: string): number | null {
   const value = text.trim().replace(',', '.');
   if (!/^\d{2}(\.\d)?$/.test(value)) return null;
@@ -116,7 +116,7 @@ function UkonsTriage() {
   useEffect(() => {
     if (hasTreatment) setTsac((old) => old ?? 'yes');
   }, [hasTreatment]);
-  // Si hay una temperatura anotada hace menos de 1 hora, se sugiere; D4: los demás signos
+  // Si hay una temperatura anotada hace menos de 1 hora, se sugiere. Los demás signos
   // vitales solo se muestran como referencia en el resultado.
   useEffect(() => {
     let live = true;
@@ -239,7 +239,7 @@ function UkonsTriage() {
   const header = (
     <View style={{ marginBottom: 8, alignItems: 'flex-start', gap: 6 }}>
       <StatusPill>Orientación de síntomas · UKONS</StatusPill>
-      {/* RNF-08: aviso visible en todas las pantallas de la orientación. */}
+      {/* Aviso visible en todas las pantallas de la orientación. */}
       <BodyText style={{ fontSize: 14 }}>
         Orientación de apoyo: no entrega diagnósticos y no reemplaza la atención de tu equipo de
         salud. La app no avisa a ningún profesional.

@@ -22,7 +22,7 @@ describe('P04 clinical file context fencing', () => {
     expect(lease).toThrow('contexto cambió');
     stopAgain();
   });
-  it('rejects reads without an owner context; public education remains readable', async () => {
+  it('rejects reads without an owner context, but public education remains readable', async () => {
     await expect(readClinicalFile(path, new Uint8Array([1]))).rejects.toThrow('contexto');
     expect(
       await readClinicalFile(

@@ -468,8 +468,8 @@ export class AgendaCoordinator {
         )?.tipo;
         await this.native.schedule(pushId, null, this.data(payload, 'push'), kind);
         this.assertContext();
-        // La alarma de respaldo solo se cancela cuando la app de verdad atendió el push;
-        // que el proveedor diga que lo envió no basta.
+        // La alarma de respaldo solo se cancela cuando la app de verdad atendió el push.
+        // Que el proveedor diga que lo envió no basta.
         await this.db.transaction(async (tx) => {
           this.assertContext();
           const owned = await tx.first<{ claim_id: string }>(

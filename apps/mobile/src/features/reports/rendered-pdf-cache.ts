@@ -17,7 +17,7 @@ export function rememberRenderedPdf(uri: string, patientId: string, base64: stri
   lastRendered = base64 ? { uri, patientId, base64 } : null;
 }
 
-/** Entrega el PDF solo si es de la misma ruta y paciente; en cualquier caso lo borra de memoria. */
+/** Entrega el PDF solo si es de la misma ruta y paciente. En cualquier caso lo borra de memoria. */
 export function takeRenderedPdf(
   uri: string | null | undefined,
   patientId: string | null | undefined,

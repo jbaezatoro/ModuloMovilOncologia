@@ -275,8 +275,8 @@ export async function openClinicalStore(
       resumeOnConsent();
       unregister();
     };
-    // Los datos locales se pueden usar antes de tener autorización de red;
-    // lo que decide si se sube algo es credentialsForSync.
+    // Los datos locales se pueden usar antes de tener autorización de red.
+    // Lo que decide si se sube algo es credentialsForSync.
     void store
       .resume(
         session.getSnapshot().uploadAllowed && isRecoverableSessionPause(store.pauseCode)

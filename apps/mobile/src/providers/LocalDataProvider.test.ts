@@ -773,7 +773,7 @@ describe('LocalDataProvider Context Teardown and Operation Tracking', () => {
       manager.handleNotificationOpen(payload, dedupeKey),
     ]);
 
-    // Solo una debe abrir la pantalla; la otra se debe detectar como repetida
+    // Solo una debe abrir la pantalla y la otra se debe detectar como repetida
     const navigatedCount = [res1, res2].filter((r) => r.status === 'navigated').length;
     const duplicateCount = [res1, res2].filter((r) => r.status === 'duplicate').length;
     expect(navigatedCount).toBe(1);

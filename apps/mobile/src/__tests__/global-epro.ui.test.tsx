@@ -115,7 +115,7 @@ describe('active global ePRO UI', () => {
     mockRepo.submit.mockResolvedValue(draft.id);
     mockRepo.capture.mockResolvedValue(null);
   });
-  // Auditoría ff82035, hallazgo #13: mismo título y descripción que en Inicio.
+  // Mismo título y descripción que en Inicio.
   it('muestra el acceso a la orientación con el mismo título y descripción que Inicio', async () => {
     await render(<GlobalEproHubScreen />);
     expect(await screen.findByText('Orientación de síntomas')).toBeTruthy();

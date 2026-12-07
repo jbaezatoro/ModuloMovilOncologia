@@ -24,7 +24,7 @@ if urlparse(os.environ['RESTORE_DATABASE_URL']).path != '/'+sys.argv[1]:
     raise SystemExit('Restore URL/database mismatch')
 PY
 # Se revisan TODOS los destinos antes de crear alguno. Nunca se borra (DROP) nada,
-# no hay plan B automático y no se reinician servicios en uso.
+# no hay respaldo automático y no se reinician servicios en uso.
 for target in "$NEW_CLINICAL_DATABASE" "$NEW_GATEWAY_DATABASE" "$NEW_SYNC_DATABASE"; do
  exists=$("$ENGINE" exec "$DATABASE_CONTAINER" psql -XAt -v ON_ERROR_STOP=1 -U "$DATABASE_USER" -d postgres -c "SELECT count(*) FROM pg_database WHERE datname='$target'")
  [[ "$exists" == 0 ]] || { echo 'Refusing an existing database' >&2; exit 1; }

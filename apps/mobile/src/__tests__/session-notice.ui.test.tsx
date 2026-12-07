@@ -41,7 +41,7 @@ const base = {
 
 beforeEach(() => mockPush.mockClear());
 
-// Auditoría ff82035, hallazgo #8: el aviso aparece en Inicio solo cuando el paciente debe actuar.
+// El aviso aparece en Inicio solo cuando el paciente debe actuar.
 describe('Aviso de sesión en Inicio', () => {
   it.each([
     ['expired', 'Revisar sesión', '/perfil/sesion'],

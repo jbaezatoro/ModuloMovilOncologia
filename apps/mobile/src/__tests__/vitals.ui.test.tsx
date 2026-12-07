@@ -175,7 +175,7 @@ describe('VitalsDataScreens UI tests (Bloque 3)', () => {
       const sysInput = screen.getByLabelText('Presión sistólica (mmHg)');
       await fireEvent.changeText(sysInput, '120');
 
-      // La sistólica aislada es válida; la temperatura inválida impide el guardado.
+      // La sistólica aislada es válida, pero la temperatura inválida impide el guardado.
       await fireEvent.press(screen.getByRole('button', { name: 'Guardar registro' }));
 
       expect(screen.getByText('Temperatura: ingresa un número válido.')).toBeTruthy();

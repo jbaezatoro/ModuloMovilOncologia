@@ -118,7 +118,7 @@ export async function saveReminderWithActivation(
 
   if (targetHabilitado) {
     permissionState = await notificationAdapter.getPermissionState();
-    // En una edición normal (keep_existing) no se pide permiso; solo se revisa si el teléfono
+    // En una edición normal (keep_existing) no se pide permiso. Solo se revisa si el teléfono
     // puede mostrar avisos.
     if (
       intent !== 'keep_existing' &&

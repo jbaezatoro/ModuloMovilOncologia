@@ -32,7 +32,7 @@ export function PreferencesScreen() {
     notificationAdapter,
   } = useLocalData();
   const { theme: appTheme, paletteId, selectPalette } = useAppTheme();
-  // El interruptor guarda la preferencia de la app; Android puede bloquear los avisos aparte.
+  // El interruptor guarda la preferencia de la app, pero Android puede bloquear los avisos aparte.
   const [androidBlocked, setAndroidBlocked] = useState(false);
   const checkAndroidPermission = useCallback(async () => {
     const permission = await notificationAdapter?.getPermissionState().catch(() => null);

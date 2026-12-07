@@ -25,7 +25,7 @@ API_DOCS_ENABLED=false
 PREPARATION_ENABLED=false
 # Solo con una base VACÍA la primera vez: poner true a propósito y volver a false después de instalar.
 INITIALIZE_SYNTHETIC_DATABASE=false
-# Solo invitaciones; estos correos NO quedan como operadores.
+# Solo invitaciones. Estos correos NO quedan como operadores.
 EVALUATION_PATIENT_EMAILS=plataformaoncologica@gmail.com
 EXPO_ACCESS_TOKEN=
 # Opcional: clave de Google Gemini para que el asistente use IA real (gemini-3.5-flash-lite)

@@ -678,7 +678,7 @@ export function createFormRepository(
       const deliveryId = newId();
       const timestamp = now();
 
-      // Se inserta de una vez; si otro lo creó al mismo tiempo, no se duplica
+      // Se inserta de una vez. Si otro lo creó al mismo tiempo, no se duplica
       await database.run(
         `INSERT OR IGNORE INTO borrador_formulario (
           paciente_id, formulario_id, version, periodo_clave,

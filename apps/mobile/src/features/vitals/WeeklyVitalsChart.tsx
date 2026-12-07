@@ -473,7 +473,7 @@ export function WeeklyVitalsChart({ records }: WeeklyVitalsChartProps) {
                 Requiere orientación (≥ 37,5 °C o &lt; 36,0 °C)
               </Text>
             </View>
-            {/* Auditoría ff82035, hallazgo #12: el límite va en la leyenda para no tapar un punto. */}
+            {/* El límite va en la leyenda para no tapar un punto. */}
             <View style={styles.legendItem}>
               <View style={[styles.legendAlertLine, { borderColor: FEVER }]} />
               <Text style={styles.legendLabel}>Límite de alerta: 37,5 °C (línea punteada)</Text>
@@ -569,8 +569,8 @@ export function WeeklyVitalsChart({ records }: WeeklyVitalsChartProps) {
                   <Text
                     key={`valor-${day.dateIso}`}
                     numberOfLines={1}
-                    // La etiqueta es solo visual (TalkBack lee el valor en la columna y en la tabla);
-                    // con letra grande se achica para caber, en vez de cortarse con «…».
+                    // La etiqueta es solo visual (TalkBack lee el valor en la columna y en la tabla).
+                    // Con letra grande se achica para caber, en vez de cortarse con «…».
                     adjustsFontSizeToFit
                     minimumFontScale={0.6}
                     style={[
@@ -884,7 +884,7 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['theme']['colors'])
     dayColumn: {
       flex: 1,
       // 7 columnas de 48 no caben en teléfonos de 360 dp (Redmi 13C) y «Hoy» quedaba fuera de la
-      // tarjeta; 44 dp sigue cumpliendo el tamaño de objetivo táctil de WCAG 2.5.5.
+      // tarjeta. Con 44 dp se sigue cumpliendo el tamaño de objetivo táctil de WCAG 2.5.5.
       minWidth: 44,
       height: '100%',
       justifyContent: 'flex-end',

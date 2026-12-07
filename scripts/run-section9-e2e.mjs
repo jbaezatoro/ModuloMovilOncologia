@@ -418,7 +418,7 @@ try {
     });
   }
 
-  // E2E-05: si el perfil de A queda inactivo, el gateway lo rechaza; B sigue entrando
+  // E2E-05: si el perfil de A queda inactivo, el gateway lo rechaza y B sigue entrando
   {
     await clinicalDb.query(
       "UPDATE qc_demo_paciente SET perfil = jsonb_set(perfil, '{activo}', 'false'::jsonb) WHERE id=$1",

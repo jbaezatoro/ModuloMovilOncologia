@@ -1,7 +1,7 @@
 name: CD Universidad
 
-# Es el despliegue en el servidor de la universidad. Solo se llama cuando el CI de main pasó;
-# no hay forma manual ni por etiqueta de saltarse el CI.
+# Es el despliegue en el servidor de la universidad. Solo se llama cuando el CI de main pasó.
+# No hay forma manual ni por etiqueta de saltarse el CI.
 on:
   workflow_call:
 

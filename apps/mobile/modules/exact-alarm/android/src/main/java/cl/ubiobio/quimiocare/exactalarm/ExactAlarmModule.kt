@@ -42,7 +42,7 @@ class ExactAlarmModule : Module() {
               .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
           )
         } catch (e: ActivityNotFoundException) {
-          // Algunos fabricantes no tienen la pantalla «Alarmas y recordatorios»; en ese caso se abren
+          // Algunos fabricantes no tienen la pantalla «Alarmas y recordatorios». En ese caso se abren
           // los ajustes de la app, donde el paciente puede darlo.
           context.startActivity(
             Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)

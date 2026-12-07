@@ -39,7 +39,7 @@ afterEach(async () => {
   server = undefined;
 });
 
-describe('carácter nulo en las entradas (hallazgo ZAP del 28-11-2026)', () => {
+describe('carácter nulo en las entradas (aviso del escáner ZAP)', () => {
   it('rechaza con 422 un parámetro de consulta con U+0000 sin enviarlo a la base', async () => {
     const { base, nullReachedDb } = await start();
     const response = await fetch(base + '/api/v1/terminos/vigente?codigo=%00');

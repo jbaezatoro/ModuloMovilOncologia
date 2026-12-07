@@ -41,7 +41,7 @@ describe('strict original semantics and explicit compound extension', () => {
   it.each([false, null, '1', 2])('rejects noncontractual marker %j', (marker) => {
     expect(() => deriveConditionsVersion({ version_condiciones: marker }, [mother])).toThrow();
   });
-  it('derives only by key presence; exclusivity and compound rules require explicit markers', () => {
+  it('derives only by key presence, and exclusivity and compound rules require explicit markers', () => {
     expect(
       deriveConditionsVersion({}, [question('A', 'booleano', { requerida_si_activa: false })]),
     ).toBe(1);
@@ -149,7 +149,7 @@ describe('strict original semantics and explicit compound extension', () => {
     unknown.configuracion!.activacion_compuesta = { op: 'automatic' };
     expect(() => validateFormDefinition(form([mother, other, unknown], true))).toThrow();
   });
-  it('executes only the explicit conjunction and membership; inactive ancestors cannot activate descendants', () => {
+  it('executes only the explicit conjunction and membership, and inactive ancestors cannot activate descendants', () => {
     const edition = form([mother, other, compoundChild()], true);
     for (const [a, b, expected] of [
       [true, 1, true],

@@ -11,7 +11,7 @@ import { useAppTheme } from '../../providers/ThemeProvider';
 import { router } from 'expo-router';
 import { refreshMedicalTeam } from '../../data/local/clinical-context/refresh-medical-team';
 
-/** Sin internet no se envía la solicitud; si no se sabe si hay internet, se intenta igual. */
+/** Sin internet no se envía la solicitud. Si no se sabe si hay internet, se intenta igual. */
 async function isOnline(): Promise<boolean> {
   try {
     const state = await Network.getNetworkStateAsync();

@@ -15,7 +15,7 @@ import { useIdentity } from '../access/SessionScreens';
 import { useClinicalSyncSummary } from './ClinicalSyncNotice';
 import { syncPresentation } from './sync-presentation';
 
-/** El estado se muestra dentro de Inicio; no ocupa espacio fijo encima de las otras pantallas. */
+/** El estado se muestra dentro de Inicio y no ocupa espacio fijo encima de las otras pantallas. */
 export function RecordsStatusCard({ details = false }: { details?: boolean }) {
   const { snapshot, data, session } = useIdentity();
   const { summary } = useClinicalSyncSummary();

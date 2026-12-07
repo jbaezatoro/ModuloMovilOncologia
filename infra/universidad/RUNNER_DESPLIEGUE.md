@@ -28,7 +28,7 @@ No usar root, Docker ni otro usuario para el runner.
 cd "$HOME/actions-runner-quimiocare"
 read -rsp 'Token temporal: ' RUNNER_REGISTRATION_TOKEN
 printf '\n'
-./config.sh --url https://github.com/jbaeza-dev/ModuloMovilOncologia \
+./config.sh --url https://github.com/jbaezatoro/ModuloMovilOncologia \
   --token "$RUNNER_REGISTRATION_TOKEN" --name parra-quimiocare \
   --labels quimiocare-deploy --work _work
 unset RUNNER_REGISTRATION_TOKEN

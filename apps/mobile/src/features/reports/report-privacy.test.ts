@@ -47,8 +47,8 @@ const data: GenerateReportParams = {
     },
   ],
 };
-// Decisión del 24-11-2026: el reporte identifica al paciente con nombre y RUT para que el equipo
-// tratante lo archive en la ficha correcta; correo, código de vinculación e identificadores internos
+// El reporte identifica al paciente con nombre y RUT para que el equipo
+// tratante lo archive en la ficha correcta. Correo, código de vinculación e identificadores internos
 // nunca salen del teléfono. PDF, Excel y lectura accesible aplican la misma política.
 const omitted = [
   'PERSONAL_EMAIL_SENTINEL',

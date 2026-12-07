@@ -19,7 +19,7 @@ import { enterMutation, getActivePublishes } from '../src/mutation-gate.js';
 import { requireOperator } from '../src/preparation.js';
 
 async function powershell(script: string, args: string[]) {
-  // Los scripts de recuperación usan funciones de .NET que trae PowerShell 7; PowerShell 5 de Windows no sirve.
+  // Los scripts de recuperación usan funciones de .NET que trae PowerShell 7. PowerShell 5 de Windows no sirve.
   const binary = process.env.POWERSHELL_BIN ?? 'pwsh';
   const child = spawn(
     binary,
@@ -471,7 +471,7 @@ describe('Preparation HTTP with real PostgreSQL', () => {
       await db.query('UPDATE qc_demo_operador SET activo=true WHERE id=$1', [PATIENTS.A]);
     }
   });
-  it('does not authorize a patient as operator; is disabled by default', async () => {
+  it('does not authorize a patient as operator and is disabled by default', async () => {
     expect((await prep('categorias', { nombre: 'No autorizada' }, patientToken)).status).toBe(403);
     const enabled = config.preparationEnabled ?? false;
     config.preparationEnabled = false;

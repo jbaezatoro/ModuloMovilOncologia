@@ -172,7 +172,7 @@ describe('reportes P07 de capturas ePRO y estado de envío', () => {
     const html = buildReportHtml(shareable),
       wb = XLSX.read(generateReportXlsxBytes(shareable), { type: 'array' }),
       serialized = JSON.stringify(wb);
-    // Decisión del 24-11-2026: nombre y RUT identifican el reporte; correo y código nunca salen.
+    // Nombre y RUT identifican el reporte. Correo y código nunca salen.
     for (const secret of ['PRIVATE-EMAIL', 'PRIVATE-CODE']) {
       expect(html).not.toContain(secret);
       expect(serialized).not.toContain(secret);

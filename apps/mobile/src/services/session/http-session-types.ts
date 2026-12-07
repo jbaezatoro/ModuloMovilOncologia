@@ -42,7 +42,7 @@ export interface SessionSnapshot {
    */
   consentRevokedAt?: string | null;
   message: string | null;
-  /** Código corto del último error «no disponible» (ver `failureCode`); sin datos personales. */
+  /** Código corto del último error «no disponible» (ver `failureCode`). No lleva datos personales. */
   failureCode?: string | null;
   revision: number;
 }
@@ -72,7 +72,7 @@ export class SessionFailure extends Error {
 /**
  * Código que se muestra en la pantalla «Estado del acceso», por ejemplo `Q-ESPERA` o `G-502`.
  * Empieza con `G` (Google/Supabase) o `Q` (QuimioCare). Nunca trae textos de error, correos,
- * tokens ni ids; de un error inesperado solo se muestra el tipo (`INTERNO-TypeError`).
+ * tokens ni ids. De un error inesperado solo se muestra el tipo (`INTERNO-TypeError`).
  */
 export function failureCode(error: unknown): string {
   if (!(error instanceof SessionFailure)) {

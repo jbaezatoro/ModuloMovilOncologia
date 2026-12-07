@@ -16,7 +16,7 @@ const catalog = JSON.parse(
 const infographics = catalog.items.filter((item) => item.type === 'imagen');
 
 it('el límite permite guardar todas las infografías del catálogo, con margen', () => {
-  // Las 42 publicadas el 02-11-2026 suman 80,3 MB: el 77 % del límite, como en el Redmi (R15).
+  // Las 42 publicadas suman 80,3 MB: el 77 % del límite, como en el Redmi (R15).
   // El margen de 15 % sigue dejando espacio a una guía nueva del tamaño de la mayor (3,9 MB).
   expect(infographics).toHaveLength(42);
   expect(infographics.every((item) => (item.bytes ?? 0) > 0)).toBe(true);

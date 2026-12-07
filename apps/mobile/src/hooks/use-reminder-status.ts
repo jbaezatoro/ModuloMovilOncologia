@@ -100,7 +100,7 @@ export function useReminderStatus(options: UseReminderStatusOptions = {}) {
       options.now,
     ]),
   );
-  // Solo se actualiza mientras se ve Inicio; al volver del segundo plano también se revisa la hora.
+  // Solo se actualiza mientras se ve Inicio. Al volver del segundo plano también se revisa la hora.
   useFocusEffect(
     useCallback(() => {
       if (!data.sharedAgenda) return;

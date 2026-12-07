@@ -2,7 +2,7 @@ import type { UkonsGrade, UkonsProblemId } from './ukons-definition';
 import type { UkonsOutcome } from './ukons-engine';
 
 /**
- * Versión para pacientes de la UKONS Triage Tool v3, aprobada por el enfermero guía (01-12-2026, D1).
+ * Versión para pacientes de la UKONS Triage Tool v3, aprobada por el enfermero guía.
  * Cada opción corresponde a una celda del póster: se conserva su número de grado y, por lo tanto,
  * su color. Cuando varios grados comparten el mismo texto en el original (por ejemplo, dolor
  * torácico 1 a 4), se ofrece una sola opción con el primer grado de ese tramo. Los números de la
@@ -294,7 +294,7 @@ export const UKONS_NEUTROPENIA_TEXT =
   'Con quimioterapia, una temperatura de 37,5 °C o más, menor de 36,0 °C o un malestar general pueden ser señal de una infección grave. Necesitas evaluación urgente.';
 export const UKONS_MASKED_FEVER_TEXT =
   'Si tomaste paracetamol u otros analgésicos, corticoides, o estás deshidratado, puedes tener una infección aunque la temperatura sea normal.';
-// No consta una licencia escrita de UKONS: la atribución no afirma autorización (auditoría #7).
+// No consta una licencia escrita de UKONS: la atribución no afirma autorización.
 export const UKONS_ATTRIBUTION =
   'Basado en la UKONS Triage Tool v3 (2024) © P. Jones et al./UKONS. Prototipo académico.';
 

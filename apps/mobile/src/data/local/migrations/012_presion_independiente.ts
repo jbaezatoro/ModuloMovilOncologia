@@ -1,7 +1,7 @@
 export const PRESION_INDEPENDIENTE_VERSION = 12;
 
 // Solo se cambia la regla antigua que obligaba a registrar las dos presiones juntas. Los datos
-// e ids históricos se conservan; los rangos nuevos y la comparación sistólica/diastólica siguen
+// e ids históricos se conservan. Los rangos nuevos y la comparación sistólica/diastólica siguen
 // en la validación del contrato.
 export const PRESION_INDEPENDIENTE_SQL = `
 CREATE TABLE signos_vitales_v12 (

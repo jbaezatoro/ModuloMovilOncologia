@@ -12,7 +12,7 @@ afterEach(() => {
   harness.cleanup();
 });
 
-// El consentimiento lo maneja la sesión en línea; aquí solo se prueba la carga local de los términos.
+// El consentimiento lo maneja la sesión en línea. Aquí solo se prueba la carga local de los términos.
 describe('términos en SQLite', () => {
   it('inmutabilidad de términos: re-incorporar mismo contenido es idempotente, contenido modificado bajo misma versión es rechazado', async () => {
     const database = open();

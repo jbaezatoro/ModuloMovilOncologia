@@ -30,7 +30,7 @@ describe('OccurrenceScheduler', () => {
     // Si en Santiago son las 10:30 del 13 de Octubre de 2026 (13:30 UTC con UTC-3)
     const now = new Date('2026-10-13T13:30:00Z');
     const rule = fakeRule({
-      horasMinutos: ['08:00', '12:00'], // 08:00 ya pasó; 12:00 es futuro
+      horasMinutos: ['08:00', '12:00'], // 08:00 ya pasó y 12:00 es futuro
     });
 
     const result = calculateOccurrences([rule], [], {
@@ -39,7 +39,7 @@ describe('OccurrenceScheduler', () => {
       ventanaDias: 2, // ventana de 2 días que cubre completamente el día siguiente
     });
 
-    // Para el día de hoy, solo 12:00 debe figurar; 08:00 no debe estar
+    // Para el día de hoy, solo 12:00 debe figurar y 08:00 no debe estar
     const hoyOcurrencias = result.seleccionadas.filter((c) => c.fechaCivilLocal === '2026-10-13');
     expect(hoyOcurrencias).toHaveLength(1);
     expect(hoyOcurrencias[0].horaMinutoLocal).toBe('12:00');
@@ -179,7 +179,7 @@ describe('OccurrenceScheduler', () => {
       ventanaDias: 14,
     });
 
-    // Deben salir exactamente 14 avisos (1 por día; el del día 14 a las 21:00 queda fuera porque la ventana termina a las 10:00)
+    // Deben salir exactamente 14 avisos (1 por día, y el del día 14 a las 21:00 queda fuera porque la ventana termina a las 10:00)
     expect(result.seleccionadas).toHaveLength(14);
   });
 
@@ -226,7 +226,7 @@ describe('OccurrenceScheduler', () => {
     });
 
     // 14 días después: la ocurrencia del 27 de octubre a las 08:00 cae exactamente en finDeVentanaIso.
-    // El plan establece < finDeVentana, por lo que no debe incluirse la ocurrencia del día 27.
+    // La regla es < finDeVentana, por lo que no debe incluirse la ocurrencia del día 27.
     // Días que entran: del 14 al 26 de octubre (13 días = 13 avisos, porque el 13 a las 08:00 ya pasó).
     const fechas = result.seleccionadas.map((c) => c.fechaCivilLocal);
     expect(fechas).not.toContain('2026-10-27');

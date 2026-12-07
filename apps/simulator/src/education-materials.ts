@@ -146,7 +146,7 @@ export async function publishEducationMaterials(db: Database, publicBaseUrl: str
         ],
       );
     }
-    // El catálogo nuevo dice qué contenidos se retiran; lo publicado por otros no se toca.
+    // El catálogo nuevo dice qué contenidos se retiran. Lo publicado por otros no se toca.
     await client.query(
       'UPDATE contenido_educativo SET activo=false WHERE id=ANY($1::uuid[]) AND profesional_id=$2',
       [catalog.retiredIds, catalog.syntheticPublisherId],

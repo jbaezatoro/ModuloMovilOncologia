@@ -80,7 +80,7 @@ test('academic APKs include labelled triage review by default and respect explic
   }
 });
 
-test('immutable release passes Python verification; tampering and wrong publisher fail', async () => {
+test('immutable release passes Python verification, and tampering and wrong publisher fail', async () => {
   const temp = await mkdtemp(join(tmpdir(), 'qc-release-test-'));
   try {
     const output = join(temp, 'release');

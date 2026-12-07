@@ -76,7 +76,7 @@ export function isValidTimeHhMm(value: string | null | undefined): boolean {
 }
 
 /**
- * Convierte una fecha (o fecha con hora ISO) a YYYY-MM-DD; si no es válida, devuelve null.
+ * Convierte una fecha (o fecha con hora ISO) a YYYY-MM-DD. Si no es válida, devuelve null.
  */
 export function extractValidCivilDate(
   raw: string | null | undefined,

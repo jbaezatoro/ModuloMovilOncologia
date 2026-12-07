@@ -103,7 +103,7 @@ let autoPermissionRequested = false;
 
 /**
  * Registra este teléfono para recibir push. Si falta el permiso, el registro automático lo pide una
- * sola vez por apertura de la app; con `userInitiated` (un botón) se pide siempre que Android lo
+ * sola vez por apertura de la app. Con `userInitiated` (un botón) se pide siempre que Android lo
  * permita. Las demás llamadas automáticas solo consultan el permiso.
  */
 export async function registerNativePush(

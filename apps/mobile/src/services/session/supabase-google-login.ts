@@ -9,7 +9,7 @@ export interface GoogleLoginRuntime {
 }
 
 /**
- * Supabase maneja el estado de OAuth; qc_state asegura que la respuesta que vuelve a la app
+ * Supabase maneja el estado de OAuth y qc_state asegura que la respuesta que vuelve a la app
  * corresponda a esta misma solicitud PKCE.
  */
 export async function supabaseGoogleLogin(

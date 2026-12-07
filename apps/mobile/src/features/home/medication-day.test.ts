@@ -59,7 +59,7 @@ describe('Día de medicamentos vinculado a avisos confirmados', () => {
       build([{ ...rule, medicamento_paciente_id: medicine.medicamento_id }]).cards[0]!.slots,
     ).toEqual([]);
   });
-  it('excluye inactivos, futuros y terminados; aplica fechas inclusivas y el valor activo predeterminado del contrato', () => {
+  it('excluye inactivos, futuros y terminados, y aplica fechas inclusivas y el valor activo predeterminado del contrato', () => {
     expect(
       build(
         [rule],

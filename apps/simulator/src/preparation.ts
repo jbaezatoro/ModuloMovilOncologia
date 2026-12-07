@@ -74,7 +74,7 @@ export async function categoryName(client: SqlClient, value: unknown) {
   return row.nombre;
 }
 
-/** API privada para preparar la evaluación; sus datos nunca se agregan al contrato externo. */
+/** API privada para preparar la evaluación. Sus datos nunca se agregan al contrato externo. */
 export async function prepare(
   db: Database,
   config: SimulatorConfig,
