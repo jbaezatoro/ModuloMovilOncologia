@@ -45,7 +45,7 @@ export async function scopeEducationalCopies(
           throw new Error('La copia educativa no coincide con el original.');
         await temp.move(destination, { overwrite: false });
       } finally {
-        // En Android, File.move cambia la ruta del objeto original; se limpia solo la ruta de antes.
+        // En Android, File.move cambia la ruta del objeto original. Se limpia solo la ruta de antes.
         const originalTemporary = new File(temporaryUri);
         if (originalTemporary.exists) await originalTemporary.delete();
       }

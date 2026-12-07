@@ -1,7 +1,7 @@
 /**
- * El modo de demostración se quitó (`demo`) ya no es un APP_ENV válido y la app solo
+ * Se quitó el modo de demostración: `demo` ya no es un APP_ENV válido y la app solo
  * entra con Google. Esta función sigue existiendo porque el triage y el asistente, en revisión
- * médica, todavía la usan; en cualquier versión de la app devuelve `false`.
+ * médica, todavía la usan. En cualquier versión de la app devuelve `false`.
  */
 export function isDemoMode(): boolean {
   return process.env.EXPO_PUBLIC_APP_ENV === 'demo';

@@ -165,7 +165,7 @@ describe('Fidelidad Contractual y Especificaciones de Ejecución', () => {
       ),
     ).toEqual(['post']);
   });
-  it('la enmienda del 01-12-2026 fija el respaldo local en 30 s sin tocar la copia original', () => {
+  it('la enmienda fija el respaldo local en 30 s sin tocar la copia original', () => {
     const doc = getGatewayExecutionDoc() as unknown as {
       components: { schemas: Record<string, { properties: Record<string, unknown> }> };
       'x-enmiendas'?: { fecha: string }[];

@@ -154,7 +154,7 @@ describe('Recuperación automática de sesión sin interacción ni aceptación i
 });
 
 it('sin vincular, espera hasta 5 minutos entre consultas', async () => {
-  // Consultas a los 0, 2, 7, 22, 52 y 112 s; después, 2 min y luego 5 min sin vincular.
+  // Consultas a los 0, 2, 7, 22, 52 y 112 s. Después, 2 min y luego 5 min sin vincular.
   const h = harness();
   h.update({ state: 'clinical_incomplete', stale: false, uploadAllowed: false });
   h.refreshIdentity.mockImplementation(async () => undefined);

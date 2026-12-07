@@ -76,7 +76,7 @@ export function authenticator(config: GatewayConfig, log: Logger) {
     verify,
     /**
      * Verifica el JWT y después consulta el perfil en el servicio clínico. `beforeProfile` corre entre
-     * los dos pasos, con la cuenta ya verificada; sirve, por ejemplo, para aplicar el límite de
+     * los dos pasos, con la cuenta ya verificada. Sirve, por ejemplo, para aplicar el límite de
      * peticiones sin molestar al servicio clínico.
      */
     async authorize(

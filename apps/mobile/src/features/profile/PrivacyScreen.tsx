@@ -20,7 +20,7 @@ export function PrivacyScreen() {
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const revokedAt = snapshot.consentRevokedAt ?? null;
-  // Solo se puede retirar un consentimiento que el servidor confirmó como aceptado (auditoría #6).
+  // Solo se puede retirar un consentimiento que el servidor confirmó como aceptado.
   const consentInForce = canUpload(snapshot.consent ?? null, snapshot.terms ?? null);
 
   // Con la confirmación dentro de la tarjeta, dos toques sin querer bastaban

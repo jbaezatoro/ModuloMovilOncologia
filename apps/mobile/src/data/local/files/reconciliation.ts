@@ -14,7 +14,7 @@ export type ReconciliationOps = {
 /**
  * Pone de acuerdo las descargas registradas en la base con los archivos que hay en el disco:
  * 1) Si un archivo registrado ya no está en el disco, se marca como no disponible.
- * 2) Si hay un archivo en el disco sin registro, se borra; salvo que se esté escribiendo
+ * 2) Si hay un archivo en el disco sin registro, se borra, salvo que se esté escribiendo
  *    o que la revisión justo antes de borrar diga que hay que dejarlo.
  */
 export async function reconcileCopiesCore(

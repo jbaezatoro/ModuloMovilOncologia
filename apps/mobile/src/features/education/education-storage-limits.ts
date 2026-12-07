@@ -1,6 +1,6 @@
 /**
  * Cuánto espacio puede usar la biblioteca educativa en el teléfono. Debe alcanzar para todas las
- * infografías del catálogo (42 imágenes, 76,6 MB según el servidor el 25-11-2026), porque las de
+ * infografías del catálogo (42 imágenes, 76,6 MB según el servidor), porque las de
  * urgencias tienen que verse sin conexión.
  */
 export const EDUCATION_MAX_COPIES = 100;

@@ -3,7 +3,7 @@ import type { SqlConnection } from '../core/sql';
 
 /**
  * Inserta un síntoma en texto libre con su entrada en la cola de envío, como los guardaba la
- * versión anterior de la app (RF-03 retiró ese registro). Sirve para probar que la migración, la
+ * versión anterior de la app (ese registro ya no existe). Sirve para probar que la migración, la
  * sincronización y los reportes siguen tratando bien ese historial.
  */
 export async function insertLegacySymptom(

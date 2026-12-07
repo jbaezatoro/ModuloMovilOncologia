@@ -45,7 +45,7 @@ export function withTimeout<T>(promise: Promise<T>, ms: number, message: string)
 }
 
 /**
- * Ejecuta `run` con tiempo máximo y lo repite solo si no respondió; cualquier otro error se
+ * Ejecuta `run` con tiempo máximo y lo repite solo si no respondió. Cualquier otro error se
  * devuelve de inmediato. Si el último intento tampoco responde, falla con `TimeoutError`.
  */
 export async function retryOnTimeout<T>(

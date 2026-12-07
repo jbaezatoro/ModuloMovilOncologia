@@ -6,7 +6,7 @@ import { useOptionalLocalData } from '../../providers/LocalDataProvider';
 import { KEPT_ON_PHONE } from '../../data/sync/paused-command';
 import type { SyncSummary } from './sync-presentation';
 
-/** Código del motivo guardado; vacío si falta o está dañado, para no confundirlo con un problema de sesión. */
+/** Código del motivo guardado. Queda vacío si falta o está dañado, para no confundirlo con un problema de sesión. */
 const SESSION_CODE =
   "coalesce(CASE WHEN json_valid(error_json) THEN json_extract(error_json,'$.code') END,'')";
 

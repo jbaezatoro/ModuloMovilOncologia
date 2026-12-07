@@ -145,8 +145,8 @@ export function handleAgendaNotification(data: unknown, opened = false) {
 if (!TaskManager.isTaskDefined(TASK))
   TaskManager.defineTask<Notifications.NotificationTaskPayload>(TASK, async ({ data, error }) => {
     if (error || !data) return;
-    // Con la app cerrada, Android entrega los datos como texto JSON en data.dataString;
-    // con la app abierta llegan en content.data.
+    // Con la app cerrada, Android entrega los datos como texto JSON en data.dataString.
+    // Con la app abierta llegan en content.data.
     let payload: unknown = data;
     if (object(data) && object(data.data) && typeof data.data.dataString === 'string') {
       try {
@@ -257,7 +257,7 @@ export async function activateNativeAgenda(session: HttpSessionAdapter, store: C
       taskRegistered = true;
     }
   } catch {
-    /* La alarma local sigue activa; la pantalla avisa que no se pudo activar en segundo plano. */
+    /* La alarma local sigue activa y la pantalla avisa que no se pudo activar en segundo plano. */
   }
   return {
     coordinator,

@@ -207,7 +207,7 @@ export function createSimulator(
         send(res, 200, { status: 'ok', service: config.service });
         return;
       }
-      // Solo datos públicos del contenido educativo; nada de pacientes ni operadores.
+      // Solo datos públicos del contenido educativo, nada de pacientes ni operadores.
       if (
         config.service === 'clinical' &&
         req.method === 'GET' &&

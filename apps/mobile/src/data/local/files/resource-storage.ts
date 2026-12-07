@@ -323,7 +323,7 @@ export async function saveResourceWithCompensation(
             await adapter.deleteFile(finalUri);
           }
         } catch {
-          // No se pudo borrar; se deja aviso
+          // No se pudo borrar, así que se deja aviso
         }
         throw dbError;
       }
@@ -542,7 +542,7 @@ export async function readResourceFile(
  * Pone de acuerdo la tabla `descarga` de SQLite con los archivos que hay de verdad en la carpeta
  * del paciente, en ambos sentidos. Usa el candado del paciente (withPatientResourceLock) y vuelve a
  * revisar justo antes de borrar, para no eliminar algo que se confirmó mientras tanto.
- * Revisa .md, .png, .jpg y .jpeg con nombres nuestros; los archivos desconocidos y los que se
+ * Revisa .md, .png, .jpg y .jpeg con nombres nuestros. Los archivos desconocidos y los que se
  * están escribiendo no se tocan.
  */
 export async function reconcileResourceCopies(

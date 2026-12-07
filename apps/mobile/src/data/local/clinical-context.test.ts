@@ -18,7 +18,7 @@ describe('contexto clínico en SQLite', () => {
   it('seedPatientContextIfEmpty ejecuta su contenido en una única transacción sin errores de anidamiento y siembra contexto clínico y términos', async () => {
     const database = open();
     await migrateDatabase(database);
-    // seedPatientContextIfEmpty abre una transacción; no debe fallar con "Transacción anidada"
+    // seedPatientContextIfEmpty abre una transacción, así que no debe fallar con "Transacción anidada"
     await expect(seedPatientContextIfEmpty(database, patientA, patientB)).resolves.not.toThrow();
 
     const repoA = createPatientRepository(database, patientA, ids());

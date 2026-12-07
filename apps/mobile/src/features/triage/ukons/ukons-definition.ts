@@ -5,7 +5,7 @@
  * Cada problema tiene grados 0 a 4 y cada grado un color exactamente como en el póster:
  * G verde, A ámbar, R rojo. `urgent` marca las celdas que en el original indican llamar al 999
  * (en Chile, SAMU 131) o acudir de urgencia al Servicio de Urgencia. Los textos son los de la
- * herramienta traducida (para profesionales); la versión para pacientes se agrega en la pantalla.
+ * herramienta traducida (para profesionales). La versión para pacientes se agrega en la pantalla.
  * Fiebre CON y SIN tratamiento sistémico anticáncer (TSAC) no se eligen por grado: se calculan
  * con la temperatura (ver ukons-engine.ts).
  */

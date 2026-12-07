@@ -21,7 +21,7 @@ for (const envPath of [
   try {
     process.loadEnvFile(envPath);
   } catch {
-    // No hay archivo .env o no se pudo leer; se sigue con la clave del entorno
+    // No hay archivo .env o no se pudo leer. Se sigue con la clave del entorno
   }
 }
 

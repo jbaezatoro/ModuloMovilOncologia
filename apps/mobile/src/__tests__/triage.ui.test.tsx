@@ -48,7 +48,7 @@ jest.mock('../components/Screen', () => ({
     scrollRef?: { current: unknown };
   }) => {
     const { Text, View } = jest.requireActual<typeof import('react-native')>('react-native');
-    // La pantalla real comparte un ScrollView entre pasos; aquí se registra cómo se desplaza.
+    // La pantalla real comparte un ScrollView entre pasos. Aquí se registra cómo se desplaza.
     if (scrollRef) scrollRef.current = { scrollTo: mockScrollTo };
     return (
       <View>
@@ -90,7 +90,7 @@ jest.mock('../providers/ThemeProvider', () => ({
 
 import { parseTemperature, TriageScreen } from '../features/triage/UkonsTriageScreen';
 
-// RNF-08: toda pantalla de la orientación avisa que no entrega diagnósticos ni reemplaza al equipo.
+// Toda pantalla de la orientación avisa que no entrega diagnósticos ni reemplaza al equipo.
 const avisoRnf08 = /no entrega diagnósticos y no reemplaza la atención/;
 const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
 function avisos() {
@@ -98,7 +98,7 @@ function avisos() {
   expect(screen.queryAllByText(/UKONS Triage Tool v3 \(2024\).*Prototipo académico/).length).toBe(
     1,
   );
-  // Auditoría ff82035, hallazgo #7: no se afirma una autorización que no consta por escrito.
+  // No se afirma una autorización que no consta por escrito.
   expect(screen.queryAllByText(/usada con autorización/).length).toBe(0);
 }
 
@@ -135,7 +135,7 @@ describe('Orientación de síntomas con UKONS v3', () => {
     expect(parseTemperature('fiebre')).toBeNull();
   });
 
-  it('inicio: aviso RNF-08, atribución, contactos e historial vacío', async () => {
+  it('inicio: aviso de orientación, atribución, contactos e historial vacío', async () => {
     await render(<TriageScreen />);
     avisos();
     expect(screen.getByRole('button', { name: 'Llamar al SAMU 131' })).toBeTruthy();
@@ -182,7 +182,7 @@ describe('Orientación de síntomas con UKONS v3', () => {
     expect(screen.queryByText(/¿Tienes malestar general/)).toBeNull();
   });
 
-  it('un ámbar → contactar al equipo hoy; dos ámbar → rojo', async () => {
+  it('un ámbar → contactar al equipo hoy, dos ámbar → rojo', async () => {
     await basics();
     await press('Continuar');
     await press('Dolor');
@@ -218,7 +218,7 @@ describe('Orientación de síntomas con UKONS v3', () => {
     open.mockRestore();
   });
 
-  // Auditoría ff82035, hallazgo #4: cada paso empieza arriba y la urgencia queda a la vista.
+  // Cada paso empieza arriba y la urgencia queda a la vista.
   it('al cambiar de paso vuelve arriba de la pantalla', async () => {
     await basics();
     mockScrollTo.mockClear();
@@ -252,7 +252,7 @@ describe('Orientación de síntomas con UKONS v3', () => {
     expect(screen.getByText('Rojo · Temperatura 37,5 °C')).toBeTruthy();
   });
 
-  it('sin termómetro y con malestar → rojo; sin malestar → pide medir la temperatura', async () => {
+  it('sin termómetro y con malestar → rojo, sin malestar → pide medir la temperatura', async () => {
     await basics({ temperature: null, unwell: 'Sí' });
     await press('Continuar');
     await act(async () => {

@@ -1,6 +1,6 @@
 /* global window, document */
-// Inicio de sesión de la página de preparación. Los tokens viven solo en memoria, dentro de Swagger;
-// en el almacenamiento del navegador solo queda el intercambio PKCE, que dura poco.
+// Inicio de sesión de la página de preparación. Los tokens viven solo en memoria, dentro de Swagger.
+// En el almacenamiento del navegador solo queda el intercambio PKCE, que dura poco.
 
 function base64url(bytes) {
   return btoa(String.fromCharCode(...bytes))

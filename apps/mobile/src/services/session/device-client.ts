@@ -184,8 +184,8 @@ export class DeviceClient {
     if (!entries.some((e) => e.id === id)) entries.push({ owner, id });
     await this.session.vault.write(pendingKey, JSON.stringify(entries));
     this.assert(owner);
-    // La cola guardada es de cada cuenta y sobrevive a un cierre de sesión sin red;
-    // la cuenta B nunca envía lo pendiente de la cuenta A.
+    // La cola guardada es de cada cuenta y sobrevive a un cierre de sesión sin red.
+    // La cuenta B nunca envía lo pendiente de la cuenta A.
     try {
       await this.reconcilePending();
       await this.session.vault.remove(key);

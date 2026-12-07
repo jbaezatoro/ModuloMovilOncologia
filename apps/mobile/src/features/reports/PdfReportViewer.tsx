@@ -273,7 +273,7 @@ export function PdfReportViewer() {
     }
   };
 
-  // HTML del visor de PDF que corre en el WebView (si falla, se avisa; no se muestra otra cosa)
+  // HTML del visor de PDF que corre en el WebView (si falla, se avisa y no se muestra otra cosa)
   const usingShell = !pdfBase64 && !!shellHtml && jobState !== 'failed' && !sourceUri;
   const pdfJsHtml = viewerFailed
     ? null
@@ -431,7 +431,7 @@ export function PdfReportViewer() {
               javaScriptEnabled
               domStorageEnabled
               allowFileAccess={false}
-              // Solo sirve para que pdf.js cargue su worker desde los archivos de la app; no da acceso a nada más.
+              // Solo sirve para que pdf.js cargue su worker desde los archivos de la app. No da acceso a nada más.
               allowFileAccessFromFileURLs
               allowUniversalAccessFromFileURLs={false}
               onMessage={handleWebViewMessage}

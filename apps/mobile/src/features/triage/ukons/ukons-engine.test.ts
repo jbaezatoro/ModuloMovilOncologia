@@ -2,8 +2,8 @@ import { describe, expect, it } from 'vitest';
 import { UKONS_GRADED_PROBLEMS, UKONS_PROBLEMS, type UkonsGrade } from './ukons-definition';
 import { evaluateUkons, type UkonsInput } from './ukons-engine';
 
-// Matriz del póster A3 de UKONS v3, fila por fila y grados 0 a 4, verificada sobre la traducción
-// (30-11-2026). Se escribe aparte para no comparar la definición consigo misma.
+// Matriz del póster A3 de UKONS v3, fila por fila y grados 0 a 4, verificada sobre la traducción.
+// Se escribe aparte para no comparar la definición consigo misma.
 const POSTER = [
   'GARRR',
   'GRRRR',
@@ -128,7 +128,7 @@ describe('Fiebre CON TSAC (vía de neutropenia)', () => {
   it('temperatura normal con malestar general → rojo', () => {
     expect(run({ temperature: 36.8, unwell: 'yes' }).outcome).toBe('red');
   });
-  it('sin termómetro: malestar o «no sé» → rojo; sin malestar → sin hallazgo y se pide medir', () => {
+  it('sin termómetro: malestar o «no sé» → rojo, sin malestar → sin hallazgo y se pide medir', () => {
     expect(run({ temperature: null, unwell: 'yes' }).outcome).toBe('red');
     expect(run({ temperature: null, unwell: 'unknown' }).outcome).toBe('red');
     const r = run({ temperature: null, unwell: 'no' });
@@ -174,7 +174,7 @@ describe('Escalamientos de fatiga y diarrea', () => {
       }
     },
   );
-  it('sin inmunoterapia siguen ámbar; la diarrea 1 no escala', () => {
+  it('sin inmunoterapia siguen ámbar y la diarrea 1 no escala', () => {
     expect(run({ grades: { fatiga: 2 } }).outcome).toBe('amber');
     expect(run({ grades: { diarrea: 2 } }).outcome).toBe('amber');
     expect(run({ immunotherapy: 'yes', grades: { diarrea: 1 } }).outcome).toBe('amber');

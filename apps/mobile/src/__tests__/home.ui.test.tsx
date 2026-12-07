@@ -142,7 +142,7 @@ const mockLocalData = {
 
 jest.mock('../providers/LocalDataProvider', () => ({
   useLocalData: () => mockLocalData,
-  // El aviso de sesión de Inicio lee la sesión con este hook; sin sesión no se muestra.
+  // El aviso de sesión de Inicio lee la sesión con este hook. Sin sesión no se muestra.
   useOptionalLocalData: () => mockLocalData,
 }));
 
@@ -204,7 +204,7 @@ describe('HomeScreen UI tests (Bloque 2)', () => {
     });
   });
 
-  // Auditoría ff82035, hallazgo #13: la tarjeta de acceso describe la orientación UKONS v3.
+  // La tarjeta de acceso describe la orientación UKONS v3.
   it('describe la orientación de síntomas como basada en UKONS v3', async () => {
     await render(<HomeScreen />);
     expect(await screen.findByText('Orientación paso a paso basada en UKONS v3')).toBeTruthy();

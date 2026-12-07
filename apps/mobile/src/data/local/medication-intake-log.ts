@@ -25,7 +25,7 @@ export interface MedicationIntakeLogEntry {
   estado: 'taken' | 'omitted';
   notas?: string | null;
   registrado_en: string; // ISO 8601
-  rectificado_en?: string | null; // ISO 8601; se llena cuando se corrige una toma
+  rectificado_en?: string | null; // ISO 8601. Se llena cuando se corrige una toma
   estado_anterior?: 'taken' | 'omitted' | null;
   notas_anteriores?: string | null;
 }

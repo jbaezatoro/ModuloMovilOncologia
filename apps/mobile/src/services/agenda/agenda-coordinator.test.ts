@@ -133,7 +133,7 @@ async function setup(rules = [rule]) {
     },
   };
 }
-describe('Push y respaldo local de agenda (lógica; aceptación Android aparte)', () => {
+describe('Push y respaldo local de agenda (lógica, aceptación Android aparte)', () => {
   it.each(['signos', 'epro', 'medicacion'] as const)(
     'selecciona el motivo %s desde la regla local validada para respaldo y push',
     async (tipo) => {
@@ -251,7 +251,7 @@ describe('Push y respaldo local de agenda (lógica; aceptación Android aparte)'
     expect(s.native.presentations).toBe(0);
   });
   // Prueba S04 con dos teléfonos: el Redmi no conocía el horario creado en el otro teléfono y
-  // descartó el push; tampoco tenía respaldo local, así que no avisó.
+  // descartó el push. Tampoco tenía respaldo local, así que no avisó.
   describe('push de un horario que este teléfono aún no conoce', () => {
     const other: GatewayRecordatorio = {
       ...rule,

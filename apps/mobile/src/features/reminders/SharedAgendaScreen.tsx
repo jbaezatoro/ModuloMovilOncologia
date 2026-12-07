@@ -205,7 +205,7 @@ export function SharedAgendaScreen() {
         disabled={busy || !agenda}
         onPress={() => router.push('/recordatorios/editar')}
       />
-      {/* Auditoría ff82035, hallazgo #11: va antes de la lista para que se vea aunque haya muchos horarios. */}
+      {/* Va antes de la lista para que se vea aunque haya muchos horarios. */}
       {rules.some((rule) => rule.activo) && !deviceBlocked ? <ExactAlarmCard /> : null}
       {!rules.length && <BodyText>No tienes horarios confirmados.</BodyText>}
       {rules.map((rule) => {
@@ -432,7 +432,7 @@ const alarmStyles = StyleSheet.create({
   },
   daysRow: {
     flexDirection: 'row',
-    // Con letra grande los 7 días no caben en una línea; si no se dejan bajar de línea, el último queda cortado.
+    // Con letra grande los 7 días no caben en una línea. Si no se dejan bajar de línea, el último queda cortado.
     flexWrap: 'wrap',
     gap: 6,
     marginTop: 4,

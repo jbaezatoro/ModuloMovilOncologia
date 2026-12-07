@@ -150,7 +150,7 @@ describe('AssistantController', () => {
     expect(controller.getState()).toBe('response');
   });
 
-  it('reintento manual: si el texto es idéntico, preserva requestId; si cambia, genera nuevo UUID', async () => {
+  it('reintento manual: si el texto es idéntico, preserva requestId y si cambia, genera nuevo UUID', async () => {
     const adapter = new FakeAssistantAdapter({ simulatedDelayMs: 50 });
     let idCounter = 1;
     const newId = () => `uuid-${idCounter++}`;

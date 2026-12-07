@@ -9,7 +9,7 @@
 #   auth.user_id() IN (SELECT auth_subject FROM qc_demo_paciente WHERE estado_cuenta = 'activo')
 # por la equivalente de ese esquema, y validarse con validate-config.mjs dentro de la imagen
 # fijada de PowerSync. Estas reglas solo entregan catálogos (formularios, preguntas y contenido
-# educativo); los registros clínicos los sube la app a la API clínica (C-06 y C-10) y no pasan por aquí.
+# educativo). Los registros clínicos los sube la app a la API clínica (C-06 y C-10) y no pasan por aquí.
 config:
   edition: 3
 

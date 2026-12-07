@@ -136,7 +136,7 @@ export function createApp(
         next();
       },
       // Sin una sesión válida no se lee ni se valida el cuerpo, para no revelar qué espera la ruta.
-      // Aquí solo se verifica el JWT; el límite de peticiones y el perfil clínico vienen después.
+      // Aquí solo se verifica el JWT. El límite de peticiones y el perfil clínico vienen después.
       async (req: Request, _res: Response, next: () => void) => {
         await auth.verify(req.headers.authorization);
         next();

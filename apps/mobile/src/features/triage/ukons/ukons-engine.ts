@@ -8,13 +8,13 @@ import {
 
 /**
  * Reglas de la UKONS Triage Tool v3, sin cambios:
- * - todo verde = autocuidado; 1 ámbar = revisión dentro de 24 h; 2 o más ámbar = rojo;
- *   rojo = evaluación presencial lo antes posible; celda «999» = urgencia (en Chile, SAMU 131).
+ * - todo verde = autocuidado, 1 ámbar = revisión dentro de 24 h, 2 o más ámbar = rojo,
+ *   rojo = evaluación presencial lo antes posible, celda «999» = urgencia (en Chile, SAMU 131).
  * - Fiebre CON TSAC: ≥ 37,5 °C, < 36,0 °C o malestar general = rojo (vía de neutropenia).
- * - Fiebre SIN TSAC: 36,0–37,4 verde; < 36,0 o > 37,4 hasta 38,0 ámbar (37,5 exacto: ámbar, D6);
+ * - Fiebre SIN TSAC: 36,0–37,4 verde, < 36,0 o > 37,4 hasta 38,0 ámbar (37,5 exacto: ámbar),
  *   > 38,0 rojo.
- * - Fatiga y diarrea de grado 2 (ámbar) suben a rojo con inmunoterapia (o si no se sabe: prudencia);
- *   la diarrea también si persiste después del antidiarreico indicado.
+ * - Fatiga y diarrea de grado 2 (ámbar) suben a rojo con inmunoterapia (o si no se sabe: prudencia).
+ *   La diarrea también si persiste después del antidiarreico indicado.
  */
 export type UkonsOutcome = 'green' | 'amber' | 'red' | 'emergency';
 export type YesNoUnknown = 'yes' | 'no' | 'unknown';
@@ -28,7 +28,7 @@ export interface UkonsInput {
   temperature: number | null;
   /** Malestar general (escalofríos, sentirse enfermo). Con TSAC es criterio de fiebre. */
   unwell: YesNoUnknown;
-  /** Grado elegido por problema; los que no aparecen se consideran grado 0. */
+  /** Grado elegido por problema. Los que no aparecen se consideran grado 0. */
   grades: Readonly<Record<string, UkonsGrade>>;
   /** La diarrea persiste después del antidiarreico indicado para el esquema. */
   diarrheaPersists?: boolean;

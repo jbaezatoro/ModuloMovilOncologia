@@ -23,7 +23,7 @@ export type VitalValues = {
   presion_diastolica: number | null;
   pulso: number | null;
   saturacion_o2: number | null;
-  /** Puede faltar en registros antiguos; en uno nuevo es obligatorio. */
+  /** Puede faltar en registros antiguos, pero en uno nuevo es obligatorio. */
   dolor_ena?: number | null;
 };
 

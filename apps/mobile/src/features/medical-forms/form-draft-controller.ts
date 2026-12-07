@@ -60,8 +60,8 @@ export class FormDraftController {
 
   /**
    * Pide guardar el borrador.
-   * Con immediate en true (por ejemplo, al cambiar de sección o salir) se guarda al tiro;
-   * si no, se espera una pausa en la escritura (debounce).
+   * Con immediate en true (por ejemplo, al cambiar de sección o salir) se guarda de inmediato.
+   * Si no, se espera una pausa en la escritura (debounce).
    */
   queueSave(
     answers: Record<string, FormAnswerValue>,
@@ -153,7 +153,7 @@ export class FormDraftController {
     try {
       await this.inFlightPromise;
     } catch {
-      // No se lanza aquí para no romper el temporizador; el error queda en lastSaveError
+      // No se lanza aquí para no romper el temporizador. El error queda en lastSaveError
     }
 
     // Si mientras se guardaba llegó otro cambio, se guarda también

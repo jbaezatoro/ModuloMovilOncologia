@@ -1,10 +1,10 @@
 /**
  * Permiso de alarmas exactas de Android («Alarmas y recordatorios»).
  *
- * expo-notifications solo programa alarmas exactas si Android lo permite; si no, quedan inexactas
+ * expo-notifications solo programa alarmas exactas si Android lo permite. Si no, quedan inexactas
  * y el ahorro de batería (Doze) puede atrasarlas. Desde Android 14 ese permiso (SCHEDULE_EXACT_ALARM)
  * viene negado al instalar y el paciente lo debe dar en los ajustes.
- * Este archivo no usa código nativo, para poder probarlo; la versión real está en `exact-alarm-native.ts`.
+ * Este archivo no usa código nativo, para poder probarlo. La versión real está en `exact-alarm-native.ts`.
  */
 export interface ExactAlarmNativeModule {
   canScheduleExactAlarms(): boolean;

@@ -157,7 +157,7 @@ describe('Online consent in the actual screen and session adapter', () => {
     expect(session.getSnapshot().uploadAllowed).toBe(false);
     expect(mockRouterReplace).toHaveBeenCalledWith('/(tabs)');
   });
-  // RF-16 en el Redmi (29-11-2026): tras aceptar sin vinculación, la pantalla pedía aceptar otra vez.
+  // Error visto en el Redmi: tras aceptar sin vinculación, la pantalla pedía aceptar otra vez.
   it('after accepting without linkage, shows the acceptance as confirmed and does not ask again', async () => {
     const { session } = await setup(false, true);
     const first = await render(<OnlineConsentScreen />);

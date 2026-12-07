@@ -227,7 +227,7 @@ describe('Agenda compartida: interfaz confirmada', () => {
     expect(screen.getByText(/48 avisos fuera/)).toBeTruthy();
     expect(screen.getByText(/no registran una toma/)).toBeTruthy();
   });
-  // Auditoría ff82035, hallazgo #11: la tarjeta de alarmas exactas va antes de la lista de horarios.
+  // La tarjeta de alarmas exactas va antes de la lista de horarios.
   it('sin alarmas exactas muestra la tarjeta antes de la lista de horarios', async () => {
     const { Platform } = jest.requireActual<typeof import('react-native')>('react-native');
     const os = Platform.OS;

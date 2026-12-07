@@ -91,7 +91,7 @@ export function createClinicalConnectionController(
           return;
         }
       } else if (retryPaused === true) {
-        // Los pausados por la sesión siguen en la cola de PowerSync; los que quedaron aparte vuelven a ella.
+        // Los pausados por la sesión siguen en la cola de PowerSync. Los que quedaron aparte vuelven a ella.
         await retrySessionCommands(connection, scope);
         await retrySetAside?.();
         store.pauseCode = null;

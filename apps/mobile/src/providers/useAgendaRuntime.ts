@@ -20,7 +20,7 @@ async function cancelAllScheduled() {
 
 /**
  * Activa la agenda compartida del paciente activo: respeta si quiere avisos, registra el push
- * del teléfono y guarda el coordinador de avisos. Solo se prepara una vez a la vez; si mientras
+ * del teléfono y guarda el coordinador de avisos. Solo se prepara una vez a la vez. Si mientras
  * tanto cambió el paciente, el resultado se descarta.
  */
 export function useAgendaRuntime({
@@ -108,7 +108,7 @@ export function useAgendaRuntime({
           void registerNativePush(devices).catch(() => undefined);
         } else {
           // Sin vínculo aceptado no hay coordinador. Se espera el registro (que también pide el
-          // permiso) y se intenta de nuevo; si falla, la agenda queda vacía hasta la próxima actualización.
+          // permiso) y se intenta de nuevo. Si falla, la agenda queda vacía hasta la próxima actualización.
           const registered = await registerNativePush(devices).then(
             () => true,
             () => false,

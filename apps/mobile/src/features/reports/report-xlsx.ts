@@ -17,7 +17,7 @@ export function makeTextCell(value: string | null | undefined): XLSX.CellObject 
 }
 
 /**
- * Crea una celda numérica ('n'); si no hay valor, devuelve null (celda vacía).
+ * Crea una celda numérica ('n'). Si no hay valor, devuelve null (celda vacía).
  */
 export function makeNumberCell(value: number | null | undefined): XLSX.CellObject | null {
   if (value === null || value === undefined || !Number.isFinite(value)) {

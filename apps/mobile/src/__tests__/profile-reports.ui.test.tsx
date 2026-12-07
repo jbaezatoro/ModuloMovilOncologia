@@ -4,7 +4,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import React from 'react';
 import { AccessibilityInfo, Alert } from 'react-native';
 
-// El aviso de identificación aparece antes de cada «Compartir»; por defecto las pruebas lo confirman.
+// El aviso de identificación aparece antes de cada «Compartir». Por defecto las pruebas lo confirman.
 let mockShareChoice: 'Compartir' | 'Cancelar' = 'Compartir';
 function answerShareNotice() {
   mockShareChoice = 'Compartir';
@@ -328,7 +328,7 @@ describe('Profile y Reports UI (Bloque 5)', () => {
       announceSpy.mockRestore();
     });
 
-    // Auditoría ff82035, hallazgo #3: los seguimientos ePRO también permiten generar el reporte.
+    // Los seguimientos ePRO también permiten generar el reporte.
     it('con solo seguimientos ePRO en el período permite generar el reporte y los cuenta en el resumen', async () => {
       mockRepository.reports.getReportData.mockResolvedValue({
         ...mockReportData,

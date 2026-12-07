@@ -4,7 +4,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react-nativ
 import React from 'react';
 import { AccessibilityInfo, Alert } from 'react-native';
 
-// El aviso de identificación aparece antes de cada «Compartir»; por defecto las pruebas lo confirman.
+// El aviso de identificación aparece antes de cada «Compartir». Por defecto las pruebas lo confirman.
 let mockOnShareNotice: (() => void) | null = null;
 let mockEpoch = 0;
 const mockManager = { getPatientId: () => 'paciente-a', getContextEpoch: () => mockEpoch };
@@ -345,7 +345,7 @@ describe('Document Viewers UI (Etapa 5)', () => {
     });
   });
 
-  describe('PdfReportViewer mientras se genera el reporte (RNF-06)', () => {
+  describe('PdfReportViewer mientras se genera el reporte', () => {
     const generado = {
       persistentUri: '/mock/reports/paciente-a/nuevo.pdf',
       filename: 'reporte_paciente-a_30d_2026-11-11T12-00-00.pdf',

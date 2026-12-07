@@ -476,7 +476,7 @@ describe('authenticated HTTP against persistent PostgreSQL', () => {
     ).toBe(422);
     expect((await call('/api/v1/pacientes/me/signos-vitales')).status).toBe(401);
   });
-  it('persists signs and cuts ACK after commit; retry is200 with one row visible through a fresh DB connection', async () => {
+  it('persists signs and cuts ACK after commit, and retry is200 with one row visible through a fresh DB connection', async () => {
     const a = await session();
     await accept(a.access_token);
     await scenario('ACK_SIGNOS_PERDIDO');
@@ -654,7 +654,7 @@ describe('authenticated HTTP against persistent PostgreSQL', () => {
     const edition = FOLLOWUP_FORM as unknown as FormEdition;
     const values: Record<string, AnswerValue> = {};
     const question = (code: string) => edition.preguntas.find((q) => q.codigo === code)!;
-    // Se eligen opciones del formulario original solo para probar el envío; no se inventa ninguna regla clínica.
+    // Se eligen opciones del formulario original solo para probar el envío. No se inventa ninguna regla clínica.
     values[question('P0.1').id] = 'no';
     values[question('P6').id] = 'si';
     for (let pass = 0; pass < edition.preguntas.length; pass++) {
@@ -881,7 +881,7 @@ describe('authenticated HTTP against persistent PostgreSQL', () => {
       ).rows,
     ).toEqual([]);
   });
-  it('reactivation resets lost-ACK counter without erasing stored writes; reset is explicit and protected', async () => {
+  it('reactivation resets lost-ACK counter without erasing stored writes, and reset is explicit and protected', async () => {
     const a = await session();
     await accept(a.access_token);
     const input = sign();

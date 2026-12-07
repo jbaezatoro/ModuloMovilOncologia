@@ -74,7 +74,7 @@ fi
 systemctl --user daemon-reload
 systemctl --user start qc-postgres.service
 for attempt in {1..30}; do
- # La primera vez PostgreSQL arranca un servidor temporal sin red; hay que esperar al de verdad (TCP).
+ # La primera vez PostgreSQL arranca un servidor temporal sin red. Hay que esperar al de verdad (TCP).
  if podman exec qc-postgres pg_isready -h qc-postgres -U postgres; then break; fi
  [[ "$attempt" != 30 ]] || exit 1
  sleep 2

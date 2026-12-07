@@ -34,7 +34,7 @@ export function resetYouTubeLaunchDebounceForTesting(): void {
 
 /**
  * Abre un video educativo de YouTube, revisando antes que haya internet y evitando el doble toque.
- * Abrir el video y anotarlo en SQLite son pasos separados; antes de anotar, se revisa que el
+ * Abrir el video y anotarlo en SQLite son pasos separados. Antes de anotar, se revisa que el
  * paciente y la sesión sigan siendo los mismos.
  */
 export async function executeYouTubeLaunch(

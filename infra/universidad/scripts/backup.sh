@@ -52,7 +52,7 @@ mkdir "$out"
 "$ENGINE" exec "$DATABASE_CONTAINER" pg_dump -U "$DATABASE_USER" -Fc "$GATEWAY_DATABASE" > "$out/gateway.dump"
 mkdir "$out/media"
 # Los archivos de los contenedores tienen otro dueño (Podman sin root), así que se leen desde
-# su espacio de usuario. La copia queda a nombre del operador; al restaurar se le devuelve
+# su espacio de usuario. La copia queda a nombre del operador. Al restaurar se le devuelve
 # el dueño de la aplicación en el destino NUEVO.
 "${media_command[@]}" cp -a --no-preserve=ownership "$MEDIA_ROOT/educacion" "$out/media/educacion"
 if [[ -f "$HOME/quimiocare/current/manifest.json" ]]; then cp "$HOME/quimiocare/current/manifest.json" "$out/release.json"; fi

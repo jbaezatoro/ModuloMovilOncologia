@@ -133,7 +133,7 @@ describe('Weekly Vitals Chart UI (Etapa 8)', () => {
     expect(screen.queryByText(/38\.0/)).toBeNull();
   });
 
-  // Auditoría ff82035, hallazgo #12: coma decimal y límite de alerta en la leyenda.
+  // Coma decimal y límite de alerta en la leyenda.
   it('usa coma decimal en la temperatura y muestra el límite de alerta en la leyenda', async () => {
     await render(<WeeklyVitalsChart records={mockRecords} />);
     await fireEvent.press(screen.getByRole('tab', { name: 'Ver gráfica de Temperatura' }));

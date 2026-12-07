@@ -46,7 +46,7 @@ export function createUkonsRepository(db: SqlConnection, scope: UkonsScope) {
           [id],
         );
         if (old) {
-          // Es el mismo guardado repetido, así que no pasa nada; cualquier otro choque es un error.
+          // Es el mismo guardado repetido, así que no pasa nada. Cualquier otro choque es un error.
           if (old.paciente_id !== scope.patientId || old.environment !== scope.environment)
             throw new Error('La evaluación pertenece a otro contexto.');
           if (old.snapshot_json !== snapshot)

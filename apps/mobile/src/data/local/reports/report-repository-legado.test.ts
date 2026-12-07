@@ -83,7 +83,7 @@ describe('reporte con capturas ePRO legadas sin edición guardada', () => {
     const db = await base();
     const repo = createReportRepository(db, patientA, () => ahora);
     await expect(repo.getReportData(14 as 7)).rejects.toThrow('Período de reporte no admitido.');
-    // R.7: la interfaz y el RF-07 solo ofrecen 7, 30 y 90 días.
+    // La interfaz solo ofrece 7, 30 y 90 días.
     await expect(repo.getReportData(365 as 7)).rejects.toThrow('Período de reporte no admitido.');
     await expect(repo.getReportData(30, 'no-es-fecha')).rejects.toThrow(
       'Instante de generación inválido.',

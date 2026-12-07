@@ -10,7 +10,7 @@ const DEFAULT_TIMEZONE = 'America/Santiago';
 /**
  * Umbrales de temperatura de UKONS v3 para pacientes con tratamiento sistémico anticáncer
  * (TSAC): 37,5 °C o más, o menos de 36,0 °C, es alerta. Son los mismos que usa el motor de
- * orientación (features/triage/ukons/ukons-engine.ts); el gráfico solo los muestra.
+ * orientación (features/triage/ukons/ukons-engine.ts). El gráfico solo los muestra.
  */
 export const TEMPERATURE_ALERT_HIGH_C = 37.5;
 export const TEMPERATURE_ALERT_LOW_C = 36.0;

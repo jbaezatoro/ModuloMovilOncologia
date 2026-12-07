@@ -31,7 +31,7 @@ pnpm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 
-# Variables y credenciales locales; los ejemplos sí se versionan
+# Variables y credenciales locales. Los ejemplos sí se versionan
 .env
 .env.*
 *.env

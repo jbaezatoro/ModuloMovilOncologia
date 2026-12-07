@@ -21,7 +21,7 @@ const ASSETS = 'file:///android_asset/';
 /** Direcciones que el visor puede abrir: solo su propia página. */
 export const PDF_VIEWER_ORIGINS = [ASSETS + '*', 'about:blank'];
 
-/** Solo se permite el visor; cualquier otra dirección (web, archivos del paciente, intents) se bloquea. */
+/** Solo se permite el visor. Cualquier otra dirección (web, archivos del paciente, intents) se bloquea. */
 export function isAllowedViewerUrl(url: string): boolean {
   if (url === 'about:blank') return true;
   if (!url.startsWith(ASSETS)) return false;

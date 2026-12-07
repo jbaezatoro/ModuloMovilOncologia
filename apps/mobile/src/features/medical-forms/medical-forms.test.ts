@@ -1075,7 +1075,7 @@ describe('importación legacy de borradores y respuestas a SQLite', () => {
 
     const result = await importLegacyDrafts(patientA, db, adapter, resolver);
 
-    // SQLite mantiene { esas_dolor: 9 }; el archivo antiguo no lo pisa
+    // SQLite mantiene { esas_dolor: 9 } y el archivo antiguo no lo pisa
     const draftInSql = await db.first<{ respuestas_json: string }>(
       'SELECT respuestas_json FROM borrador_formulario WHERE paciente_id = ? AND formulario_id = ?',
       [patientA, 'form-esas-muestra'],
@@ -1150,7 +1150,7 @@ describe('importación legacy de borradores y respuestas a SQLite', () => {
 
     expect(hashAa).toHaveLength(64);
     expect(hashBb).toHaveLength(64);
-    // Un hash corto de 32 bits (sdbm/djb2) daba lo mismo para «Aa» y «BB»; con SHA-256 eso no pasa en la práctica
+    // Un hash corto de 32 bits (sdbm/djb2) daba lo mismo para «Aa» y «BB». Con SHA-256 eso no pasa en la práctica
     expect(hashAa).not.toBe(hashBb);
   });
 

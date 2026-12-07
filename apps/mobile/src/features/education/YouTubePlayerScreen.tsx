@@ -584,7 +584,7 @@ export function YouTubePlayerScreen() {
                 </View>
               </View>
 
-              {/* Plan B: abrir el video en YouTube */}
+              {/* Alternativa: abrir el video en YouTube */}
               <View style={styles.contingencyContainer}>
                 <Feather name="external-link" size={18} color={appTheme.colors.secondary} />
                 <View style={{ flex: 1, gap: 4 }}>

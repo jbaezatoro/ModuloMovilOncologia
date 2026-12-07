@@ -4,8 +4,8 @@ import { describe, expect, it, vi } from 'vitest';
 
 import { createExactAlarmService } from './exact-alarm';
 
-// Desde Android 12, expo-notifications solo programa alarmas exactas si el sistema lo permite;
-// sin el permiso usa alarmas inexactas, que el ahorro de batería (Doze) puede atrasar. Google Play limita
+// Desde Android 12, expo-notifications solo programa alarmas exactas si el sistema lo permite.
+// Sin el permiso usa alarmas inexactas, que el ahorro de batería (Doze) puede atrasar. Google Play limita
 // USE_EXACT_ALARM a apps de alarma o calendario, así que se pide SCHEDULE_EXACT_ALARM al paciente.
 describe('permisos de alarmas exactas', () => {
   const appJson = JSON.parse(readFileSync(resolve(__dirname, '../../../app.json'), 'utf-8')) as {

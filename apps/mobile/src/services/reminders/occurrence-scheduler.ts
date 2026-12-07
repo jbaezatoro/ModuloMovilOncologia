@@ -111,7 +111,7 @@ export function civilToUtcIso(
   const targetMinuteOfDay = hour * 60 + minute;
   let estUtc = Date.UTC(year, month - 1, day, hour, minute);
 
-  // Se va ajustando por tanteo; en días normales llega al resultado en uno o dos pasos
+  // Se va ajustando por tanteo. En días normales llega al resultado en uno o dos pasos
   let prevDiff: number | null = null;
   for (let i = 0; i < 4; i++) {
     const loc = getLocalParts(new Date(estUtc));

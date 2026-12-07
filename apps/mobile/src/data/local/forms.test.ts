@@ -359,7 +359,7 @@ describe('formularios y persistencia clínica en SQLite', () => {
     const repoA = createPatientRepository(database, patientA, ids());
     const repoB = createPatientRepository(database, patientB, ids());
 
-    // Paciente A tiene 3 cuestionarios; Paciente B tiene 2 (no tiene QLQ-C30)
+    // Paciente A tiene 3 cuestionarios y Paciente B tiene 2 (no tiene QLQ-C30)
     const formsA = await repoA.listAssignedForms();
     const formsB = await repoB.listAssignedForms();
     expect(formsA.map((f) => f.formulario_id).sort()).toEqual(
@@ -420,7 +420,7 @@ describe('formularios y persistencia clínica en SQLite', () => {
     // 3. Simular que se reinicia la app y se cargan otra vez los datos de ejemplo
     await seedMedicalFormsDemo(database, patientA, patientB);
 
-    // Debe seguir retirada; la carga de ejemplo no la vuelve a activar
+    // Debe seguir retirada. La carga de ejemplo no la vuelve a activar
     const assignmentRow = await database.first<{ estado_conocido: string }>(
       `SELECT estado_conocido FROM formulario_asignacion_cache
        WHERE paciente_id = ? AND formulario_id = ? AND version = ?`,
@@ -1094,7 +1094,7 @@ describe('formularios y persistencia clínica en SQLite', () => {
       P10: 'Todo tranquilo hoy',
     };
 
-    // No debe lanzar ConflictoEntregaError; debe devolver el mismo id
+    // No debe lanzar ConflictoEntregaError, debe devolver el mismo id
     const retryResult = await repoA.confirmDailySubmission(
       {
         formId: 'seguimiento-domiciliario',

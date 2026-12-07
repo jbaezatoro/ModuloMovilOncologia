@@ -77,7 +77,7 @@ describe('form-conditions service', () => {
     });
 
     it('garantiza que si A oculta B, una respuesta residual de B no puede mantener visible a C', () => {
-      // Cadena: Q1 habilita Q2; Q2 habilita Q3
+      // Cadena: Q1 habilita Q2 y Q2 habilita Q3
       const questions = [
         { preguntaId: 'Q1' },
         {

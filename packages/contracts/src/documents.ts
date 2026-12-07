@@ -32,7 +32,7 @@ export interface ContractDocument {
   components: JsonObject;
   paths: Record<string, Record<string, OperationSpec | Array<Parameter | { $ref: string }>>>;
 }
-// Esta conversión de tipo solo describe la forma del documento; los datos los valida AJV más abajo.
+// Esta conversión de tipo solo describe la forma del documento. Los datos los valida AJV más abajo.
 export const documents = {
   clinical: withVitalsHistory(clinical as unknown as ContractDocument),
   ai,

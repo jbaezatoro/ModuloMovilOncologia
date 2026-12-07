@@ -49,7 +49,7 @@ async function setup() {
   return { db, repository, paths, respond };
 }
 
-// Prueba S07 con dos teléfonos (30-11-2026): el signo del S8 no aparecía en el historial del Redmi.
+// Prueba S07 con dos teléfonos: el signo del S8 no aparecía en el historial del Redmi.
 describe('historial de signos compartido entre teléfonos (C-17)', () => {
   it('agrega como enviado al médico el signo registrado en otro teléfono', async () => {
     const s = await setup();

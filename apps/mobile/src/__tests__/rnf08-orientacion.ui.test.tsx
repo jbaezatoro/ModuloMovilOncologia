@@ -69,8 +69,8 @@ jest.mock('../providers/ThemeProvider', () => ({
 
 import { TriageScreen } from '../features/triage/UkonsTriageScreen';
 
-// RNF-08: el 100 % de las pantallas de orientación debe mostrar que la aplicación no entrega
-// diagnósticos ni reemplaza la atención profesional. Con UKONS (01-12-2026) también la atribución.
+// El 100 % de las pantallas de orientación debe mostrar que la aplicación no entrega
+// diagnósticos ni reemplaza la atención profesional. Con UKONS también deben mostrar la atribución.
 const avisoRnf08 = /no reemplaza|no (entrega|es un|constituye un) diagn[oó]stico/i;
 const press = (name: string | RegExp) => fireEvent.press(screen.getByRole('button', { name }));
 
@@ -88,7 +88,7 @@ async function hastaProblemas() {
   await press('Continuar');
 }
 
-describe('RNF-08: aviso en todas las pantallas de orientación de síntomas', () => {
+describe('aviso en todas las pantallas de orientación de síntomas', () => {
   it('pantalla de inicio de la orientación', async () => {
     await render(<TriageScreen />);
     expect(screen.getByText('¿Cómo te sientes?')).toBeTruthy();

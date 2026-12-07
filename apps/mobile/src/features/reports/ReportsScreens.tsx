@@ -180,7 +180,7 @@ export function ReportsScreen() {
     (r) => r.periodDays === days && r.format === selectedFormat,
   );
 
-  // Los seguimientos ePRO también van en el reporte (auditoría ff82035, hallazgo #3).
+  // Los seguimientos ePRO también van en el reporte.
   const eproCount = reportData?.epro?.length ?? 0;
   const hasClinicalData =
     reportData &&
@@ -253,7 +253,7 @@ export function ReportsScreen() {
 
         if (targetFormat === 'pdf') {
           // PDF: el visor se abre de inmediato y carga pdf.js mientras el reporte se crea y se guarda
-          // cifrado; cuando termina, lo muestra.
+          // cifrado. Cuando termina, lo muestra.
           const job = startPdfJob(activePatient, () => generateAndPersistReportPdf(augmentedData));
           failedStage = 'navegacion';
           router.push({
