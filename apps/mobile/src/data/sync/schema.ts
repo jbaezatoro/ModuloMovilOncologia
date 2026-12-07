@@ -12,7 +12,7 @@ const command = () =>
     { insertOnly: true },
   );
 
-// Only these three server projections are replicated. Patient history stays local.
+// Solo estas tres tablas vienen del servidor. El historial del paciente se queda en el teléfono.
 export const clinicalSyncSchema = new Schema({
   formulario: new Table({
     codigo: column.text,

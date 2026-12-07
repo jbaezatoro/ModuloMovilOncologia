@@ -24,13 +24,11 @@ export interface FormDraftControllerOptions {
 }
 
 /**
- * Controlador de guardado asíncrono para borradores de formularios.
- * Garantiza:
- * 1. Debounce configurable (300-500 ms) para campos de texto / entradas frecuentes.
- * 2. Serialización estricta: nunca ejecuta dos escrituras concurrentes sobre SQLite.
- * 3. Protección contra autosave lento: antes de confirmar, espera a que finalicen
- *    las escrituras en vuelo (flush). Una vez confirmada la entrega o descartado el borrador,
- *    cualquier llamada pendiente es cancelada sin recrear el borrador en base de datos.
+ * Va guardando el borrador de un formulario mientras el paciente responde. Asegura que:
+ * 1. Al escribir texto, espera una pausa corta (300 a 500 ms) antes de guardar (debounce).
+ * 2. Nunca hay dos escrituras a la vez en SQLite: van una detrás de otra.
+ * 3. Antes de enviar, espera a que termine cualquier guardado en curso. Después de enviar o
+ *    descartar, cualquier guardado pendiente se cancela, para no volver a crear el borrador.
  */
 export class FormDraftController {
   private readonly identity: FormDraftIdentity;
@@ -61,9 +59,9 @@ export class FormDraftController {
   }
 
   /**
-   * Encola un guardado de borrador.
-   * Si immediate es true (ej: cambio de sección o salida de pantalla), se ejecuta de inmediato.
-   * Si no, se aplica debounce (ej: tipeo en campo de texto libre).
+   * Pide guardar el borrador.
+   * Con immediate en true (por ejemplo, al cambiar de sección o salir) se guarda al tiro;
+   * si no, se espera una pausa en la escritura (debounce).
    */
   queueSave(
     answers: Record<string, FormAnswerValue>,
@@ -93,7 +91,7 @@ export class FormDraftController {
   }
 
   /**
-   * Procesa la escritura pendiente serializándola detrás de cualquier escritura en curso.
+   * Hace el guardado pendiente, después de que termine el que esté en curso.
    */
   private async executePendingSave(): Promise<void> {
     if (this.isConfirmed || this.isDisposed) {
@@ -105,12 +103,12 @@ export class FormDraftController {
       return;
     }
 
-    // Si ya hay una escritura en vuelo, encadenar la ejecución para cuando termine
+    // Si ya se está guardando, este guardado queda en fila para después
     if (this.inFlightPromise) {
       try {
         await this.inFlightPromise;
       } catch {
-        // el error se maneja en la promesa en vuelo
+        // el error lo maneja el guardado en curso
       }
       if (this.isConfirmed || this.isDisposed) {
         this.pendingPayload = null;
@@ -155,18 +153,18 @@ export class FormDraftController {
     try {
       await this.inFlightPromise;
     } catch {
-      // Ignorar aquí para no romper el timer de fondo; el error queda registrado en lastSaveError
+      // No se lanza aquí para no romper el temporizador; el error queda en lastSaveError
     }
 
-    // Si mientras guardaba llegó otra actualización pendiente, ejecutarla
+    // Si mientras se guardaba llegó otro cambio, se guarda también
     if (this.pendingPayload && !this.isConfirmed && !this.isDisposed && !this.lastSaveError) {
       await this.executePendingSave();
     }
   }
 
   /**
-   * Fuerza el vaciado inmediato de cualquier escritura pendiente o en curso.
-   * Rechaza si la escritura pendiente falló para evitar abandonar la pantalla con datos sin persistir.
+   * Guarda al tiro todo lo pendiente y espera a que termine.
+   * Si el guardado falla, lanza el error para no salir de la pantalla con datos sin guardar.
    */
   async flush(): Promise<void> {
     if (this.debounceTimer !== null) {
@@ -182,7 +180,7 @@ export class FormDraftController {
       try {
         await this.inFlightPromise;
       } catch {
-        // capturado abajo
+        // el error se revisa más abajo
       }
     }
 
@@ -193,9 +191,9 @@ export class FormDraftController {
   }
 
   /**
-   * Confirma la entrega diaria.
-   * Cancela timers pendientes, espera a que las escrituras en vuelo terminen y ejecuta
-   * onConfirm. Bloquea de forma irrevocable cualquier guardado posterior.
+   * Envía el formulario del día.
+   * Cancela los guardados en espera, espera a que termine el que está en curso y llama a
+   * onConfirm. Desde ahí ya no se guarda más el borrador.
    */
   async confirm(answers: Record<string, FormAnswerValue>): Promise<string> {
     if (this.isConfirmed) {
@@ -205,7 +203,7 @@ export class FormDraftController {
       throw new Error('El controlador ha sido destruido.');
     }
 
-    // Cancelar cualquier debounce pendiente y esperar escrituras en vuelo
+    // Se cancelan los guardados en espera y se espera el que está en curso
     if (this.debounceTimer !== null) {
       clearTimeout(this.debounceTimer);
       this.debounceTimer = null;
@@ -222,14 +220,14 @@ export class FormDraftController {
       const deliveryId = await this.onConfirm(this.identity, answers);
       return deliveryId;
     } catch (error) {
-      // Si la confirmación falló, permitimos reintentar si el borrador aún existe
+      // Si el envío falló, se puede reintentar mientras exista el borrador
       this.isConfirmed = false;
       throw error;
     }
   }
 
   /**
-   * Destruye el controlador cancelando timers y descartando escrituras pendientes.
+   * Apaga el controlador: cancela los temporizadores y descarta lo que no se alcanzó a guardar.
    */
   dispose(): void {
     this.isDisposed = true;

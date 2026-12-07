@@ -16,7 +16,7 @@ export const normalizedSearch = (text: string) =>
     .toLocaleLowerCase('es')
     .trim();
 
-/** Searches only the active account's received catalog and the existing reviewed podcast list. */
+/** Busca solo en el catálogo que recibió la cuenta activa y en la lista de podcasts ya revisada. */
 export function searchEducationalContent(
   resources: readonly EducationalResource[],
   query: string,

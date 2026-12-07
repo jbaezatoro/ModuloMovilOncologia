@@ -28,7 +28,7 @@ test('APK university configuration requires real public inputs and produces inst
     const saved = await readFile(path, 'utf8');
     assert.match(saved, /EXPO_PUBLIC_POWERSYNC_URL=https:\/\/example.org\/quimiocare-backend\n/);
     const syncEndpoint = saved.match(/^EXPO_PUBLIC_POWERSYNC_URL=(.+)$/m)[1];
-    // PowerSync concatenates its stream path onto the configured endpoint.
+    // PowerSync agrega su propia ruta de stream a la dirección configurada.
     assert.equal(
       syncEndpoint + '/sync/stream',
       'https://example.org/quimiocare-backend/sync/stream',

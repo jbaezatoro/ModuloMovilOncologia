@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { SqlSyncRules } from '/app/packages/sync-rules/dist/index.js';
 
-// Ejecutar dentro de la imagen fijada del servicio PowerSync
+// Valida las reglas de PowerSync. Se corre dentro de la imagen oficial fijada del servicio.
 const rules = readFileSync('/config/sync-config.yaml', 'utf8');
 const errors = SqlSyncRules.validate(rules, { defaultSchema: 'public' });
 if (errors.length) {

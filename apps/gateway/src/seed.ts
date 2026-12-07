@@ -14,7 +14,7 @@ export async function seedDemo(db: ReturnType<typeof openDatabase>) {
       );
   });
 }
-// Separate opt-in seed; the server never seeds or resets operational tables.
+// Carga de datos de ejemplo que se corre a mano. El servidor nunca carga ni reinicia sus tablas solo.
 if (process.argv[1]?.replaceAll('\\', '/').endsWith('/seed.js')) {
   try {
     const config = readConfig();

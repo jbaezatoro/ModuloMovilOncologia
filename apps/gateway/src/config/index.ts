@@ -9,7 +9,9 @@ export interface GatewayConfig {
   authAudience: string;
   authAlgorithm: 'HS256' | 'RS256' | 'ES256';
   authJwksUrl?: string;
-  /** «distributed»: claves servidas por qc-jwks dentro de la red de contenedores (sin caché). */
+  /**
+   * "distributed": las claves las entrega qc-jwks dentro de la red de contenedores, sin guardarlas en memoria.
+   */
   authJwksMode: 'direct' | 'distributed';
   cursorKey: string;
   authVerifyKey: string;
@@ -20,14 +22,17 @@ export interface GatewayConfig {
   pushProvider: 'expo';
   agendaTimezone: 'America/Santiago';
   agendaMaxReminders: number;
-  /** Solicitudes por minuto y cuenta a las operaciones del gateway. */
+  /** Cuántas peticiones por minuto puede hacer cada cuenta al gateway. */
   rateLimitPerMinute: number;
-  /** Consultas por minuto y cuenta al asistente (G-06), más costosas que las demás. */
+  /**
+   * Cuántas preguntas por minuto puede hacer cada cuenta al asistente, que cuestan más que el resto.
+   */
   rateLimitAiPerMinute: number;
 }
+
 /**
- * Dirección interna del modo de claves distribuidas (infra/universidad/JWKS_DISTRIBUIDO.md): el
- * contenedor qc-jwks sirve las claves públicas de Supabase solo dentro de la red de contenedores.
+ * Dirección interna del modo de claves distribuidas (ver infra/universidad/JWKS_DISTRIBUIDO.md).
+ * El contenedor qc-jwks entrega las claves públicas de Supabase solo dentro de la red de contenedores.
  */
 export const DISTRIBUTED_JWKS_URL = 'http://qc-jwks:3004/jwks.json';
 
@@ -115,7 +120,6 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): GatewayConfig 
   const authAlgorithm = required('AUTH_ALLOWED_ALGORITHM');
   if (!['HS256', 'RS256', 'ES256'].includes(authAlgorithm))
     throw new ConfigurationError('AUTH_ALLOWED_ALGORITHM');
-  // HS256 usa una clave compartida con el proveedor de identidad: solo para la copia local (demo).
   if (appEnv !== 'demo' && authAlgorithm === 'HS256')
     throw new ConfigurationError('AUTH_ALLOWED_ALGORITHM');
   const authVerifyKey = authAlgorithm === 'HS256' ? required('AUTH_VERIFY_KEY') : '';
@@ -132,7 +136,6 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): GatewayConfig 
   )
     throw new ConfigurationError('AUTH_JWKS_URL');
   if (authJwksUrl && env.AUTH_VERIFY_KEY) throw new ConfigurationError('AUTH_VERIFY_KEY');
-  // Fuera de demo los cursores de paginación se firman con una clave propia, nunca con la de HS256.
   const cursorKey =
     env.GATEWAY_CURSOR_KEY ?? (appEnv === 'demo' && authAlgorithm === 'HS256' ? authVerifyKey : '');
   if (Buffer.byteLength(cursorKey) < 32) throw new ConfigurationError('GATEWAY_CURSOR_KEY');

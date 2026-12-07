@@ -8,7 +8,7 @@ describe('rut-chileno', () => {
   });
 
   it('calculateDv calculates correct verification digit', () => {
-    // Casos reales conocidos
+    // RUT conocidos y válidos
     expect(calculateDv('11111111')).toBe('1');
     expect(calculateDv('12345678')).toBe('5');
     expect(calculateDv('76192083')).toBe('9');

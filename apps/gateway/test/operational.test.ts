@@ -25,7 +25,7 @@ describe('Operational startup and bounded requests', () => {
   });
   it('bounds an incomplete JSON upload without running a protected action', async () => {
     const config = { ...testConfig(), requestTimeoutMs: 150 };
-    // Con sesión válida: sin ella la pasarela responde 401 sin leer el cuerpo.
+    // Con sesión válida, porque sin ella el gateway responde 401 sin leer el cuerpo.
     const jwt = await new SignJWT({ cohort: 'quimiocare-demo' })
       .setProtectedHeader({ alg: 'HS256' })
       .setSubject(randomUUID())

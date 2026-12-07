@@ -160,12 +160,12 @@ function LegacyReminderEditScreen() {
   const [selectedHours, setSelectedHours] = useState<string[]>([DEFAULT_VITAL_TIME]);
   const [habilitado, setHabilitado] = useState(true);
 
-  // Metadatos preservados de la regla
+  // Datos del recordatorio que se conservan al editar
   const [zonaHoraria, setZonaHoraria] = useState<string | undefined>(undefined);
   const [fechaInicio, setFechaInicio] = useState<string | null>(null);
   const [fechaFin, setFechaFin] = useState<string | null>(null);
 
-  // Controles de personalización y duración
+  // Opciones de personalización y duración
   const [vitalCustomized, setVitalCustomized] = useState(false);
   const [medTemplate, setMedTemplate] = useState<MedicationTemplateId>('morning');
   const [durationMode, setDurationMode] = useState<DurationMode>('treatment');
@@ -181,7 +181,7 @@ function LegacyReminderEditScreen() {
   const [saving, setSaving] = useState(false);
   const [lastOutcome, setLastOutcome] = useState<ReminderActionOutcome | null>(null);
 
-  // Último estado confirmado en SQLite para calcular isDirty (Ajuste 4)
+  // Lo último guardado en SQLite, para saber si hay cambios sin guardar (isDirty, Ajuste 4)
   const [confirmedSnapshot, setConfirmedSnapshot] = useState<FormSnapshot>(() =>
     buildSnapshot({
       tipo: initialTipo,
@@ -200,7 +200,7 @@ function LegacyReminderEditScreen() {
     [zonaHoraria],
   );
 
-  // Cargar medicamentos activos del paciente (sin auto-selección cuando falta medicamentoId)
+  // Medicamentos activos del paciente (si no viene medicamentoId, no se elige ninguno solo)
   useEffect(() => {
     if (!repository || typeof repository.activeMedications !== 'function') {
       setMedicationsLoaded(true);
@@ -275,7 +275,7 @@ function LegacyReminderEditScreen() {
     [selectedMedication, todayCivilDate, zonaHoraria],
   );
 
-  // Si es edición inicial, cargar la regla existente conservando todos sus metadatos
+  // Al editar, se carga el recordatorio con todos sus datos
   useEffect(() => {
     if (!repository || !paramId) {
       setRuleLoadingState('ready');
@@ -458,7 +458,7 @@ function LegacyReminderEditScreen() {
   const toggleDay = (dayId: number) => {
     setSelectedDays((prev) => {
       if (prev.includes(dayId)) {
-        if (prev.length === 1) return prev; // al menos 1 día
+        if (prev.length === 1) return prev; // debe quedar al menos 1 día
         return prev.filter((d) => d !== dayId);
       }
       return [...prev, dayId].sort((a, b) => a - b);
@@ -623,7 +623,7 @@ function LegacyReminderEditScreen() {
         return;
       }
 
-      // Actualizar la referencia confirmada tras el commit local en SQLite (Ajuste 4)
+      // Ya se guardó en SQLite: esto pasa a ser lo último guardado (Ajuste 4)
       setPersistedRuleId(outcome.rule.id);
       setConfirmedSnapshot(
         buildSnapshot({
@@ -780,7 +780,7 @@ function LegacyReminderEditScreen() {
         </InfoCard>
       ) : null}
 
-      {/* Tarjeta de decisión cuando la pausa general está activa y existen otras reglas habilitadas (T-17) */}
+      {/* Si los avisos están en pausa y hay otros recordatorios activos, se pregunta qué hacer (T-17) */}
       {lastOutcome?.kind === 'saved_preferences_paused' ? (
         <InfoCard>
           <View style={styles.errorHeader}>
@@ -813,7 +813,7 @@ function LegacyReminderEditScreen() {
         </InfoCard>
       ) : null}
 
-      {/* Tarjeta cuando el horario se guardó pero el permiso nativo o canal está bloqueado (T-16) */}
+      {/* Se guardó, pero el permiso o el canal de notificaciones está bloqueado (T-16) */}
       {lastOutcome?.kind === 'saved_permission_denied' ? (
         <InfoCard>
           <View style={styles.errorHeader}>
@@ -842,7 +842,7 @@ function LegacyReminderEditScreen() {
         </InfoCard>
       ) : null}
 
-      {/* Tarjeta cuando el horario se guardó pero la programación nativa quedó pendiente o falló */}
+      {/* Se guardó, pero el aviso en el teléfono quedó pendiente o falló */}
       {lastOutcome?.kind === 'saved_scheduling_failed' ||
       lastOutcome?.kind === 'saved_pending_scheduling' ? (
         <InfoCard>
@@ -873,7 +873,7 @@ function LegacyReminderEditScreen() {
         </InfoCard>
       ) : null}
 
-      {/* Selector de tipo cuando no viene fijado por medicamento preseleccionado */}
+      {/* Elegir el tipo, si no viene ya un medicamento elegido */}
       {!hasPreboundMedication && !isEditing ? (
         <InfoCard>
           <SectionTitle>¿Qué deseas recordar?</SectionTitle>
@@ -925,7 +925,7 @@ function LegacyReminderEditScreen() {
         </InfoCard>
       ) : null}
 
-      {/* FLUJO MEDICACIÓN: Encabezado clínico en solo lectura o selector explícito si falta medicamentoId */}
+      {/* MEDICAMENTO: muestra el medicamento elegido o deja elegirlo si no viene */}
       {tipo === 'medicacion' ? (
         hasPreboundMedication && selectedMedication ? (
           <InfoCard>
@@ -996,7 +996,7 @@ function LegacyReminderEditScreen() {
         )
       ) : null}
 
-      {/* FLUJO MEDICIONES: Configuración rápida desde las 07:00 */}
+      {/* MEDICIONES: horarios rápidos desde las 07:00 */}
       {tipo === 'registro_vitales' ? (
         <InfoCard>
           <SectionTitle>Horario de medición</SectionTitle>
@@ -1169,7 +1169,7 @@ function LegacyReminderEditScreen() {
         </InfoCard>
       ) : null}
 
-      {/* FLUJO MEDICACIÓN: Plantillas desde las 07:00 y Duración inclusiva */}
+      {/* MEDICAMENTO: horarios rápidos desde las 07:00 y cantidad de días */}
       {tipo === 'medicacion' ? (
         <>
           <InfoCard>
@@ -1484,7 +1484,7 @@ function LegacyReminderEditScreen() {
         </>
       ) : null}
 
-      {/* En edición: control de estado explícito para pausar o activar la regla */}
+      {/* Al editar: pausar o activar el recordatorio */}
       {isEditing ? (
         <InfoCard>
           <SectionTitle>Estado del recordatorio</SectionTitle>

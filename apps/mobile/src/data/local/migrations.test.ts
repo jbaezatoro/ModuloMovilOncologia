@@ -247,7 +247,7 @@ describe('migraciones SQLite', () => {
       ]),
     ).rejects.toThrow();
 
-    // Comprobar que user_version sigue siendo 3 y que la tabla dummy no quedó creada
+    // Revisar que user_version sigue en 3 y que la tabla de prueba no se creó
     expect(
       (await database.first<{ user_version: number }>('PRAGMA user_version'))?.user_version,
     ).toBe(3);
@@ -324,7 +324,7 @@ describe('migraciones SQLite', () => {
     const v = await database.first<{ user_version: number }>('PRAGMA user_version');
     expect(v?.user_version).toBe(migrations[migrations.length - 1]!.version);
 
-    // 3. Comprobar que la descarga previa conserva sus valores y tiene los nuevos defaults
+    // 3. Revisar que la descarga anterior mantiene sus datos y tiene los valores por defecto nuevos
     const prev = await database.first<{
       paciente_id: string;
       contenido_id: string;
@@ -404,7 +404,7 @@ describe('migraciones SQLite', () => {
     await migrateDatabase(database);
     await seedPatientContextIfEmpty(database, patientA, patientB);
 
-    // Los medicamentos 'med-a-1' (pacienteA) y 'med-b-1' (pacienteB) ya están sembrados por seedPatientContextIfEmpty.
+    // Los medicamentos 'med-a-1' (pacienteA) y 'med-b-1' (pacienteB) ya los cargó seedPatientContextIfEmpty.
     // 2. Inserción válida de regla de vitales y regla de medicación
     await database.run(
       `INSERT INTO recordatorio_local (
@@ -428,7 +428,7 @@ describe('migraciones SQLite', () => {
       ['job-1', patientA],
     );
 
-    // 4. Comprobación de PRAGMA foreign_key_check limpio
+    // 4. PRAGMA foreign_key_check no encuentra problemas
     const fkErrors = await database.all<{
       table: string;
       rowid: number;
@@ -437,7 +437,7 @@ describe('migraciones SQLite', () => {
     }>('PRAGMA foreign_key_check');
     expect(fkErrors).toEqual([]);
 
-    // 5. Rechazo de vinculación de regla de A con medicamento de B (FK compuesta)
+    // 5. Se rechaza unir un recordatorio de A con un medicamento de B (llave foránea de dos columnas)
     await expect(
       database.run(
         `INSERT INTO recordatorio_local (
@@ -447,7 +447,7 @@ describe('migraciones SQLite', () => {
       ),
     ).rejects.toThrow();
 
-    // 6. Rechazo de vinculación de notificación de B con regla de A (FK compuesta)
+    // 6. Se rechaza unir un aviso de B con un recordatorio de A (llave foránea de dos columnas)
     await expect(
       database.run(
         `INSERT INTO notificacion_local (
@@ -487,7 +487,7 @@ describe('migraciones SQLite', () => {
       ),
     ).rejects.toThrow();
 
-    // 10. Rechazo de duplicado lógico en notificacion_local (UNIQUE paciente_id, recordatorio_id, revision, fecha_prevista_utc)
+    // 10. Se rechaza un aviso repetido en notificacion_local (UNIQUE paciente_id, recordatorio_id, revision, fecha_prevista_utc)
     await expect(
       database.run(
         `INSERT INTO notificacion_local (
@@ -506,7 +506,7 @@ describe('migraciones SQLite', () => {
     const v1To8 = migrations.filter((m) => m.version <= 8);
     await migrateDatabase(database, v1To8);
 
-    // 2. Sembrar datos previos en v8
+    // 2. Cargar datos de ejemplo en la v8
     await database.run(
       `INSERT INTO paciente_cache (paciente_id, nombre, rut, obtenido_en)
        VALUES (?, 'Paciente Demo', '12.345.678-9', '2026-10-18T10:00:00Z')`,
@@ -536,11 +536,11 @@ describe('migraciones SQLite', () => {
     const versionRow = await database.first<{ user_version: number }>('PRAGMA user_version');
     expect(versionRow?.user_version).toBe(migrations[migrations.length - 1]!.version);
 
-    // 4. Verificar integridad referencial completa
+    // 4. Revisar que todas las llaves foráneas se cumplen
     const fkErrors = await database.all('PRAGMA foreign_key_check');
     expect(fkErrors).toEqual([]);
 
-    // 5. Verificar que el borrador migró a periodo_clave = 'legacy' conservando sus datos
+    // 5. Revisar que el borrador quedó con periodo_clave = 'legacy' (formato antiguo) y con sus datos
     const legacyDraft = await database.first<{
       paciente_id: string;
       formulario_id: string;
@@ -643,7 +643,7 @@ describe('migraciones SQLite', () => {
     const versionRow = await database.first<{ user_version: number }>('PRAGMA user_version');
     expect(versionRow?.user_version).toBe(migrations[migrations.length - 1]!.version);
 
-    // 4. Verificar integridad referencial
+    // 4. Revisar que las llaves foráneas se cumplen
     const fkErrors = await database.all('PRAGMA foreign_key_check');
     expect(fkErrors).toEqual([]);
 
@@ -764,7 +764,7 @@ describe('migraciones SQLite', () => {
     });
 
     records = await getMedicationIntakesForDate(database, patientA, fechaCivil);
-    expect(records).toHaveLength(1); // NO duplicado
+    expect(records).toHaveLength(1); // no duplicado
     expect(records[0].estado).toBe('omitted');
     expect(records[0].rectificado_en).toBe('2026-11-01T08:15:00.000Z');
     expect(records[0].estado_anterior).toBe('taken');
@@ -780,7 +780,7 @@ describe('migraciones SQLite', () => {
   it('actualización de v14 a v15: migra datos preexistentes de versión anterior sin borrar almacenamiento', async () => {
     const database = open();
 
-    // 1. Migrar únicamente hasta la versión 14 (esquema inicial del primer APK)
+    // 1. Migrar solo hasta la versión 14 (esquema inicial del primer APK)
     const { BITACORA_MEDICAMENTOS_VERSION } =
       await import('./migrations/014_bitacora_medicamentos');
     const v14Migrations = migrations.filter((m) => m.version <= BITACORA_MEDICAMENTOS_VERSION);
@@ -790,7 +790,7 @@ describe('migraciones SQLite', () => {
       ?.user_version;
     expect(v14Version).toBe(14);
 
-    // 2. Insertar registros preexistentes en v14 dentro del mismo minuto (para asegurar que ninguno se pierda)
+    // 2. Guardar registros en la v14, todos en el mismo minuto (para comprobar que no se pierde ninguno)
     await database.run(
       `INSERT INTO qc_medication_intake_log
        (id, paciente_id, medicamento_id, medicamento_nombre, dosis, fecha_hora, estado, notas, registrado_en)
@@ -817,18 +817,18 @@ describe('migraciones SQLite', () => {
       ],
     );
 
-    // 3. Ejecutar migración completa (deberá ascender a v16)
+    // 3. Ejecutar todas las migraciones (debe llegar a la v16)
     await migrateDatabase(database);
 
     const v16Version = (await database.first<{ user_version: number }>('PRAGMA user_version'))
       ?.user_version;
     expect(v16Version).toBe(migrations[migrations.length - 1]!.version);
 
-    // 4. Comprobar que los registros preexistentes fueron migrados y enriquecidos sin perder ninguno
+    // 4. Revisar que los registros anteriores se migraron, con sus datos nuevos, sin perder ninguno
     const { getMedicationIntakesForDate, getIntakeEventsForToma, logMedicationIntake } =
       await import('./medication-intake-log');
 
-    // Verificar en fecha civil local
+    // Revisar la fecha en hora de Chile
     const rows = await database.all<{ id: string; fecha_civil: string }>(
       'SELECT id, fecha_civil FROM qc_medication_intake_log WHERE paciente_id = ?',
       [patientA],
@@ -848,7 +848,7 @@ describe('migraciones SQLite', () => {
     expect(migrated[1].horario_programado).toBe('sin_horario#legacy-intake-002');
     expect(migrated[1].estado).toBe('omitted');
 
-    // Comprobar que se generó evento de auditoría inicial para ambos
+    // Revisar que se creó el primer evento del historial para los dos
     const initialEvents = await getIntakeEventsForToma(database, 'legacy-intake-001');
     expect(initialEvents).toHaveLength(1);
     expect(initialEvents[0].tipo_evento).toBe('registro_inicial');
@@ -889,7 +889,7 @@ describe('migraciones SQLite', () => {
       ?.user_version;
     expect(v15Version).toBe(15);
 
-    // Verificar que en el esquema v15 anterior NO existía la columna es_programado
+    // Verificar que en el esquema v15 anterior no existía la columna es_programado
     const v15Columns = await database.all<{ name: string }>(
       'PRAGMA table_info(qc_medication_intake_log)',
     );
@@ -898,7 +898,7 @@ describe('migraciones SQLite', () => {
     // 2. Insertar registros en la base v15 existente:
     // Caso 1: Cerca de medianoche en horario de verano chileno (UTC-3):
     // 2026-10-18T01:30:00.000Z corresponde a las 22:30:00 del día civil 2026-10-17 en America/Santiago.
-    // En v15 fue guardado erróneamente con substr UTC como '2026-10-18' y con horario '09:00' por fallback.
+    // En la v15 se guardó mal: con la fecha UTC '2026-10-18' y un horario '09:00' puesto por defecto.
     // Caso 2: Registro después de medianoche en America/Santiago:
     // 2026-10-18T03:30:00.000Z corresponde a las 00:30:00 del día civil 2026-10-18 en America/Santiago, con horario '10:00'.
     // Caso 3: Cerca de medianoche en horario de invierno chileno (UTC-4):
@@ -926,7 +926,7 @@ describe('migraciones SQLite', () => {
     );
     expect(v16Columns.map((c) => c.name)).toContain('es_programado');
 
-    // 5. Verificar calibración exacta de la fecha civil en America/Santiago y preservación sin pérdida
+    // 5. Revisar que la fecha quedó bien en hora de Chile (America/Santiago) y que no se perdió nada
     const rowSummer = await database.first<{
       id: string;
       fecha_civil: string;
@@ -969,7 +969,7 @@ describe('migraciones SQLite', () => {
     expect(rowWinter?.fecha_civil).toBe('2026-06-14');
     expect(rowWinter?.es_programado).toBe(0);
 
-    // 6. Verificar integridad referencial de SQLite
+    // 6. Revisar que las llaves foráneas de SQLite se cumplen
     const fkErrors = await database.all('PRAGMA foreign_key_check');
     expect(fkErrors).toEqual([]);
   });

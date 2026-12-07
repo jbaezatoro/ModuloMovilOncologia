@@ -1,7 +1,7 @@
 export type SqlValue = string | number | null;
 
 export interface SqlConnection {
-  /** Refresh all pooled readers after committed schema changes, when the adapter requires it. */
+  /** Después de cambiar el esquema, refresca todas las conexiones de lectura (si el adaptador lo necesita). */
   refreshSchema?(): Promise<void>;
   exec(sql: string): Promise<void>;
   run(sql: string, values?: SqlValue[]): Promise<void>;

@@ -1,7 +1,8 @@
 export const PRESION_INDEPENDIENTE_VERSION = 12;
 
-// Replace only the legacy pressure-pair constraint. Preserve all historical values and identities;
-// new input ranges and the systolic/diastolic comparison remain in the contractual validator.
+// Solo se cambia la regla antigua que obligaba a registrar las dos presiones juntas. Los datos
+// e ids históricos se conservan; los rangos nuevos y la comparación sistólica/diastólica siguen
+// en la validación del contrato.
 export const PRESION_INDEPENDIENTE_SQL = `
 CREATE TABLE signos_vitales_v12 (
   id TEXT PRIMARY KEY NOT NULL,

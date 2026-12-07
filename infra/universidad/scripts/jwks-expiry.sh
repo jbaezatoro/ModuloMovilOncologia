@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
-# Fail closed even for PowerSync connections opened before snapshot expiration.
+# Cuando vence la copia de las claves, se corta todo, incluso las conexiones a PowerSync
+# que se abrieron antes de que venciera.
 set -euo pipefail
 ROOT="$HOME/quimiocare"
-# A long image download must never postpone expiry of existing streams.
+# Una descarga lenta de la imagen nunca debe atrasar ese corte.
 exec 9>"$ROOT/shared/jwks.lock"
 flock -w 85 9 || { echo 'JWKS maintenance exceeded its deadline' >&2; exit 1; }
 if python3 - "$ROOT" <<'PY'

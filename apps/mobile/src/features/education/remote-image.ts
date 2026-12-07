@@ -23,7 +23,10 @@ export function publishedImage(resource: EducationalResource) {
   };
 }
 
-/** Byte download is bounded; no video, conversion or decompressed image raster is persisted. */
+/**
+ * La descarga tiene un tamaño máximo. No se guarda ningún video, conversión ni la imagen
+ * descomprimida, solo el archivo original.
+ */
 export async function fetchPublishedImage(
   resource: EducationalResource,
   options: {

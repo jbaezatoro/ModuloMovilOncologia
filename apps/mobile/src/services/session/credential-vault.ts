@@ -1,4 +1,4 @@
-/** All implementations used by the app must encrypt values with the native keystore. */
+/** Guarda credenciales. Toda versión que use la app debe cifrarlas con el almacén seguro del teléfono. */
 export interface CredentialVault {
   read(key: string): Promise<string | null>;
   write(key: string, value: string): Promise<void>;

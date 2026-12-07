@@ -1,7 +1,7 @@
 /**
- * El modo de demostración se retiró de la sesión el 26-11-2026: `demo` ya no es un APP_ENV válido
- * y la app solo entra con Google. Se conserva porque el triage y el asistente, en revisión médica,
- * aún lo importan; en cualquier compilación de la app devuelve `false`.
+ * El modo de demostración se quitó (`demo`) ya no es un APP_ENV válido y la app solo
+ * entra con Google. Esta función sigue existiendo porque el triage y el asistente, en revisión
+ * médica, todavía la usan; en cualquier versión de la app devuelve `false`.
  */
 export function isDemoMode(): boolean {
   return process.env.EXPO_PUBLIC_APP_ENV === 'demo';
@@ -12,15 +12,14 @@ export function isUniversityDemo(): boolean {
 }
 
 /**
- * Origen web universitario confirmado e institucional (Universidad del Bío-Bío).
- * Utilizado por defecto para la API IFrame de YouTube y cabeceras Referer/Origin
- * en reproductores de contenido educativo cuando no se suministra un origen explícito.
+ * Dirección web de la Universidad del Bío-Bío. Si no se configura otra, es la que se usa
+ * como origen (Referer/Origin) en los reproductores de YouTube del contenido educativo.
  */
 export const UNIVERSITY_VERIFIED_ORIGIN = 'https://parra.chillan.ubiobio.cl';
 
 /**
- * Retorna el origen público verificado para la aplicación móvil, configurable mediante
- * la variable EXPO_PUBLIC_WEB_ORIGIN o recurriendo al origen institucional confirmado.
+ * Devuelve el origen web de la app: el de EXPO_PUBLIC_WEB_ORIGIN si está configurado,
+ * o si no, el de la universidad.
  */
 export function getPublicVerifiedOrigin(): string {
   const envOrigin = process.env.EXPO_PUBLIC_WEB_ORIGIN?.trim();

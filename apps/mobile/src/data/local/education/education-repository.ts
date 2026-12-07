@@ -30,7 +30,7 @@ export function mapRowToLocalCopy(row: {
     try {
       metadata = JSON.parse(row.metadata_local_json);
     } catch {
-      // Ignorar json inválido
+      // JSON no válido, se ignora
     }
   }
 
@@ -406,7 +406,7 @@ export function createEducationRepository(
         metadataLocal?: EducationalLocalCopyMetadata;
       },
     ): Promise<EducationalLocalCopy> {
-      // 1. Consultar estado previo para evaluar conservación estricta de revisión
+      // 1. Se lee cómo estaba antes, para saber si se puede conservar la misma revisión
       const existing = await tx.first<{
         revision_declarada: number;
         revision_declarada_en: string | null;
@@ -430,7 +430,7 @@ export function createEducationRepository(
           const sameSha =
             Boolean(prevMeta.sha256) && prevMeta.sha256 === params.metadataLocal?.sha256;
 
-          // Se exige identidad de versión (incluyendo ambas nulas) Y de sha256 para conservarla
+          // Solo se conserva si la versión es la misma (o ambas vacías) Y el sha256 también
           if (sameVersion && sameSha) {
             keepReview = true;
             prevReviewDate = existing.revision_declarada_en;

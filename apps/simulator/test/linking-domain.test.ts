@@ -25,10 +25,10 @@ describe('universidad-demo configuration', () => {
     const regex = /^[A-Z0-9]{8}$/;
     expect(regex.test('ABCD1234')).toBe(true);
     expect(regex.test('A1B2C3D4')).toBe(true);
-    // Invalid codes
-    expect(regex.test('ABC1234')).toBe(false); // 7 chars
-    expect(regex.test('ABCD12345')).toBe(false); // 9 chars
-    expect(regex.test('ABCD-123')).toBe(false); // Hyphen
-    expect(regex.test('abcd1234')).toBe(false); // Lowercase
+    // Códigos inválidos
+    expect(regex.test('ABC1234')).toBe(false); // 7 caracteres
+    expect(regex.test('ABCD12345')).toBe(false); // 9 caracteres
+    expect(regex.test('ABCD-123')).toBe(false); // tiene guion
+    expect(regex.test('abcd1234')).toBe(false); // en minúsculas
   });
 });

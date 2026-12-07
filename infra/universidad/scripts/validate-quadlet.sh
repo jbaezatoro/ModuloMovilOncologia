@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Generate services without starting containers or needing a running user systemd.
+# Genera los servicios de Quadlet para revisarlos, sin arrancar contenedores
+# y sin necesitar systemd de usuario.
 set -euo pipefail
 root=$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)
 temp=$(mktemp -d)

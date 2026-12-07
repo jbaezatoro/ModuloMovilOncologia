@@ -126,7 +126,7 @@ describe('educational-storage - validaciones binarias y guardado seguro de medio
     const adapter = new NodeFileStorageAdapter();
     const baseDirResolver = (pid: string) => join(tempBase, 'recursos', pid).replace(/\\/g, '/');
 
-    // Crear buffer que supere 5 MiB (5 * 1024 * 1024 + 1 bytes)
+    // Crear datos de más de 5 MiB (5 * 1024 * 1024 + 1 bytes)
     const oversizedBytes = new Uint8Array(MAX_EDUCATIONAL_MEDIA_BYTES + 1);
 
     await expect(
@@ -169,10 +169,10 @@ describe('educational-storage - validaciones binarias y guardado seguro de medio
     const adapter = new NodeFileStorageAdapter();
     const baseDirResolver = (pid: string) => join(tempBase, 'recursos', pid).replace(/\\/g, '/');
 
-    // 4000 x 2500 = 10,000,000 pixels > 8,000,000 pixels codificados en cabecera IHDR
+    // 4000 x 2500 = 10 000 000 píxeles, más que el máximo de 8 000 000 (va en la cabecera IHDR)
     const oversizedPng = createMinimalPng(4000, 2500);
 
-    // Sin pasar anchoPx ni altoPx en los parámetros: debe rechazarse por análisis binario
+    // Sin pasar anchoPx ni altoPx: debe rechazarse leyendo el tamaño dentro del archivo
     await expect(
       saveEducationalMediaWithCompensation({
         pacienteId: patientA,
@@ -192,7 +192,7 @@ describe('educational-storage - validaciones binarias y guardado seguro de medio
     const adapter = new NodeFileStorageAdapter();
     const baseDirResolver = (pid: string) => join(tempBase, 'recursos', pid).replace(/\\/g, '/');
 
-    // 3000 x 2000 = 6,000,000 pixels <= 8,000,000 pixels
+    // 3000 x 2000 = 6 000 000 píxeles, dentro del máximo de 8 000 000
     const validPng = createMinimalPng(3000, 2000);
 
     let persistedMeta: Record<string, unknown> | null = null;
@@ -220,7 +220,7 @@ describe('educational-storage - validaciones binarias y guardado seguro de medio
     const adapter = new NodeFileStorageAdapter();
     const baseDirResolver = (pid: string) => join(tempBase, 'recursos', pid).replace(/\\/g, '/');
 
-    // JPEG 1920x1080 (2,073,600 px <= 8,000,000 px)
+    // JPEG 1920x1080 (2 073 600 píxeles, dentro del máximo)
     const validJpeg = createMinimalJpeg(1920, 1080);
     const parsed = parseImageHeader(validJpeg);
     expect(parsed.format).toBe('jpeg');
@@ -266,14 +266,14 @@ describe('educational-storage - validaciones binarias y guardado seguro de medio
         baseDirResolver,
         persistCopyInTx: async (params) => {
           createdUri = params.rutaLocal;
-          // Verificar que el archivo final ya existe en disco antes del commit
+          // El archivo final ya está en el disco antes de confirmar en la base
           expect(existsSync(createdUri)).toBe(true);
           throw new Error('Fallo simulado de base de datos');
         },
       }),
     ).rejects.toThrow('Fallo simulado de base de datos');
 
-    // La compensación debe haber eliminado el archivo final de disco
+    // Al deshacer, se debe haber borrado el archivo final
     expect(createdUri).not.toBeNull();
     expect(existsSync(createdUri!)).toBe(false);
   });

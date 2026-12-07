@@ -23,7 +23,7 @@ const configuration = (): GatewayCrearRecordatorio => ({
   activo: true,
 });
 
-/** Mantiene bloqueada la agenda del paciente, como lo haría una edición en curso. */
+/** Deja bloqueada la agenda del paciente, como si alguien la estuviera editando. */
 async function withAgendaLocked<T>(owner: string, action: () => Promise<T>): Promise<T> {
   const client = await blocker.connect();
   try {
@@ -35,7 +35,7 @@ async function withAgendaLocked<T>(owner: string, action: () => Promise<T>): Pro
     client.release();
   }
 }
-/** Falla en vez de quedar esperando si una lectura intenta tomar un bloqueo. */
+/** Hace fallar la prueba si una lectura intenta bloquear, en vez de quedarse esperando. */
 function withinLockTimeout<T>(promise: Promise<T>) {
   return Promise.race([
     promise,
@@ -79,7 +79,7 @@ describe('lecturas de la agenda', () => {
   it('la versión y los recordatorios salen de la misma foto de la base', async () => {
     const owner = randomUUID();
     await store.create(owner, configuration());
-    // Se repite muchas veces para que una lectura caiga entre dos escrituras.
+    // Se repite muchas veces para que alguna lectura caiga justo entre dos escrituras.
     const writes = Array.from({ length: 10 }, () => store.create(owner, configuration()));
     const reads = Array.from({ length: 30 }, () => store.list(owner));
     const [, snapshots] = await Promise.all([Promise.all(writes), Promise.all(reads)]);

@@ -4,9 +4,9 @@ import * as path from 'node:path';
 import type { FileStorageAdapter } from './file-storage-adapter';
 
 /**
- * Adaptador para pruebas unitarias ejecutadas en entorno Node.js.
- * Se mantiene separado del adaptador de Expo para evitar que Metro
- * intente empaquetar módulos integrados de Node (node:fs, node:path) en Android.
+ * Versión para las pruebas que corren en Node.js.
+ * Está en un archivo aparte para que Metro no intente meter módulos de Node
+ * (node:fs, node:path) dentro del APK.
  */
 export class NodeFileStorageAdapter implements FileStorageAdapter {
   exists(targetPath: string): boolean {

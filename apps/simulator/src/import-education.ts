@@ -1,4 +1,7 @@
-/** Local server administration utility. Never exposes an HTTP login or issues a Google token. */
+/**
+ * Herramienta de administración para cargar contenido educativo, que se corre en el servidor.
+ * No abre ninguna página de inicio de sesión ni emite tokens de Google.
+ */
 import { readFile, realpath, writeFile } from 'node:fs/promises';
 import { resolve, dirname, sep } from 'node:path';
 import { createHash } from 'node:crypto';

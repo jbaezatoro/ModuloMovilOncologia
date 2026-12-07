@@ -43,13 +43,13 @@ describe('Publicación Educativa, Decodificación y Reconciliación', () => {
       const buffer = PNG.sync.write(png);
       expect(buffer.length).toBeGreaterThan(24);
 
-      // Los primeros 8 bytes son los magic bytes de PNG
+      // Los primeros 8 bytes son la firma de un PNG
       expect(buffer[0]).toBe(0x89);
       expect(buffer[1]).toBe(0x50);
       expect(buffer[2]).toBe(0x4e);
       expect(buffer[3]).toBe(0x47);
 
-      // Decodificación exitosa sin lanzar error
+      // Se decodifica sin errores
       const decoded = PNG.sync.read(buffer);
       expect(decoded.width).toBe(10);
       expect(decoded.height).toBe(10);
@@ -80,7 +80,7 @@ describe('Publicación Educativa, Decodificación y Reconciliación', () => {
       const png = new PNG({ width: 10, height: 10 });
       const buffer = PNG.sync.write(png);
 
-      // Corromper intencionalmente los datos comprimidos en el chunk IDAT
+      // Se dañan a propósito los datos de la imagen (bloque IDAT)
       const idx1 = buffer.length - 20;
       const idx2 = buffer.length - 21;
       buffer[idx1] = (buffer[idx1] ?? 0) ^ 0xff;
@@ -90,12 +90,12 @@ describe('Publicación Educativa, Decodificación y Reconciliación', () => {
     });
 
     it('detecta cabecera IHDR que excede 8 Megapíxeles antes de descomprimir', () => {
-      // Simular buffer PNG con dimensiones IHDR manipuladas (ej. 4000x3000 = 12 MP)
+      // PNG con un tamaño falso en su encabezado (4000x3000 = 12 megapíxeles)
       const fakeHeader = Buffer.alloc(24);
       fakeHeader.set([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a], 0);
       const view = new DataView(fakeHeader.buffer, fakeHeader.byteOffset, fakeHeader.byteLength);
-      view.setUint32(16, 4000, false); // width
-      view.setUint32(20, 3000, false); // height
+      view.setUint32(16, 4000, false); // ancho
+      view.setUint32(20, 3000, false); // alto
 
       const width = view.getUint32(16, false);
       const height = view.getUint32(20, false);
@@ -129,7 +129,7 @@ describe('Publicación Educativa, Decodificación y Reconciliación', () => {
         expect(result.removed).toBe(0);
         expect(result.scanned).toBe(0);
 
-        // El archivo debe permanecer intacto
+        // El archivo debe seguir intacto
         const fileExists = await writeFile(sampleFile, Buffer.from('test-image-data')).then(
           () => true,
           () => false,
@@ -158,7 +158,7 @@ describe('Publicación Educativa, Decodificación y Reconciliación', () => {
       const file2 = join(dir2, `${rev2}.jpg`);
       await writeFile(file2, Buffer.from('inactive-retired-image'));
 
-      // Archivo huérfano (no registrado en DB)
+      // Archivo huérfano (no está en la base)
       const orphanContentId = randomUUID();
       const orphanRev = randomUUID();
       const orphanDir = join(testDir, orphanContentId);
@@ -170,7 +170,7 @@ describe('Publicación Educativa, Decodificación y Reconciliación', () => {
         query: async () => ({
           rows: [
             { id: contentId1, archivo_revision: rev1 }, // activo
-            { id: contentId2, archivo_revision: rev2 }, // inactivo pero registrado
+            { id: contentId2, archivo_revision: rev2 }, // inactivo, pero sigue en la base
           ],
         }),
       } as unknown as Database;
@@ -180,7 +180,7 @@ describe('Publicación Educativa, Decodificación y Reconciliación', () => {
       } as SimulatorConfig;
 
       try {
-        // minAgeMs = 0 para simular archivo con antigüedad suficiente en la prueba
+        // minAgeMs = 0 para que en la prueba cualquier archivo cuente como antiguo
         const result = await reconcileOrphanEducationFiles(mockConfig, successDb, 0);
         expect(result.scanned).toBe(3);
         expect(result.preserved).toBe(2);

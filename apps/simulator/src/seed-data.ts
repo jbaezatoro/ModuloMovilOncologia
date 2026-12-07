@@ -52,7 +52,7 @@ async function seedInto(client: SqlClient, publicBaseUrl: string): Promise<void>
     );
   }
 
-  // Sembrar plantillas clínicas sintéticas aprobadas
+  // Se cargan las plantillas clínicas sintéticas aprobadas
   const clinicalA = structuredClone(operations['API-03']!.response);
   const treatmentA = structuredClone(operations['API-04']!.response);
   const folfox = folfoxDemo(clinicalA, treatmentA);
@@ -91,7 +91,7 @@ async function seedInto(client: SqlClient, publicBaseUrl: string): Promise<void>
     ],
   );
 
-  // Sembrar operador inicial para pruebas
+  // Se carga el operador inicial para pruebas
   await client.query(
     `INSERT INTO qc_demo_operador(id, auth_issuer, auth_subject, email, nombre, activo)
      VALUES($1, $2, $3, $4, $5, true) ON CONFLICT(id) DO NOTHING`,
@@ -104,7 +104,7 @@ async function seedInto(client: SqlClient, publicBaseUrl: string): Promise<void>
     ],
   );
 
-  // Sembrar invitaciones iniciales
+  // Se cargan las invitaciones iniciales
   await client.query(
     `INSERT INTO qc_demo_invitacion_paciente(email, nombre, activo)
      VALUES('paciente.evaluador@gmail.com', 'Paciente Evaluador', true),

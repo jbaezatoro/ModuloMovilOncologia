@@ -98,7 +98,7 @@ describe('reportes locales y generación de contenido para PDF', () => {
     expect(summary90.avgTemperature).toBe(37.5); // (36.5 + 37.5 + 38.5) / 3
     expect(summary90.avgPulse).toBe(80); // (70 + 80 + 90) / 3
 
-    // Paciente B debe tener 0 registros (aislamiento A/B)
+    // Paciente B debe tener 0 registros (no ve los de A)
     const repoB = createPatientRepository(database, patientB, ids());
     const summaryB = await repoB.vitalsSummary(sinceDays(90, reference));
     expect(summaryB.total).toBe(0);
@@ -125,7 +125,7 @@ describe('reportes locales y generación de contenido para PDF', () => {
 
     const vitals = await repo.vitalsForReport(sinceDays(30, new Date('2026-10-01T00:00:00Z')));
     expect(vitals).toHaveLength(3);
-    // Orden cronológico ascendente para el reporte
+    // En el reporte van del más antiguo al más nuevo
     expect(vitals[0].temperatura).toBe(36.5);
     expect(vitals[1].temperatura).toBe(37.1);
     expect(vitals[2].temperatura).toBe(36.9);
@@ -304,7 +304,7 @@ describe('reportes locales y generación de contenido para PDF', () => {
     expect(reportData.summary.vitalsCount).toBe(35);
     expect(reportData.summary.symptomsCount).toBe(35);
 
-    // Comprobar orden cronológico ascendente estricto
+    // Revisar que están ordenados del más antiguo al más nuevo
     for (let i = 1; i < reportData.vitals.length; i++) {
       expect(new Date(reportData.vitals[i].fecha_registro).getTime()).toBeGreaterThanOrEqual(
         new Date(reportData.vitals[i - 1].fecha_registro).getTime(),
@@ -385,7 +385,7 @@ describe('reportes locales y generación de contenido para PDF', () => {
 
     const repoA = createPatientRepository(database, patientA, ids());
 
-    // 1. Caso con 2 vínculos activos: debe seleccionar el más reciente por fecha_vinculacion DESC, id DESC
+    // 1. Con 2 vínculos activos: debe elegir el más reciente (por fecha_vinculacion y luego id)
     await database.run(
       `INSERT OR REPLACE INTO profesional_medico_cache (id, nombre, especialidad, email, obtenido_en)
        VALUES ('prof-custom-1', 'Dr. Uno', 'Oncología', null, '2026-09-01T00:00:00Z'),
@@ -405,7 +405,7 @@ describe('reportes locales y generación de contenido para PDF', () => {
       'Vínculo activo según información en caché: COD-NUEVO',
     );
 
-    // 2. Caso código temporal en paciente B con expira_en inválida: inactivar vínculos previos para evaluar fallback a codigo_vinculacion_cache
+    // 2. Paciente B con un código cuya expira_en no sirve: se desactivan sus vínculos para probar que se usa codigo_vinculacion_cache
     await database.run(
       `UPDATE paciente_clinico_cache SET estado_conocido = 'inactivo' WHERE paciente_id = ?`,
       [patientB],
@@ -468,7 +468,7 @@ describe('reportes locales y generación de contenido para PDF', () => {
 
     const baseMs = new Date('2026-07-01T00:00:00.000Z').getTime();
 
-    // Inserción rápida en lote dentro de una única transacción
+    // Guardar todo de una vez, en una sola transacción
     await database.transaction(async (tx) => {
       for (let i = 0; i < 500; i++) {
         const timeIso = new Date(baseMs + i * 3600 * 1000).toISOString();
@@ -500,9 +500,7 @@ describe('reportes locales y generación de contenido para PDF', () => {
     expect(reportData.summary.vitalsCount).toBe(500);
     expect(reportData.summary.symptomsCount).toBe(500);
 
-    // Benchmark de extracción en base de datos: tiempo inferior a 3.000 ms (3 segundos).
-    // Nota: La acreditación formal de RNF-06 requiere mediciones en Android release con dispositivo identificado
-    // y generación/persistencia binaria completa de PDF y XLSX.
+    // Medición de tiempo: leer los datos debe tomar menos de 3 segundos.
     expect(durationMs).toBeLessThan(3000);
   });
 });

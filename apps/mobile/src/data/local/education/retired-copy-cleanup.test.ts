@@ -31,7 +31,7 @@ describe('cleanupRetiredEducationalCopies - limpieza física recuperable de Mark
     const filePath = join(patientDir, 'edu-guia.md').replace(/\\/g, '/');
     writeFileSync(filePath, '# Guía de prueba Markdown', 'utf8');
 
-    // Insertar copia retirada en SQLite
+    // Guardar en SQLite una copia que ya no se usa
     await database.run(
       `INSERT INTO descarga (
         paciente_id, contenido_id, ruta_local, estado, fecha_descarga,
@@ -50,7 +50,7 @@ describe('cleanupRetiredEducationalCopies - limpieza física recuperable de Mark
     expect(result.failed).toBe(0);
     expect(result.errors).toEqual([]);
 
-    // Archivo físico eliminado
+    // El archivo se borró
     expect(existsSync(filePath)).toBe(false);
 
     // Fila eliminada de SQLite
@@ -93,7 +93,7 @@ describe('cleanupRetiredEducationalCopies - limpieza física recuperable de Mark
     expect(result.processed).toBe(0);
     expect(result.deleted).toBe(0);
 
-    // Archivo físico y fila siguen intactos
+    // El archivo y la fila siguen intactos
     expect(existsSync(imgPath)).toBe(true);
     const row = await database.first(
       'SELECT * FROM descarga WHERE paciente_id = ? AND contenido_id = ?',
@@ -158,7 +158,7 @@ describe('cleanupRetiredEducationalCopies - limpieza física recuperable de Mark
       [patientA, filePath],
     );
 
-    // Mock adapter que falla en deleteFile
+    // Adaptador falso que falla al borrar (deleteFile)
     let shouldFail = true;
     const failingAdapter = {
       async exists(path: string) {
@@ -195,7 +195,7 @@ describe('cleanupRetiredEducationalCopies - limpieza física recuperable de Mark
     expect(rowAfterFail?.ultimo_error_retiro).toBe('EBUSY: archivo bloqueado por otro proceso');
     expect(existsSync(filePath)).toBe(true);
 
-    // Segundo intento (recuperación durable tras reiniciar app o resolver bloqueo):
+    // Segundo intento (sigue pendiente aunque se reinicie la app o se resuelva el bloqueo):
     shouldFail = false;
     const secondResult = await cleanupRetiredEducationalCopies(database, patientA, {
       adapter: failingAdapter,
@@ -230,7 +230,7 @@ describe('cleanupRetiredEducationalCopies - limpieza física recuperable de Mark
     const alienFile = join(patientBDir, 'edu-alien.md').replace(/\\/g, '/');
     writeFileSync(alienFile, '# Archivo de paciente B', 'utf8');
 
-    // Fila corrupta o maliciosa en paciente A apuntando al archivo de paciente B
+    // Fila dañada o malintencionada del paciente A que apunta a un archivo del paciente B
     await database.run(
       `INSERT INTO descarga (
         paciente_id, contenido_id, ruta_local, estado, fecha_descarga,
@@ -248,7 +248,7 @@ describe('cleanupRetiredEducationalCopies - limpieza física recuperable de Mark
     expect(result.deleted).toBe(0);
     expect(result.errors[0].error).toContain('seguro');
 
-    // El archivo de paciente B NO fue eliminado
+    // El archivo de paciente B no fue eliminado
     expect(existsSync(alienFile)).toBe(true);
     expect(readFileSync(alienFile, 'utf8')).toBe('# Archivo de paciente B');
   });
@@ -280,7 +280,7 @@ describe('cleanupRetiredEducationalCopies - limpieza física recuperable de Mark
         return existsSync(path);
       },
       async deleteFile() {
-        // Devuelve false simulando fallo sin excepción
+        // Devuelve false para simular que falló sin lanzar error
         return false;
       },
     } as unknown as NodeFileStorageAdapter;

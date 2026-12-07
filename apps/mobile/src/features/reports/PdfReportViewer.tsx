@@ -34,7 +34,7 @@ export function PdfReportViewer() {
     uri?: string;
     filename?: string;
     periodDays?: string;
-    /** Generación en curso iniciada desde «Mis reportes» (ver pdf-generation-jobs). */
+    /** Reporte que se está creando, pedido desde «Mis reportes» (ver pdf-generation-jobs). */
     jobId?: string;
   }>();
 
@@ -53,7 +53,7 @@ export function PdfReportViewer() {
   );
   const [viewerFailed, setViewerFailed] = useState(false);
   const [docRendered, setDocRendered] = useState(false);
-  // En modo generación, pdf.js se carga antes de que exista el PDF y luego se le entrega.
+  // Si el PDF todavía se está creando, pdf.js se carga antes y el PDF se le pasa cuando esté listo.
   const [shellHtml] = useState(() => (jobId ? buildPdfJsHtml() : null));
   const shellReadyRef = useRef(false);
   const pendingPdfRef = useRef<string | null>(null);
@@ -70,11 +70,11 @@ export function PdfReportViewer() {
     const pending = pendingPdfRef.current;
     if (!pending || !shellReadyRef.current || !webViewRef.current) return;
     pendingPdfRef.current = null;
-    // El base64 solo contiene [A-Za-z0-9+/=], por lo que puede ir entre comillas simples.
+    // El base64 solo tiene letras, números y + / =, así que puede ir entre comillas simples sin problema.
     webViewRef.current.injectJavaScript(`window.qcLoadPdf('${pending}'); true;`);
   }
 
-  // Generación en curso: espera el PDF y lo entrega al visor ya preparado.
+  // El PDF se está creando, se espera y se le pasa al visor, que ya está cargado.
   useEffect(() => {
     if (!jobId) return;
     let active = true;
@@ -112,11 +112,11 @@ export function PdfReportViewer() {
     return () => {
       active = false;
     };
-    // El trabajo se resuelve una sola vez por apertura del visor.
+    // Se espera el PDF una sola vez cada vez que se abre el visor.
   }, [jobId]);
 
   useEffect(() => {
-    // En modo generación, el archivo solo se lee si el PDF no quedó en memoria.
+    // Si el PDF se acaba de crear, el archivo solo se lee cuando no quedó guardado en memoria.
     if (jobId && !sourceUri) return;
     let active = true;
     const startPatient = manager?.getPatientId?.() ?? patientId;
@@ -128,7 +128,7 @@ export function PdfReportViewer() {
       setFileError(null);
       setPdfBase64(null);
       try {
-        // 1. Cargar archivo PDF binario real protegido validando pertenencia
+        // 1. Se carga el PDF guardado, revisando que sea de este paciente
         if (uri || filename) {
           try {
             let targetFile: File;
@@ -159,7 +159,7 @@ export function PdfReportViewer() {
 
             const assertCurrent = clinicalFileLease(canonicalUri);
             assertCurrent();
-            // Reporte recién generado: se usa la copia en memoria y se evita releer y descifrar.
+            // Reporte recién creado: se usa la copia en memoria y no hace falta leer ni descifrar el archivo.
             const justRendered = takeRenderedPdf(uri, startPatient);
             if (justRendered) {
               if (active) setPdfBase64(justRendered);
@@ -178,7 +178,7 @@ export function PdfReportViewer() {
               return;
             }
 
-            // Conversión por bloques: evita concatenar el PDF byte a byte.
+            // Se convierte por bloques, que es mucho más rápido que unir el PDF byte por byte.
             let binary = '';
             const len = decryptedBytes.byteLength;
             for (let i = 0; i < len; i += 0x8000) {
@@ -269,11 +269,11 @@ export function PdfReportViewer() {
         setPdfBase64(null);
       }
     } catch {
-      // Ignorar mensajes no conformes
+      // Mensaje con formato desconocido: se ignora
     }
   };
 
-  // Contenido HTML para el visor integrado de PDF basado en WebView (sin fallback silencioso a HTML)
+  // HTML del visor de PDF que corre en el WebView (si falla, se avisa; no se muestra otra cosa)
   const usingShell = !pdfBase64 && !!shellHtml && jobState !== 'failed' && !sourceUri;
   const pdfJsHtml = viewerFailed
     ? null
@@ -282,15 +282,15 @@ export function PdfReportViewer() {
       : usingShell
         ? shellHtml
         : null;
-  // La barra se muestra desde el inicio para que la WebView no cambie de tamaño al abrir el
-  // documento (evita volver a dibujar la página); sus botones se activan cuando está listo.
+  // La barra aparece desde el principio para que el visor no cambie de tamaño al abrir el
+  // documento (y no tenga que redibujar la página). Sus botones se activan cuando está listo.
   const showControls = !loading && !!pdfJsHtml;
   const controlsReady = !!pdfBase64 || docRendered;
   const shareUri = resolvedUri ?? uri ?? null;
 
   return (
     <DocumentScreen>
-      {/* Barra de herramientas superior */}
+      {/* Barra superior */}
       <View style={styles.toolbar}>
         <Pressable
           accessibilityRole="button"
@@ -302,7 +302,7 @@ export function PdfReportViewer() {
           {fontScale < 1.3 ? <Text style={styles.toolbarBtnText}>Volver</Text> : null}
         </Pressable>
 
-        {/* Botón de compartir independiente */}
+        {/* Botón de compartir */}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Compartir reporte PDF con tu médico"
@@ -320,7 +320,7 @@ export function PdfReportViewer() {
         </Pressable>
       </View>
 
-      {/* Controles de navegación de página y zoom accesibles en modo visual */}
+      {/* Botones de página y zoom */}
       {showControls ? (
         <View style={styles.viewerControls}>
           <View style={styles.controlGroup}>
@@ -418,7 +418,7 @@ export function PdfReportViewer() {
           <BodyText style={{ marginTop: 12 }}>Cargando informe médico…</BodyText>
         </View>
       ) : (
-        /* Modo Visual con visor integrado de PDF basado en WebView */
+        /* Visor de PDF dentro de un WebView */
         <View style={styles.webViewContainer}>
           {pdfJsHtml ? (
             <WebView
@@ -431,7 +431,7 @@ export function PdfReportViewer() {
               javaScriptEnabled
               domStorageEnabled
               allowFileAccess={false}
-              // Solo para crear el worker de pdf.js desde android_asset; sin acceso a otros archivos.
+              // Solo sirve para que pdf.js cargue su worker desde los archivos de la app; no da acceso a nada más.
               allowFileAccessFromFileURLs
               allowUniversalAccessFromFileURLs={false}
               onMessage={handleWebViewMessage}
@@ -467,7 +467,7 @@ export function PdfReportViewer() {
                     label="Reintentar lectura"
                     onPress={() => {
                       setViewerFailed(false);
-                      // Tras un fallo del visor, el reporte recién generado se relee del archivo.
+                      // Si el visor falla, el reporte recién creado se vuelve a leer desde el archivo.
                       if (jobId && resolvedUri) setSourceUri(resolvedUri);
                       setRetryCount((c) => c + 1);
                     }}

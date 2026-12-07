@@ -14,7 +14,7 @@
 apps/mobile/android
 apps/mobile/ios
 
-# Configuración local de proveedores; no incluir en el servidor ni en Git
+# Configuración local de proveedores
 **/google-services.json
 **/*service-account*.json
 **/*service_account*.json

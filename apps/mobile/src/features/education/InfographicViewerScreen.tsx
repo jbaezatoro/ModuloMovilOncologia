@@ -64,14 +64,14 @@ export function InfographicViewerScreen() {
     }
   }, []);
 
-  // Guardia de pérdida de sesión o cierre
+  // Si se pierde la sesión o se cierra, se sale de la pantalla
   useEffect(() => {
     if (!patientId || isClosing) {
       handleClose();
     }
   }, [patientId, isClosing, handleClose]);
 
-  // Manejo de botón Atrás nativo de Android y gestos del sistema
+  // Botón Atrás de Android y gesto de volver
   useEffect(() => {
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
       if (isTextModalVisible) {
@@ -79,7 +79,7 @@ export function InfographicViewerScreen() {
       } else {
         handleClose();
       }
-      // Both actions consume Back; never close the reader and leave the screen together.
+      // En ambos casos el Atrás se usa aquí: nunca se cierra el lector y se sale de la pantalla a la vez.
       return true;
     });
     return () => subscription.remove();
@@ -114,7 +114,7 @@ export function InfographicViewerScreen() {
     context: EducationStatusRevisionContext,
   });
 
-  // Marcar automáticamente como visualizada al cargar la infografía
+  // Al cargar la infografía se marca como vista
   useEffect(() => {
     if (repository && recurso && (imageLoaded || localCopy)) {
       void repository.education
@@ -150,14 +150,14 @@ export function InfographicViewerScreen() {
         }
       : null);
 
-  // Determinar la URI o fuente de la imagen
+  // De dónde sale la imagen
   const [resolvedImageUri, setResolvedImageUri] = useState<string | null>(null);
 
   useEffect(() => {
     let active = true;
 
     async function resolveSource() {
-      // 1. Prioridad: copia local descargada si existe físicamente
+      // 1. Primero, la copia descargada en el teléfono, si existe
       if (patientId && localCopy?.rutaRelativa) {
         if (localCopy.estado === 'error') {
           if (active) {
@@ -173,7 +173,7 @@ export function InfographicViewerScreen() {
         }
       }
 
-      // 2. Asset empaquetado del catálogo
+      // 2. Si no, la imagen que viene dentro de la app
       if (catalogResource?.asset?.type === 'bundled') {
         const assetModule = BUNDLED_ASSETS[catalogResource.asset.assetKey];
         if (assetModule) {
@@ -185,12 +185,12 @@ export function InfographicViewerScreen() {
               return;
             }
           } catch {
-            // Ignorar fallo al resolver asset empaquetado
+            // Si no se encuentra, se sigue con la siguiente opción
           }
         }
       }
 
-      // 3. URL remota
+      // 3. Si no, la imagen del servidor
       if (catalogResource?.asset?.type === 'remote') {
         if (active) setResolvedImageUri(catalogResource.asset.url);
         return;
@@ -289,7 +289,7 @@ export function InfographicViewerScreen() {
 
   return (
     <SafeAreaView style={styles.rootContainer}>
-      {/* Controles fuera del área de imagen para no ocultar el título del original */}
+      {/* Los botones van fuera de la imagen para no tapar su título */}
       <View style={styles.headerSafeArea}>
         <View style={styles.headerBar}>
           <Pressable
@@ -341,7 +341,7 @@ export function InfographicViewerScreen() {
         </View>
       </View>
 
-      {/* 1. Visor interactivo principal a pantalla completa con fondo oscuro */}
+      {/* Visor a pantalla completa con fondo oscuro */}
       <View style={styles.viewerFrame}>
         {localCopy &&
         catalogResource &&
@@ -403,7 +403,7 @@ export function InfographicViewerScreen() {
         ) : null}
       </View>
 
-      {/* Controles fuera de la imagen y del área de navegación del sistema. */}
+      {/* Los botones van fuera de la imagen y de la barra de navegación de Android. */}
       {showZoomOptions ? (
         <View
           style={styles.floatingZoomContainer}
@@ -439,14 +439,14 @@ export function InfographicViewerScreen() {
         </View>
       ) : null}
 
-      {/* Región viva para lectores de pantalla TalkBack */}
+      {/* Zona que TalkBack lee en voz alta cuando cambia */}
       {zoomAnnouncement ? (
         <Text accessibilityLiveRegion="polite" style={styles.srOnly}>
           {zoomAnnouncement}
         </Text>
       ) : null}
 
-      {/* 4. Modal accesible para lectura de texto alternativo sin conexión */}
+      {/* Ventana con el texto que describe la imagen, para leer sin conexión */}
       <Modal
         visible={isTextModalVisible}
         transparent={true}

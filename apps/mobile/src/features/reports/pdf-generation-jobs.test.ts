@@ -97,7 +97,7 @@ describe('límite de tiempo de la impresión del PDF', () => {
     await expect(withTimeout(Promise.reject(new Error('sin espacio')), 1_000, 'x')).rejects.toThrow(
       'sin espacio',
     );
-    // Sin temporizadores pendientes: no queda un rechazo tardío.
+    // No quedan temporizadores: no aparece un error tarde.
     expect(vi.getTimerCount()).toBe(0);
   });
 

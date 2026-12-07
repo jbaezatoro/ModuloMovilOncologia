@@ -26,7 +26,7 @@ export default tseslint.config(
     },
   },
   {
-    // En el APK los avisos van por devWarn(), que solo escribe en desarrollo.
+    // Se prohíbe console.* porque en el APK los avisos van por devWarn(), que solo escribe en desarrollo.
     files: ['apps/mobile/src/**/*.{ts,tsx}'],
     ignores: ['**/*.test.{ts,tsx}', '**/__tests__/**'],
     rules: { 'no-console': 'error' },

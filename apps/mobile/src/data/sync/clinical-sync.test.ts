@@ -519,7 +519,7 @@ describe('un registro con error técnico no detiene la cola', () => {
 
 describe('compatibilidad de snapshots previos con nuevas restricciones', () => {
   async function preservedCommand(db: SqlConnection, status: 'pendiente' | 'rechazado') {
-    // Reconstruct a pre-existing snapshot at insertion time. The immutability trigger stays enabled.
+    // Se recrea una copia que ya existía al momento de insertar. El trigger que impide cambiarla sigue activo.
     const payload = JSON.stringify({
       id: capture,
       fecha_registro: measured,

@@ -91,7 +91,7 @@ describe('Tarjeta de alarmas exactas («Alarmas y recordatorios»)', () => {
     expect(screen.queryByText('Para que tus avisos suenen a la hora exacta')).toBeNull();
   });
 
-  // Auditoría ff82035, hallazgo #11: si no se pueden abrir los ajustes, no queda un error sin manejar.
+  // Si no se pueden abrir los ajustes, no queda un error sin manejar.
   it('si abrir los ajustes falla, la tarjeta sigue visible y no deja un error sin manejar', async () => {
     setOS('android');
     const unhandled = jest.fn();

@@ -89,7 +89,7 @@ export async function migrateClinicalFiles(
         await file.move(destination);
       }
     }
-    // Only discard a temporary duplicate after the promoted original authenticates successfully.
+    // La copia temporal solo se borra después de comprobar que el archivo definitivo está bien.
     for (const file of (await Promise.all(roots.map(walk))).flat()) {
       const match = file.name.match(/^(.*)\.qc-encrypt-[0-9a-f-]+\.tmp$/);
       if (!match) continue;

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Runs only on the dedicated Parra user runner; never opens a listening port.
+# Se ejecuta solo en el runner propio del usuario del servidor Parra y nunca abre un puerto.
 set -euo pipefail
 umask 077
 [[ "${GITHUB_REF:-}" == refs/heads/main && "${GITHUB_EVENT_NAME:-}" == push && "${RUNNER_ENVIRONMENT:-}" == self-hosted ]] || { echo 'Main push on a self-hosted runner required' >&2; exit 1; }
@@ -18,7 +18,8 @@ test -f "$HOME/quimiocare/shared/universidad.env"
 release_id="$GITHUB_SHA-$GITHUB_RUN_ID-$RELEASE_ATTEMPT"
 release="$HOME/quimiocare/releases/$release_id"
 mkdir -p "$HOME/quimiocare/releases"
-# Identical retries reuse immutable bytes; differing or partial releases fail closed.
+# Si se reintenta con el mismo paquete, se reutiliza tal cual. Si el paquete es distinto
+# o quedó incompleto, el despliegue se detiene en vez de mezclar versiones.
 python3 scripts/extract-university-release.py "$1" "$release" "$release_id"
 (cd "$release" && sha256sum --strict -c SHA256SUMS)
 credentials=$(mktemp -d "$XDG_RUNTIME_DIR/qc-registry.XXXXXX")

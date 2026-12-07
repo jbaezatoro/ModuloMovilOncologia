@@ -3,7 +3,7 @@ import * as Network from 'expo-network';
 import { Platform } from 'react-native';
 import type { PodcastEpisode } from './PodcastPlaybackContext';
 
-/** Online links observed on the author's site, 28-10-2026; ordered by the CUIDAQUIMIO PPT. */
+/** Enlaces del sitio de la autora, revisados el 28-10-2026, en el orden de la presentación CUIDAQUIMIO. */
 import { CUIDAQUIMIO_PODCASTS } from './podcast-catalog';
 export { CUIDAQUIMIO_PODCASTS } from './podcast-catalog';
 
@@ -11,7 +11,7 @@ export async function launchPodcast(
   id: string,
   catalog: readonly PodcastEpisode[] = CUIDAQUIMIO_PODCASTS,
 ): Promise<{ opened: boolean; error?: string }> {
-  // Only identifiers present in the published catalog can be opened.
+  // Solo se pueden abrir los ids que están en el catálogo publicado.
   if (!catalog.some((item) => item.id === id))
     return { opened: false, error: 'Este podcast no pertenece al catálogo de CUIDAQUIMIO.' };
   try {
@@ -21,7 +21,7 @@ export async function launchPodcast(
         opened: false,
         error: 'Este podcast requiere conexión a internet. Conéctate e intenta nuevamente.',
       };
-    // Restrict Android's intent to a real Custom Tabs browser so Drive cannot intercept it.
+    // Se abre en el navegador (Custom Tabs) para que la app de Drive no lo capture.
     let browserPackage: string | undefined;
     if (Platform.OS === 'android') {
       const available = await WebBrowser.getCustomTabsSupportingBrowsersAsync();

@@ -60,7 +60,7 @@ describe('CORS del simulador (hallazgo ZAP del 28-11-2026)', () => {
     expect(other.headers.get('access-control-allow-origin')).toBeNull();
   });
 
-  // Hallazgo ZAP 90004 (aislamiento ante Spectre), visible tras cerrar CORS: igual que la pasarela.
+  // Hallazgo ZAP 90004 (protección contra Spectre), que apareció al cerrar CORS; igual que en el gateway.
   it('declara Cross-Origin-Resource-Policy same-origin en las respuestas', async () => {
     const base = await start();
     for (const path of ['/health', '/api/v1/auth/me', '/ruta-inexistente'])

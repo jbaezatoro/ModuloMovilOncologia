@@ -1,4 +1,4 @@
-/** Frozen schema of the superseded, local P07 v14; migration fixture only. */
+/** Esquema congelado de la versión de prueba v14 (ya reemplazada); solo para probar migraciones. */
 export const legacyPain14Sql = `
 CREATE TABLE signos_vitales_v14 (
   id TEXT PRIMARY KEY NOT NULL,

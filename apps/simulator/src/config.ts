@@ -14,7 +14,9 @@ export interface SimulatorConfig {
   authProvider: 'synthetic' | 'supabase';
   authAlgorithm?: 'ES256' | 'RS256';
   authJwksUrl?: string | undefined;
-  /** «distributed»: claves servidas por qc-jwks dentro de la red de contenedores (sin caché). */
+  /**
+   * "distributed": las claves las entrega qc-jwks dentro de la red de contenedores, sin guardarlas en memoria.
+   */
   authJwksMode: 'direct' | 'distributed';
   authPublicKey?: string | undefined;
   apiDocsEnabled: boolean;
@@ -24,13 +26,13 @@ export interface SimulatorConfig {
   educationTempDir: string;
   aiServiceUrl: string;
   geminiApiKey?: string | undefined;
-  /** Orígenes de navegador exactos autorizados por CORS; vacío = ninguno (Android no usa CORS). */
+  /** Sitios web que CORS deja pasar, si está vacío no pasa ninguno (la app Android no usa CORS). */
   corsOrigins: string[];
 }
 
 /**
- * Dirección interna del modo de claves distribuidas (infra/universidad/JWKS_DISTRIBUIDO.md): el
- * contenedor qc-jwks sirve las claves públicas de Supabase solo dentro de la red de contenedores.
+ * Dirección interna del modo de claves distribuidas (ver infra/universidad/JWKS_DISTRIBUIDO.md).
+ * El contenedor qc-jwks entrega las claves públicas de Supabase solo dentro de la red de contenedores.
  */
 export const DISTRIBUTED_JWKS_URL = 'http://qc-jwks:3004/jwks.json';
 
@@ -57,8 +59,8 @@ function readCorsOrigins(value: string | undefined): string[] {
 }
 
 /**
- * La configuración sale solo de las variables de entorno, como en el gateway; no se leen archivos
- * `.env`. Para probar en local con una clave propia:
+ * La configuración se lee solo de las variables de entorno, igual que en el gateway, no se leen
+ * archivos `.env`. Para probar en local con una clave propia:
  * `node --env-file=apps/simulator/.env.local apps/simulator/dist/server.js`.
  */
 export function readConfig(env: NodeJS.ProcessEnv = process.env): SimulatorConfig {
@@ -134,7 +136,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env): SimulatorConfi
         JSON.parse(Buffer.from(authPublicKey.split('.')[1] ?? '', 'base64url').toString()).role ===
         'anon';
     } catch {
-      /* Only a publishable key or legacy anon key may reach the browser. */
+      // Al navegador solo puede llegar una clave pública (publishable o la antigua anon).
     }
     if (!publishable)
       throw new Error('AUTH_PUBLIC_KEY debe ser una clave publicable o anon, nunca un secreto.');

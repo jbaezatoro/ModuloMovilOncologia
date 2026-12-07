@@ -33,7 +33,7 @@ const OTHER_PHONE = '7c9e6679-7425-40de-944b-e07fc1f90ae7';
 async function setup() {
   const db = harness.open();
   await migrateDatabase(db);
-  // Con el gancho clínico el estado sale de los comandos, como en la app real.
+  // Con el hook clínico, el estado sale de los registros enviados, como en la app real.
   const repository = createPatientRepository(
     db,
     patientA,
@@ -105,7 +105,7 @@ describe('historial de signos compartido entre teléfonos (C-17)', () => {
       remote('no-es-uuid'),
       remote('2b1f4c1e-8d4f-4c55-9a0e-6c1a0f3d9b10', { fecha_registro: 'ayer' }),
       remote('3c2f4c1e-8d4f-4c55-9a0e-6c1a0f3d9b10', { pulso: 'setenta' }),
-      // No cumple el CHECK local de saturación (1..100).
+      // No cumple la regla local de saturación (entre 1 y 100).
       remote('4d3f4c1e-8d4f-4c55-9a0e-6c1a0f3d9b10', { saturacion_oxigeno: 150 }),
       'texto',
     ];

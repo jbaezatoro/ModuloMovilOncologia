@@ -53,7 +53,7 @@ describe('formatFormAnswer', () => {
         isUnanswered: false,
       });
 
-      // Con espacios o mayúsculas no coincidentes con la clave definida en minúsculas
+      // Con espacios o mayúsculas, aunque la clave está en minúsculas
       expect(formatFormAnswer(question, 'TODO_NORMAL').text).toBe(FALLBACK_UNKNOWN_OPTION_LABEL);
     });
   });
@@ -191,7 +191,7 @@ describe('formatFormAnswer', () => {
         },
       };
 
-      // Valor 7 no tiene etiqueta discreta, debe mostrar "7 de 10" con el contexto de extremos
+      // El 7 no tiene texto propio: debe mostrar "7 de 10" junto con lo que significan los extremos
       const result = formatFormAnswer(question, 7);
       expect(result).toEqual({
         text: '7 de 10',

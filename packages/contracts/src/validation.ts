@@ -33,7 +33,7 @@ const ajv = new Ajv2020({
   removeAdditional: false,
 });
 (formatsPlugin as unknown as FormatsPlugin)(ajv);
-// OpenAPI documents contain annotation keys outside JSON Schema; they stay unmodified.
+// Los documentos OpenAPI traen claves que no son de JSON Schema, se dejan tal cual.
 for (const [service, document] of Object.entries(documents))
   ajv.addSchema({ ...document, $id: `urn:quimiocare:${service}` });
 ajv.addSchema(eproEditionV12);
@@ -42,7 +42,7 @@ const cache = new Map<string, ValidateFunction>();
 function compile(service: Service, schema: Schema, key: string): ValidateFunction {
   const cached = cache.get(key);
   if (cached) return cached;
-  // Resolve local OpenAPI pointers in the document root without mutating source schemas.
+  // Resuelve las referencias internas ($ref) del documento sin modificar los esquemas originales.
   const qualify = (value: unknown): unknown => {
     if (Array.isArray(value)) return value.map(qualify);
     if (value && typeof value === 'object')
@@ -61,7 +61,7 @@ function compile(service: Service, schema: Schema, key: string): ValidateFunctio
   return validator;
 }
 function issues(errors: ErrorObject[] | null | undefined, location: string): ContractIssue[] {
-  // AJV schema errors are safe metadata only; do not copy payload values into diagnostics.
+  // De los errores de AJV solo se guarda dónde y qué falló, nunca los datos que se enviaron.
   return (errors ?? []).map((error) => ({
     location: location + error.instancePath,
     keyword: error.keyword,
@@ -82,7 +82,9 @@ function failure(location: string, keyword: string, message: string): ContractIs
   return { location, keyword, message };
 }
 
-/** Explicit extension; old queued captures keep their original RC3.2 body. */
+/**
+ * Los registros antiguos que siguen en la cola conservan el formato original.
+ */
 function painIssues(id: OperationId, body: unknown, response: boolean): ContractIssue[] {
   if (id !== 'C-06' && id !== 'C-07') return [];
   const isObject = (v: unknown): v is Record<string, unknown> =>
@@ -245,7 +247,7 @@ export function assertResponse(
   if (!result.valid) throw new ContractValidationError(id, result);
 }
 
-// HTTP adapters call this only for query strings. Bodies remain strictly typed and unmodified.
+// Solo se usa para los parámetros de la URL, el cuerpo de las peticiones no se convierte.
 export function parseQuery(
   id: OperationId,
   query: URLSearchParams | Readonly<Record<string, string | string[]>>,

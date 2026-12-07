@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Recovery REHEARSAL only: new, explicitly named databases and a new media directory.
+# Solo para ENSAYAR una recuperación: restaura en bases nuevas con nombre explícito
+# y en una carpeta de archivos nueva.
 set -euo pipefail
 umask 077
 for name in BACKUP_DIR DATABASE_CONTAINER DATABASE_USER NEW_CLINICAL_DATABASE NEW_GATEWAY_DATABASE NEW_SYNC_DATABASE NEW_MEDIA_ROOT SIMULATOR_IMAGE DATABASE_NETWORK RESTORE_DATABASE_URL; do
@@ -15,14 +16,15 @@ for target in "$NEW_CLINICAL_DATABASE" "$NEW_GATEWAY_DATABASE" "$NEW_SYNC_DATABA
 grep -qx 'version=2' "$BACKUP_DIR/manifest.txt"
 grep -qx 'mode=writers-stopped' "$BACKUP_DIR/manifest.txt"
 (cd "$BACKUP_DIR"; sha256sum --strict -c checksums.sha256)
-# URL must name the just-created destination, never a working database.
+# La URL debe apuntar a la base recién creada, nunca a una en uso.
 python3 - "$NEW_CLINICAL_DATABASE" <<'PY'
 from urllib.parse import urlparse
 import os, sys
 if urlparse(os.environ['RESTORE_DATABASE_URL']).path != '/'+sys.argv[1]:
     raise SystemExit('Restore URL/database mismatch')
 PY
-# Check ALL targets before creating any. No DROP, fallback or working-service restart.
+# Se revisan TODOS los destinos antes de crear alguno. Nunca se borra (DROP) nada,
+# no hay plan B automático y no se reinician servicios en uso.
 for target in "$NEW_CLINICAL_DATABASE" "$NEW_GATEWAY_DATABASE" "$NEW_SYNC_DATABASE"; do
  exists=$("$ENGINE" exec "$DATABASE_CONTAINER" psql -XAt -v ON_ERROR_STOP=1 -U "$DATABASE_USER" -d postgres -c "SELECT count(*) FROM pg_database WHERE datname='$target'")
  [[ "$exists" == 0 ]] || { echo 'Refusing an existing database' >&2; exit 1; }

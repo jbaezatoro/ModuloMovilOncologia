@@ -72,7 +72,7 @@ jest.mock('../providers/LocalDataProvider', () => ({
   }),
 }));
 
-// Mock expo-audio
+// expo-audio falso
 const mockSetAudioModeAsync = jest.fn().mockResolvedValue(undefined);
 const mockPlayerPlay = jest.fn();
 const mockPlayerPause = jest.fn();
@@ -121,7 +121,7 @@ function TestPodcastController() {
   );
 }
 
-// Wrapper con provider para pruebas
+// Envoltorio con el proveedor, para las pruebas
 function TestPlayerWithProvider({ children }: { children?: React.ReactNode }) {
   return (
     <PodcastPlaybackProvider>
@@ -161,14 +161,14 @@ describe('Podcast Playback & MiniPlayer UI (Etapa 7)', () => {
         expect(screen.getByText('El Cáncer')).toBeTruthy();
       });
 
-      // Verifica configuración SDK 57 de audio
+      // Revisa la configuración de audio de Expo SDK 57
       expect(mockSetAudioModeAsync).toHaveBeenCalledWith({
         shouldPlayInBackground: true,
         interruptionMode: 'doNotMix',
         playsInSilentMode: true,
       });
 
-      // Verifica controles de pantalla bloqueada Android
+      // Revisa los controles en la pantalla bloqueada de Android
       expect(mockPlayerSetActiveForLockScreen).toHaveBeenCalledWith(true, {
         title: 'El Cáncer',
         artist: 'QuimioCare · CUIDAQUIMIO',

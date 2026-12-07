@@ -694,7 +694,7 @@ describe('Revocación del consentimiento desde la app (A.5, Ley 21.719)', () => 
     await login(h, 1);
     expect(h.session.getSnapshot().consentRevokedAt).toBeNull();
   });
-  // Hallazgo #10: con la revocación local no hace falta consultar al servidor.
+  // Si el consentimiento se retiró en la app, no hace falta preguntar al servidor.
   it('credentialsForSync rechaza sin llamadas HTTP cuando hay revocación local', async () => {
     const h = harness();
     await login(h);
@@ -937,8 +937,8 @@ describe('Actualización automática y concurrente de identidad', () => {
       vi.setSystemTime(new Date('2026-11-26T12:00:16Z'));
       await expect(h.session.credentialsForSync()).rejects.toMatchObject({ kind: 'unavailable' });
       expect(me()).toBe(2);
-      // Una consulta directa (recuperación automática o «Intentar ahora») siempre sale y, si
-      // funciona, levanta la espera.
+      // Una consulta directa (la recuperación automática o «Intentar ahora») siempre se hace y, si
+      // funciona, quita la espera.
       h.setProfile(200);
       await h.session.refreshIdentity();
       expect(me()).toBe(3);

@@ -62,12 +62,8 @@ overrides:
   expo-notifications: ~57.0.26
   expo-splash-screen: ~57.0.12
   expo-task-manager: ~57.0.24
-  # CVE-2026-140009 (ws, alta): llega por @google/genai en el simulador y por las herramientas de Expo.
   'ws@>=7 <7.5.14': 7.5.14
   'ws@>=8 <8.23.0': 8.23.0
-  # Observación R.3 (pnpm audit --prod): versiones corregidas dentro de la misma versión mayor.
-  # Quedan sin forzar decode-uri-component 0.2.x (query-string exige ^0.2.2; la corrección es 0.5.x)
-  # y minimatch 10.x de @expo/fingerprint (la corrección exige minimatch 11).
   'shell-quote@>=1.8.4 <1.11.0': 1.11.0
   'cross-spawn@>=7.0.0 <7.1.0': 7.1.0
   'node-forge@<1.4.4': 1.4.4

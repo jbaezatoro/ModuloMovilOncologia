@@ -194,8 +194,8 @@ export async function seedMedicalFormsDemo(
     );
 
     if (existing) {
-      // Si ya existe (incluso si está 'retirada'), no especificamos cambio de estado
-      // para preservar su estado conocido actual
+      // Si ya existe (aunque esté 'retirada'), no se le cambia el estado:
+      // queda como estaba
       demoAssignments.push({
         pacienteId: target.pacienteId,
         formularioId: target.formularioId,

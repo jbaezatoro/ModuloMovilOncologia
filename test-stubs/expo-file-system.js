@@ -18,7 +18,7 @@ process.on('exit', () => {
     if (fs.existsSync(documentDir)) fs.rmSync(documentDir, { recursive: true, force: true });
     if (fs.existsSync(cacheDir)) fs.rmSync(cacheDir, { recursive: true, force: true });
   } catch {
-    // Ignorar fallo al salir
+    // Si falla al borrar, se ignora y en las pruebas no importa
   }
 });
 

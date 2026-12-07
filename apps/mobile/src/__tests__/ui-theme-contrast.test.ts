@@ -90,7 +90,7 @@ describe('Accesibilidad y Contraste Semántico (UX-04, UX-06)', () => {
         const ratioVsSurface = contrastRatio(theme.colors.inputBorder, theme.colors.surface);
         const ratioVsBackground = contrastRatio(theme.colors.inputBorder, theme.colors.background);
 
-        // Al menos con el fondo de superficie o de pantalla debe superar 3:1
+        // Debe superar 3:1 al menos con el fondo de las tarjetas o con el de la pantalla
         expect(Math.max(ratioVsSurface, ratioVsBackground)).toBeGreaterThanOrEqual(3.0);
       });
     });

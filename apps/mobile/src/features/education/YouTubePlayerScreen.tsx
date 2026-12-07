@@ -153,7 +153,7 @@ export function YouTubePlayerScreen() {
   const { fontScale } = useWindowDimensions();
   const podcastPlayback = usePodcastPlayback();
 
-  // Pausar podcast activo si existe al reproducir video
+  // Si hay un podcast sonando, se pausa al reproducir el video
   useEffect(() => {
     if (podcastPlayback?.isPlaying) {
       podcastPlayback.pause();
@@ -214,11 +214,11 @@ export function YouTubePlayerScreen() {
         }
       }
     } catch {
-      // Ignorar mensajes no conformes
+      // Mensaje con formato desconocido: se ignora
     }
   };
 
-  // Comprobación de conectividad a internet en montaje
+  // Al abrir la pantalla se revisa si hay internet
   useEffect(() => {
     let active = true;
     async function checkConnectivity() {
@@ -229,7 +229,7 @@ export function YouTubePlayerScreen() {
           setIsOffline(offline);
         }
       } catch {
-        // En emulador o entorno sin soporte se asume en línea
+        // Si no se puede saber (emulador), se asume que hay internet
         if (active) setIsOffline(false);
       } finally {
         if (active) setCheckingNetwork(false);
@@ -241,7 +241,7 @@ export function YouTubePlayerScreen() {
     };
   }, []);
 
-  // Detectar automáticamente si el video es vertical (Shorts / 9:16) mediante URL canónica
+  // Se detecta si el video es vertical (Shorts, 9:16) según su URL
   useEffect(() => {
     if (!parsedVideoId) return;
     let active = true;
@@ -268,7 +268,7 @@ export function YouTubePlayerScreen() {
     };
   }, [parsedVideoId]);
 
-  // Manejo de orientación de pantalla al entrar o salir de pantalla completa
+  // Se gira la pantalla al entrar o salir de pantalla completa
   useEffect(() => {
     if (isFullscreen) {
       if (isVerticalVideo) {
@@ -292,7 +292,7 @@ export function YouTubePlayerScreen() {
     };
   }, [isFullscreen, isVerticalVideo]);
 
-  // Manejo de botón Atrás en Android para salir de pantalla completa
+  // En pantalla completa, el botón Atrás de Android solo sale de ella
   useEffect(() => {
     if (!isFullscreen) return;
     const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
@@ -302,7 +302,7 @@ export function YouTubePlayerScreen() {
     return () => subscription.remove();
   }, [isFullscreen]);
 
-  // Registro de interacción en SQLite (idempotente)
+  // Se anota en SQLite que se vio el video (una sola vez)
   useEffect(() => {
     if (patientId && repository && parsedVideoId && !isOffline && !checkingNetwork) {
       void repository.education
@@ -312,7 +312,7 @@ export function YouTubePlayerScreen() {
           versionOrigen: version ?? '1.0',
         })
         .catch(() => {
-          // No interrumpir la reproducción si falla el guardado analítico
+          // Si no se puede anotar, el video sigue igual
         });
     }
   }, [patientId, repository, parsedVideoId, isOffline, checkingNetwork, resourceId, version]);
@@ -331,7 +331,7 @@ export function YouTubePlayerScreen() {
   const videoTitle = title || MULTIMEDIA_AND_EDUCATION_COPY.youtubeTitle;
   const embedHtml = parsedVideoId ? buildYouTubeEmbedHtml(parsedVideoId, verifiedOrigin) : null;
 
-  // Estado: Sin conexión a internet
+  // Sin internet
   if (isOffline) {
     return (
       <Screen isRoot={false} title="Video educativo">
@@ -377,14 +377,14 @@ export function YouTubePlayerScreen() {
     );
   }
 
-  // Estado: Modo Normal y Pantalla Completa con instancia única de WebView
+  // Modo normal y pantalla completa, con un solo WebView que cambia de tamaño
   return (
     <SafeAreaView
       edges={isFullscreen ? [] : ['top', 'bottom', 'left', 'right']}
       style={isFullscreen ? styles.fullscreenSafe : styles.safeArea}
     >
       <View style={isFullscreen ? styles.fullscreenRoot : styles.container}>
-        {/* Barra superior con navegación y pantalla completa */}
+        {/* Barra superior: volver y pantalla completa */}
         {!isFullscreen ? (
           <View style={styles.topNav}>
             <Pressable
@@ -413,7 +413,7 @@ export function YouTubePlayerScreen() {
           </View>
         ) : null}
 
-        {/* Reproductor de Video con instancia única de WebView que se expande a pantalla completa */}
+        {/* Reproductor: el mismo WebView se agranda en pantalla completa */}
         <View
           style={
             isFullscreen
@@ -548,7 +548,7 @@ export function YouTubePlayerScreen() {
           </View>
         </View>
 
-        {/* Ficha pedagógica y coordinación de audio */}
+        {/* Información del video y aviso del podcast */}
         {!isFullscreen ? (
           <ScrollView style={styles.infoScroll} contentContainerStyle={styles.infoScrollContent}>
             <InfoCard>
@@ -584,7 +584,7 @@ export function YouTubePlayerScreen() {
                 </View>
               </View>
 
-              {/* Vía de contingencia documentada */}
+              {/* Plan B: abrir el video en YouTube */}
               <View style={styles.contingencyContainer}>
                 <Feather name="external-link" size={18} color={appTheme.colors.secondary} />
                 <View style={{ flex: 1, gap: 4 }}>

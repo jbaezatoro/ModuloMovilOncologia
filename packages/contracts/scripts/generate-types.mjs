@@ -1,7 +1,8 @@
 import { readFileSync, writeFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
-// This deliberately emits a type, not a validator. All runtime constraints remain in JSON Schema.
+// Genera tipos de TypeScript a partir de los esquemas. A propósito no genera validadores:
+// las reglas que se revisan al ejecutar siguen viviendo en el JSON Schema.
 const documents = [
   ['clinical', 'Clinical', 'openapi-clinico-rc32-bundle.json'],
   ['ai', 'Ai', 'openapi-ia-rc31.json'],

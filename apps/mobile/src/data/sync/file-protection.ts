@@ -61,7 +61,7 @@ export async function readClinicalFile(path: string, bytes: Uint8Array): Promise
   return result;
 }
 
-/** Captures the file context even for nonclinical educational bytes. */
+/** Guarda el contexto del archivo, aunque sea contenido educativo y no clínico. */
 export function resourceContextLease(): () => void {
   const generation = active?.generation;
   return () => {

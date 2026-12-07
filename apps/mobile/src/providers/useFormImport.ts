@@ -15,8 +15,8 @@ export type FormImportWarning = {
 };
 
 /**
- * Al abrir la base del paciente importa los borradores de formularios guardados como archivos por
- * versiones anteriores y limpia copias educativas retiradas. Los formularios esperan a que termine.
+ * Al abrir la base del paciente, trae los borradores de formularios que versiones antiguas de la app
+ * guardaban como archivos, y borra las copias educativas retiradas. Los formularios esperan a que termine.
  */
 export function useFormImport({
   database,

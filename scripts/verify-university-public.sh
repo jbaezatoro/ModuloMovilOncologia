@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Required host smoke tests run during deploy.sh. This is an independent external observation.
+# Las pruebas obligatorias del servidor ya corren en deploy.sh.
+# Este script es una revisión extra, hecha desde afuera como la vería cualquier usuario.
 set -euo pipefail
 [[ "${QC_PUBLIC_ORIGIN:-}" =~ ^https://[a-zA-Z0-9.-]+(:[0-9]+)?$ ]] || { echo 'Invalid public HTTPS origin' >&2; exit 1; }
 observe() {

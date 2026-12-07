@@ -16,7 +16,7 @@ afterEach(() => {
 
 describe('Educación multimedia - YouTube (URLs, parsing, fallback)', () => {
   it('extrae y valida identificadores válidos de 11 caracteres y rechaza inválidos', () => {
-    // 11 caracteres válidos directos
+    // Id de 11 caracteres escrito directo
     expect(parseYouTubeVideoId('psfP_n8eP40')).toBe('psfP_n8eP40');
     expect(parseYouTubeVideoId('dQw4w9WgXcQ')).toBe('dQw4w9WgXcQ');
 
@@ -31,7 +31,7 @@ describe('Educación multimedia - YouTube (URLs, parsing, fallback)', () => {
     expect(parseYouTubeVideoId('https://youtu.be/psfP_n8eP40')).toBe('psfP_n8eP40');
     expect(parseYouTubeVideoId('https://youtu.be/psfP_n8eP40?t=42')).toBe('psfP_n8eP40');
 
-    // URLs de embed y shorts
+    // URLs de video insertado (embed) y de shorts
     expect(parseYouTubeVideoId('https://www.youtube.com/embed/psfP_n8eP40')).toBe('psfP_n8eP40');
     expect(parseYouTubeVideoId('https://www.youtube.com/shorts/psfP_n8eP40')).toBe('psfP_n8eP40');
 
@@ -64,7 +64,7 @@ describe('Educación multimedia - YouTube (URLs, parsing, fallback)', () => {
     expect(res1.openedVia).toBe('app');
     expect(mockNativeLinking.openURL).toHaveBeenCalledWith('vnd.youtube:psfP_n8eP40');
 
-    // 2. App nativa no disponible -> degrada a web
+    // 2. Sin la app de YouTube: se abre en el navegador
     const mockWebLinking = {
       canOpenURL: vi.fn().mockResolvedValue(false),
       openURL: vi.fn().mockResolvedValue(undefined),
@@ -96,7 +96,7 @@ describe('Educación multimedia - Repositorio SQLite (interacciones y copias)', 
     const repoA = createPatientRepository(database, patientA, ids());
     const eduA = repoA.education;
 
-    // 1. Registro inicial sin revisión declarada
+    // 1. Primer registro, todavía sin marcar como revisado
     const inter1 = await eduA.recordYouTubeInteraction({
       contentId: 'edu-vid-intro',
       youtubeVideoId: 'psfP_n8eP40',
@@ -106,7 +106,7 @@ describe('Educación multimedia - Repositorio SQLite (interacciones y copias)', 
     expect(inter1.versionOrigen).toBe('1.0.0');
     expect(inter1.revisionDeclaradaEn).toBeNull();
 
-    // 2. Declarar revisado con coincidencia exacta de ID y versión
+    // 2. Marcar como revisado con el mismo id y versión
     const declFail = await eduA.declareYouTubeReviewed({
       contentId: 'edu-vid-intro',
       youtubeVideoId: 'psfP_n8eP40',
@@ -125,7 +125,7 @@ describe('Educación multimedia - Repositorio SQLite (interacciones y copias)', 
     expect(reviewed?.revisionDeclaradaEn).toBeTruthy();
     const originalReviewDate = reviewed?.revisionDeclaradaEn;
 
-    // 3. Re-registro con MISMO video y MISMA versión: CONSERVA la revisión declarada
+    // 3. Registrar de nuevo el MISMO video y la MISMA versión: SE MANTIENE la revisión
     await eduA.recordYouTubeInteraction({
       contentId: 'edu-vid-intro',
       youtubeVideoId: 'psfP_n8eP40',
@@ -134,7 +134,7 @@ describe('Educación multimedia - Repositorio SQLite (interacciones y copias)', 
     const preserved = await eduA.getInteraction('edu-vid-intro');
     expect(preserved?.revisionDeclaradaEn).toBe(originalReviewDate);
 
-    // 4. Re-registro con MISMO video pero NUEVA versión (1.0.0 -> 2.0.0): INVALIDA la revisión
+    // 4. Registrar de nuevo el MISMO video con OTRA versión (1.0.0 a 2.0.0): SE PIERDE la revisión
     await eduA.recordYouTubeInteraction({
       contentId: 'edu-vid-intro',
       youtubeVideoId: 'psfP_n8eP40',
@@ -173,14 +173,14 @@ describe('Educación multimedia - Repositorio SQLite (interacciones y copias)', 
     expect(initialCopy?.revisionDeclarada).toBe(false);
     expect(initialCopy?.metadataLocal?.sha256).toBe(sha1);
 
-    // 2. Declarar revisada
+    // 2. Marcar como revisada
     await eduA.declareCopyReviewed('edu-infografia-guia');
     const reviewedCopy = await eduA.getLocalCopy('edu-infografia-guia');
     expect(reviewedCopy?.revisionDeclarada).toBe(true);
     expect(reviewedCopy?.revisionDeclaradaEn).toBeTruthy();
     const originalDate = reviewedCopy?.revisionDeclaradaEn;
 
-    // 3. Re-guardar con MISMA versión y MISMO sha256: CONSERVA la revisión
+    // 3. Guardar de nuevo con la MISMA versión y el MISMO sha256: SE MANTIENE la revisión
     await eduA.saveLocalCopy({
       contentId: 'edu-infografia-guia',
       rutaLocal: '/data/user/0/recursos_educativos/A/infografia_v1_sync.png',
@@ -196,7 +196,7 @@ describe('Educación multimedia - Repositorio SQLite (interacciones y copias)', 
     expect(preservedCopy?.revisionDeclarada).toBe(true);
     expect(preservedCopy?.revisionDeclaradaEn).toBe(originalDate);
 
-    // 4. Re-guardar con MISMA versión pero DISTINTO sha256: RESETEA revisión
+    // 4. Guardar de nuevo con la MISMA versión pero OTRO sha256: SE PIERDE la revisión
     await eduA.saveLocalCopy({
       contentId: 'edu-infografia-guia',
       rutaLocal: '/data/user/0/recursos_educativos/A/infografia_modificada.png',
@@ -213,11 +213,11 @@ describe('Educación multimedia - Repositorio SQLite (interacciones y copias)', 
     expect(resetBySha?.revisionDeclaradaEn).toBeNull();
     expect(resetBySha?.metadataLocal?.sha256).toBe(sha2);
 
-    // Volver a declarar revisada para probar cambio de versión
+    // Volver a marcarla como revisada para probar el cambio de versión
     await eduA.declareCopyReviewed('edu-infografia-guia');
     expect((await eduA.getLocalCopy('edu-infografia-guia'))?.revisionDeclarada).toBe(true);
 
-    // 5. Re-guardar con NUEVA versión pero mismo sha2: RESETEA revisión
+    // 5. Guardar de nuevo con OTRA versión y el mismo sha2: SE PIERDE la revisión
     await eduA.saveLocalCopy({
       contentId: 'edu-infografia-guia',
       rutaLocal: '/data/user/0/recursos_educativos/A/infografia_v2.png',
@@ -233,7 +233,7 @@ describe('Educación multimedia - Repositorio SQLite (interacciones y copias)', 
     expect(resetByVersion?.revisionDeclarada).toBe(false);
     expect(resetByVersion?.revisionDeclaradaEn).toBeNull();
 
-    // 6. Re-guardar con versión ausente en ambos y MISMO sha2: CONSERVA la revisión
+    // 6. Guardar de nuevo, sin versión en ninguno y con el MISMO sha2: SE MANTIENE la revisión
     await eduA.declareCopyReviewed('edu-infografia-guia');
     const reviewedBeforeNull = await eduA.getLocalCopy('edu-infografia-guia');
     expect(reviewedBeforeNull?.revisionDeclarada).toBe(true);
@@ -272,7 +272,7 @@ describe('Educación multimedia - Repositorio SQLite (interacciones y copias)', 
     const repoA = createPatientRepository(database, patientA, ids());
     const eduA = repoA.education;
 
-    // Inserción directa de una descarga con estado de error
+    // Guardar directo una descarga con estado de error
     await database.run(
       `INSERT INTO descarga (paciente_id, contenido_id, estado, fecha_descarga, visualizada, formato, tamano_bytes)
        VALUES (?, ?, 'error', '2026-10-12T12:00:00.000Z', 0, 'png', 0)`,
@@ -324,7 +324,7 @@ describe('Educación multimedia - Repositorio SQLite (interacciones y copias)', 
     const binarySha = await computeSha256(bytes);
     expect(binarySha).toBe(textSha);
 
-    // Bytes binarios puros (ej. cabecera PNG: 89 50 4E 47 0D 0A 1A 0A)
+    // Bytes tal cual (por ejemplo, el comienzo de un PNG: 89 50 4E 47 0D 0A 1A 0A)
     const pngHeader = new Uint8Array([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
     const pngSha = await computeSha256(pngHeader);
     expect(pngSha).toMatch(/^[a-f0-9]{64}$/);

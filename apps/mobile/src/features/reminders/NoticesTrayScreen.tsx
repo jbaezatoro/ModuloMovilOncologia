@@ -50,7 +50,7 @@ export function NoticesTrayScreen() {
   const [limit, setLimit] = useState(25);
   const [showTechDetails, setShowTechDetails] = useState(false);
 
-  // 1. Cargar Próximos usando la instantánea y el clasificador existente
+  // 1. Pestaña «Próximos»: se calcula con la misma lectura y clasificación que el resto de la app
   const loadUpcoming = useCallback(async (): Promise<{
     items: UpcomingItem[];
     snapshot: ReminderStatusSnapshot | null;
@@ -76,7 +76,7 @@ export function NoticesTrayScreen() {
     const activeRules = snap.rules.filter((r) => r.eliminadoEl === null && r.habilitado);
     const upcomingList: UpcomingItem[] = [];
 
-    // Cargar avisos desde la agenda compartida si existe
+    // Si hay agenda compartida, sus avisos
     if (sharedAgenda) {
       try {
         const cached = await sharedAgenda.read();
@@ -120,7 +120,7 @@ export function NoticesTrayScreen() {
           }
         }
       } catch {
-        // Continuar con reglas legacy
+        // Si falla, se sigue con los recordatorios antiguos
       }
     }
 
@@ -173,7 +173,7 @@ export function NoticesTrayScreen() {
     },
   );
 
-  // 2. Cargar Actividad ordenada por COALESCE(abierta_en, recibida_observada_en) DESC
+  // 2. Pestaña «Actividad»: del más reciente al más antiguo (por hora de apertura o, si no, de recepción)
   const loadActivity = useCallback(async (): Promise<NotificationItem[]> => {
     if (!repository?.reminders?.listNotifications) return [];
     return repository.reminders.listNotifications({
@@ -193,7 +193,7 @@ export function NoticesTrayScreen() {
     context: RemindersRevisionContext,
   });
 
-  // 3. Cargar avisos técnicos / cancelaciones para la sección secundaria
+  // 3. Avisos técnicos y cancelaciones, para la sección de detalles
   const loadCancellations = useCallback(async (): Promise<NotificationItem[]> => {
     if (!repository?.reminders?.listNotifications || !showTechDetails) return [];
     return repository.reminders.listNotifications({
@@ -228,7 +228,7 @@ export function NoticesTrayScreen() {
         </BodyText>
       </InfoCard>
 
-      {/* Selector de vistas principales: Próximos y Actividad (con minHeight 48) */}
+      {/* Pestañas «Próximos» y «Actividad» (48 de alto como mínimo, para tocarlas fácil) */}
       <View style={styles.filterRow} accessibilityRole="tablist">
         <Pressable
           accessibilityRole="tab"
@@ -515,7 +515,7 @@ export function NoticesTrayScreen() {
         </>
       ) : null}
 
-      {/* SECCIÓN SECUNDARIA: DETALLES DE AVISOS Y CANCELACIONES */}
+      {/* DETALLES DE AVISOS Y CANCELACIONES */}
       <InfoCard>
         <Pressable
           accessibilityRole="button"

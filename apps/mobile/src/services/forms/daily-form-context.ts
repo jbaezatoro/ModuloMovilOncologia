@@ -1,19 +1,19 @@
 export const DEFAULT_FORMS_TIMEZONE = 'America/Santiago';
 
 export interface DailyFormContext {
-  fechaSeguimiento: string; // YYYY-MM-DD en hora civil
+  fechaSeguimiento: string; // YYYY-MM-DD, fecha local de Chile
   periodoClave: string; // dia:YYYY-MM-DD
   zonaHoraria: string;
-  iniciadoEn: string; // ISO UTC
-  ventanaDesde: string; // ISO UTC (ventana de recuerdo de 24 horas)
-  ventanaHasta: string; // ISO UTC
+  iniciadoEn: string; // fecha y hora UTC (ISO)
+  ventanaDesde: string; // UTC (ISO); inicio de las 24 horas que el paciente debe recordar
+  ventanaHasta: string; // UTC (ISO); fin de esas 24 horas
 }
 
 const CIVIL_DATE_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
 
 /**
- * Obtiene la fecha civil (YYYY-MM-DD) para un instante dado en la zona horaria especificada.
- * Utiliza Intl.DateTimeFormat para garantizar precisión ante transiciones de horario de verano (DST).
+ * Devuelve la fecha local (YYYY-MM-DD) de un instante en la zona horaria indicada.
+ * Usa Intl.DateTimeFormat para que los cambios de horario de verano no la desordenen.
  */
 export function getCivilDateInTimeZone(
   dateInput: Date | string = new Date(),
@@ -57,7 +57,7 @@ export function getCivilDateInTimeZone(
 }
 
 /**
- * Formatea la clave canónica del período diario para una fecha civil.
+ * Arma la clave del período diario a partir de una fecha.
  * Ejemplo: '2026-10-18' -> 'dia:2026-10-18'
  */
 export function formatDailyPeriodKey(fechaSeguimiento: string): string {
@@ -69,7 +69,7 @@ export function formatDailyPeriodKey(fechaSeguimiento: string): string {
 }
 
 /**
- * Parsea una clave de período diario. Si no cumple con el formato 'dia:YYYY-MM-DD', retorna null.
+ * Lee una clave de período diario. Si no tiene el formato 'dia:YYYY-MM-DD', devuelve null.
  */
 export function parseDailyPeriodKey(periodoClave: string): { fechaSeguimiento: string } | null {
   if (!periodoClave || typeof periodoClave !== 'string') return null;
@@ -81,8 +81,8 @@ export function parseDailyPeriodKey(periodoClave: string): { fechaSeguimiento: s
 }
 
 /**
- * Genera el contexto temporal canónico de un nuevo seguimiento diario.
- * Establece la fecha civil en America/Santiago y la ventana de recuerdo de 24 horas exactas.
+ * Prepara las fechas de un seguimiento diario nuevo: la fecha en hora de Chile
+ * (America/Santiago) y las 24 horas anteriores que el paciente debe recordar.
  */
 export function createDailyFormContext(options?: {
   now?: Date | string;
@@ -103,7 +103,7 @@ export function createDailyFormContext(options?: {
   const periodoClave = formatDailyPeriodKey(fechaSeguimiento);
   const iniciadoEn = now.toISOString();
 
-  // Ventana de recuerdo de 24 horas previas al inicio
+  // Las 24 horas antes de empezar el formulario
   const ventanaDesde = new Date(now.getTime() - 24 * 60 * 60 * 1000).toISOString();
   const ventanaHasta = iniciadoEn;
 
@@ -118,7 +118,7 @@ export function createDailyFormContext(options?: {
 }
 
 /**
- * Verifica si un período clave coincide con la fecha civil actual en la zona horaria del usuario.
+ * Dice si la clave del período corresponde a la fecha de hoy en la zona horaria del usuario.
  */
 export function isDailyPeriodCurrent(
   periodoClave: string,

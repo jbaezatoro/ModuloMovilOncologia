@@ -123,10 +123,10 @@ export async function ingestClinicalContextInTransaction(
       if (m.estadoActivo !== undefined) {
         activeInt = typeof m.estadoActivo === 'boolean' ? (m.estadoActivo ? 1 : 0) : m.estadoActivo;
       } else if (existing) {
-        // Conservar estado anterior cuando se omite en una actualización
+        // Si la actualización no trae el estado, se deja el que tenía
         activeInt = existing.estado_activo;
       } else {
-        // Valor predeterminado únicamente para registros nuevos
+        // Valor por defecto, solo para registros nuevos
         activeInt = 1;
       }
 

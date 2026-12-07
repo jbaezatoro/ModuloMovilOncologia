@@ -24,9 +24,9 @@ function openAgendaDestination(data: unknown) {
 }
 
 /**
- * Atiende los avisos tocados (también el que abrió la app en frío) y los recibidos con la app
- * abierta. Las intenciones se capturan antes de abrir la base de la cuenta: el administrador de
- * contexto valida al dueño antes de navegar.
+ * Atiende los avisos que el paciente toca (incluido el que abrió la app cerrada) y los que llegan
+ * con la app abierta. El toque se guarda aunque la base aún no esté abierta; antes de navegar
+ * se revisa que el aviso sea del paciente activo.
  */
 export function useNotificationResponses({
   manager,
@@ -42,7 +42,7 @@ export function useNotificationResponses({
   bumpRemindersRevision: () => void;
 }) {
   useEffect(() => {
-    // Procesar respuesta previa de arranque (cold start)
+    // Aviso que abrió la app cuando estaba cerrada
     try {
       const last = Notifications.getLastNotificationResponse();
       if (last) {
@@ -58,7 +58,7 @@ export function useNotificationResponses({
         }
       }
     } catch {
-      // Ignorar en plataformas o entornos sin soporte
+      // Sin soporte en este entorno: no se hace nada
     }
 
     let responseSub: { remove: () => void } | null = null;
@@ -105,13 +105,13 @@ export function useNotificationResponses({
         })();
       });
     } catch {
-      // Ignorar si no está disponible en este entorno
+      // Sin soporte en este entorno: no se hace nada
     }
 
     return () => {
       responseSub?.remove();
       receivedSub?.remove();
     };
-    // database y agendaCoordinator vuelven a suscribir los oyentes cuando cambia la cuenta o la agenda.
+    // Si cambia la cuenta o la agenda (database y agendaCoordinator), los oyentes se vuelven a registrar.
   }, [database, repository, manager, agendaCoordinator, bumpRemindersRevision]);
 }

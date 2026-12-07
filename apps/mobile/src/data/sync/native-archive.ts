@@ -34,7 +34,8 @@ async function legacyFence(databaseName: string, hash: string) {
   }
   const source = new File(sqliteDirectoryUri(SQLite.defaultDatabaseDirectory), temporaryName);
   const destination = new File(sqliteDirectoryUri(SQLite.defaultDatabaseDirectory), databaseName);
-  // Same filesystem rename: the old build sees a recovery fence, never a new empty history.
+  // Se renombra dentro del mismo disco: una versión antigua de la app ve la marca de recuperación,
+  // nunca un historial vacío.
   await source.move(destination, { overwrite: true });
   for (const suffix of ['-wal', '-shm']) {
     const file = new File(
@@ -45,7 +46,10 @@ async function legacyFence(databaseName: string, hash: string) {
   }
 }
 
-/** The encrypted archive preserves the complete old database; it is never connected to sync or exposed as an account repository. */
+/**
+ * El archivo cifrado guarda la base antigua completa. Nunca se sincroniza ni se usa como base
+ * de una cuenta.
+ */
 async function withArchive<T>(
   sourceEnvironment: string,
   work: (archive: SqlConnection) => Promise<T>,

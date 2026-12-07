@@ -6,7 +6,7 @@ import type {
   EducationalFormatFilter,
 } from './educational-catalog-service';
 
-// Stable across category additions/removals. A collision fails instead of merging categories.
+// No cambia si se agregan o quitan categorías. Si dos chocan, falla en vez de juntarlas.
 function categoryId(text: string) {
   let hash = 2166136261;
   for (const c of text) {

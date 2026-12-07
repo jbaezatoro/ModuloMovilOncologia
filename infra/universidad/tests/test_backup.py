@@ -77,7 +77,7 @@ printf 'synthetic custom dump'
                 (backups/name).mkdir(parents=True)
                 (backups/name/'manifest.txt').write_text('version=2\n')
                 (backups/name/'checksums.sha256').write_text('')
-            (backups/'20190101T000000Z-1').mkdir()  # partial snapshot: no manifest
+            (backups/'20190101T000000Z-1').mkdir()  # respaldo incompleto: no tiene manifest
             (backups/'notas').mkdir()
             (backups/'notas/manifest.txt').write_text('foreign')
         root,result=self.exercise(prepare=prepare)

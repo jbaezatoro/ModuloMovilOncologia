@@ -14,9 +14,9 @@ import type { SessionAdapter } from '../services/session/session-adapter';
 import { PatientContextManager, type RouterAdapter } from './patient-context-manager';
 
 /**
- * Crea la sesión, el cliente de dispositivos, el asistente y el administrador del contexto de
- * paciente, y mantiene la recuperación de sesión al día con el estado de la app y de la red.
- * Cada cambio del administrador vuelve a renderizar el proveedor.
+ * Crea la sesión, el cliente de dispositivos, el asistente y el administrador del paciente activo,
+ * y reintenta recuperar la sesión cuando la app vuelve o vuelve la red.
+ * Cada cambio del administrador vuelve a dibujar el proveedor.
  */
 export function usePatientContext() {
   const routerAdapter = useMemo<RouterAdapter>(

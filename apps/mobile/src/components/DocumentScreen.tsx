@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { StatusBar } from 'expo-status-bar';
 import { useAppTheme } from '../providers/ThemeProvider';
 
-/** A single document toolbar, without the app header or padded card shell. */
+/** Pantalla para ver un documento, solo una barra de herramientas, sin el encabezado de la app ni tarjeta. */
 export function DocumentScreen({ children }: { children: ReactNode }) {
   const {
     theme: { colors },

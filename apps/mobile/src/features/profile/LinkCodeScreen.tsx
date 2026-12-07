@@ -11,7 +11,7 @@ import { useAppTheme } from '../../providers/ThemeProvider';
 import { router } from 'expo-router';
 import { refreshMedicalTeam } from '../../data/local/clinical-context/refresh-medical-team';
 
-/** Sin red no se envía la solicitud; si no se puede saber, se intenta igual. */
+/** Sin internet no se envía la solicitud; si no se sabe si hay internet, se intenta igual. */
 async function isOnline(): Promise<boolean> {
   try {
     const state = await Network.getNetworkStateAsync();
@@ -64,7 +64,7 @@ export function LinkCodeScreen() {
         }
       }
     } catch {
-      // Ignorar fallo de lectura local
+      // Si no se puede leer lo guardado, se sigue sin eso
     }
   }, [repository, identitySession, clinicalStore]);
 
@@ -110,8 +110,8 @@ export function LinkCodeScreen() {
         : null;
   const expired = !!boundary && Date.parse(boundary) <= clock;
   const isLinked = assignedTeam.length > 0;
-  // El servidor no informa cuándo se usa un código: si hay un vínculo activo posterior a la
-  // solicitud, el equipo de salud ya lo usó (compara la hora del teléfono con la del servidor).
+  // El servidor no avisa cuándo se usa un código. Si hay un vínculo activo creado después de la
+  // solicitud, el equipo de salud ya lo usó (se compara la hora del teléfono con la del servidor).
   const used =
     value?.kind === 'known' &&
     !expired &&
@@ -131,7 +131,7 @@ export function LinkCodeScreen() {
       try {
         setResult({ client, value: await client.read() });
       } catch {
-        /* Context may have closed. */
+        /* La sesión pudo haberse cerrado mientras tanto. */
       }
     } finally {
       setBusy(false);

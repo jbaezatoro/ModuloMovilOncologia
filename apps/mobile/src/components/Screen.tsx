@@ -32,7 +32,7 @@ import { theme } from '../theme';
 type Props = {
   children: ReactNode;
   title?: string;
-  /** Pose oficial de la mascota mostrada (decorativa) junto al título de la pantalla. */
+  /** Pose de la mascota que se muestra junto al título (solo decoración). */
   mascotPose?: MascotPose;
   isRoot?: boolean;
   showProfile?: boolean;
@@ -43,7 +43,7 @@ type Props = {
   fixedHeader?: ReactNode;
   onScroll?: (event: NativeSyntheticEvent<NativeScrollEvent>) => void;
   scrollEventThrottle?: number;
-  /** Deslizar hacia abajo para actualizar (solo con scroll). */
+  /** Qué hacer al deslizar hacia abajo para actualizar (solo en pantallas con scroll). */
   refreshControl?: ReactElement<RefreshControlProps>;
 };
 
@@ -65,7 +65,8 @@ export function Screen({
   const { theme: appTheme } = useAppTheme();
   const bottomInsetHandled = useContext(ScreenBottomInsetHandledContext);
   const styles = createStyles(appTheme.colors);
-  // A child navigator can be at index zero while its parent still has the real origin.
+  // Se pregunta al router y no al navegador local: una subpantalla puede ser la primera de su
+  // navegador y aun así tener a dónde volver en el navegador padre.
   const hasBackHistory = useNavigationState(() => router.canGoBack());
   const canGoBack = !isRoot && hasBackHistory;
 
@@ -74,7 +75,8 @@ export function Screen({
   const isLargeFont = fontScale >= 1.2;
   const renderBottomActionInline = Boolean(bottomAction && scroll && isConstrained);
 
-  // Al aumentar la letra (≥ 120%) o en subpantallas con título propio, ocultamos la marca central para evitar desbordes
+  // Con letra grande (120 % o más) o en subpantallas con título propio, se oculta la marca del
+  // centro para que no se salga del encabezado
   const showBrandText = !isLargeFont && isRoot;
 
   const content = (

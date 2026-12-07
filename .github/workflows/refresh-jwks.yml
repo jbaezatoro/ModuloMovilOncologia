@@ -1,8 +1,9 @@
 name: Renew university public signing keys
 on:
   schedule:
-    # Cada dos horas en un minuto poco usado: GitHub retrasa u omite ejecuciones programadas
-    # y la copia vence a las 12 h, así que se necesitan varios intentos dentro de esa ventana.
+    # Corre cada dos horas, en un minuto poco usado. GitHub a veces atrasa o se salta las
+    # ejecuciones programadas, y la copia de las claves vence a las 12 h: así hay varios intentos.
+    # Si GitHub se salta la ejecución, el servidor de la universidad seguirá usando las claves viejas hasta que se renueven.
     - cron: '37 */2 * * *'
   workflow_dispatch:
 permissions:

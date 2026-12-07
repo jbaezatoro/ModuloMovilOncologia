@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Probe the proposed configuration without stopping services or replacing active env files.
+# Prueba la configuración nueva de autenticación sin detener servicios
+# ni reemplazar los archivos .env que están en uso.
 set -euo pipefail
 umask 077
 [[ "$#" == 3 ]] || { echo 'Canonical env, clinical image and gateway image required' >&2; exit 1; }
@@ -25,7 +26,7 @@ check() {
   --env-file "$temporary/env/$2.env" --entrypoint node "$3" --input-type=module \
   < "$BASE_DIR/scripts/auth-ready.mjs"
 }
-# No listeners are opened by this short-lived process, including in host network mode.
+# Este proceso dura poco y no abre puertos, ni siquiera usando la red del equipo.
 check host clinical "$2"
 if podman network exists qc-net; then
  check qc-net clinical "$2"

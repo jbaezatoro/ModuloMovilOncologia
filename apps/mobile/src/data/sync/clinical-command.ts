@@ -158,7 +158,7 @@ export function payloadOf(
   return body;
 }
 
-/** Caller must use the same SDK write transaction as history and operational data. */
+/** Debe llamarse dentro de la misma transacción de PowerSync que guarda el historial y los datos operativos. */
 export async function enqueueClinicalCommand(
   tx: SqlConnection,
   scope: ClinicalScope,

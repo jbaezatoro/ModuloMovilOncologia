@@ -1,4 +1,5 @@
-// Public-key dependency probe. No user session, API key or private key is required.
+// Revisa que se puedan obtener las claves públicas de autenticación.
+// No necesita sesión de usuario, clave de API ni clave privada.
 import { createPublicKey } from 'node:crypto';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';

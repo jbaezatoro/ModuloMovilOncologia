@@ -63,7 +63,7 @@ export function ContractQuestionInput({
             <Pressable
               key={String(option.codigo)}
               accessibilityRole={multiple ? 'checkbox' : 'radio'}
-              // Incluye la pregunta para no perder el contexto al recorrer opción por opción.
+              // TalkBack lee también la pregunta, para que no se pierda al pasar de una opción a otra.
               accessibilityLabel={
                 option.etiqueta +
                 ', ' +

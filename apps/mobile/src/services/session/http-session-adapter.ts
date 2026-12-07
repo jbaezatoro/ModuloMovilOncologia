@@ -6,7 +6,7 @@ import type { Credentials, IdentityCache, SessionSnapshot } from './http-session
 import { SessionFailure, failureCode } from './http-session-types';
 import * as check from './response-checks';
 
-/** Espera de los pedidos de credenciales de PowerSync tras un «servicio no disponible». */
+/** Cuánto esperan los pedidos de credenciales de PowerSync después de un «servicio no disponible». */
 const SYNC_RETRY_DELAYS = [5_000, 15_000, 30_000, 60_000];
 
 export interface SessionOptions {
@@ -33,7 +33,7 @@ function cancelledRequest(): Error {
   error.name = 'AbortError';
   return error;
 }
-/** Marca, por cuenta, de la revocación del consentimiento hecha desde la app (A.5). */
+/** Marca guardada por cuenta cuando el paciente revoca el consentimiento desde la app (A.5). */
 const REVOCATION_KEY = 'consent-revoked-';
 const REVOKED_MESSAGE =
   'Revocaste tu consentimiento: los envíos a tu equipo de salud están detenidos. Tus registros quedan guardados en este teléfono.';
@@ -66,9 +66,9 @@ export class HttpSessionAdapter implements SessionAdapter {
   };
   private closeHandlers = new Set<() => Promise<void>>();
   /**
-   * PowerSync pide credenciales cada pocos segundos mientras no logra conectarse. Con el servidor
-   * caído, cada pedido consultaba la sesión: tras un fallo, esos pedidos esperan antes de volver a
-   * salir a la red. Las consultas directas (recuperación automática, botones) no esperan.
+   * Mientras no logra conectarse, PowerSync pide credenciales cada pocos segundos. Con el servidor
+   * caído, cada pedido consultaba la sesión; por eso, tras una falla, esos pedidos esperan un rato
+   * antes de volver a la red. Las consultas directas (recuperación automática, botones) no esperan.
    */
   private syncRetryAt = 0;
   private syncFailures = 0;
@@ -106,7 +106,7 @@ export class HttpSessionAdapter implements SessionAdapter {
     };
   }
   private update(patch: Partial<SessionSnapshot>) {
-    // El código de diagnóstico solo acompaña al estado «no disponible»; cualquier otro lo borra.
+    // El código de error solo se guarda con el estado «no disponible»; cualquier otro estado lo borra.
     const clearCode =
       patch.state !== undefined &&
       patch.state !== 'service_unavailable' &&
@@ -227,7 +227,7 @@ export class HttpSessionAdapter implements SessionAdapter {
         );
       }
       this.current = stored.credentials;
-      // La revocación es local: se conoce aunque el servidor no responda (auditoría #1).
+      // El retiro del consentimiento se guarda en el teléfono, así que se sabe aunque el servidor no responda (auditoría #1).
       const revokedAt = await this.localRevocation(stored.credentials.owner);
       this.update({
         user: stored.identity?.user ?? this.user(stored.credentials.owner),
@@ -347,16 +347,16 @@ export class HttpSessionAdapter implements SessionAdapter {
     });
   }
   /**
-   * Renovar el token no cambia lo que se sabe del perfil, los términos ni el contexto clínico, así
-   * que la sesión conserva el estado que tenía. Solo si estaba vencida (el problema que la
-   * renovación resuelve) se recalcula a partir de la identidad y el consentimiento ya leídos.
+   * Renovar el token no cambia nada del perfil, los términos ni los datos clínicos, así que la
+   * sesión queda en el estado que tenía. Solo si estaba vencida (justo lo que la renovación
+   * arregla) se recalcula con la identidad y el consentimiento que ya se habían leído.
    */
   private stateAfterRenewal(before: SessionState): SessionState {
     if (before !== 'expired' && before !== 'renewing') return before;
     const identity = this.snapshot.identity;
     if (!identity) return 'reauthenticating';
     if (identity.profile.estado_incorporacion !== 'COMPLETO') return 'profile_incomplete';
-    // El servidor conserva la aceptación; la revocación hecha en la app prevalece (auditoría #2).
+    // El servidor sigue con los términos aceptados, pero manda el retiro hecho en la app (auditoría #2).
     if (this.snapshot.consentRevokedAt) return 'terms_pending';
     const { consent, terms } = this.snapshot;
     if (consent?.requiere_aceptacion || (consent && terms && !check.canUpload(consent, terms)))
@@ -565,7 +565,7 @@ export class HttpSessionAdapter implements SessionAdapter {
         user,
         stale: isStale,
         ...(complete && !isStale ? {} : { uploadAllowed: false }),
-        // Con revocación local, el estado no pasa por «listo» antes de consultar el consentimiento.
+        // Si el consentimiento se retiró en la app, el estado no pasa por «listo» antes de revisarlo.
         state: !complete
           ? 'profile_incomplete'
           : this.snapshot.consentRevokedAt
@@ -606,7 +606,7 @@ export class HttpSessionAdapter implements SessionAdapter {
     if (r.status !== 200)
       throw new SessionFailure(r.status === 409 ? 'conflict' : 'invalid', r.status);
     check.profile(r.body, this.current!.owner);
-    // A previous read must settle before checking the profile that was just saved.
+    // Se espera a que termine cualquier lectura anterior antes de revisar el perfil recién guardado.
     await this.refreshIdentity(true);
   }
   async publicTerms() {
@@ -705,24 +705,25 @@ export class HttpSessionAdapter implements SessionAdapter {
       typeof actual.revocado !== 'boolean'
     )
       throw new SessionFailure('invalid');
-    // La aceptación nueva quedó confirmada por el servidor: termina la revocación hecha en la app.
+    // El servidor confirmó la nueva aceptación: se borra el retiro que se había hecho en la app.
     await this.vault.remove(REVOCATION_KEY + owner);
     this.assert(epoch, owner);
-    // A 200 replay can describe a revoked act. Only a fresh C-15 may reopen uploads.
+    // Una respuesta 200 repetida puede corresponder a una aceptación ya revocada.
+    // Solo una aceptación nueva (C-15) puede reanudar los envíos.
     await this.refreshConsent();
     this.assert(epoch, owner);
     await this.vault.remove(key);
     this.assert(epoch, owner);
-    // Consent success is independent of clinical linkage. Keep uploads paused until context exists.
+    // Aceptar no significa estar vinculado: los envíos siguen en pausa hasta que haya vínculo clínico.
     if (!check.canUpload(this.snapshot.consent, this.snapshot.terms))
       throw new SessionFailure('denied');
   }
   /**
-   * Revoca el consentimiento desde la app (A.5, Ley 21.719). El contrato clínico RC3.2 no tiene una
-   * operación de revocación, así que se guarda en este teléfono: los envíos clínicos se detienen
-   * hasta que el paciente vuelva a aceptar los términos. La sesión, el historial, los recordatorios
-   * y las guías siguen disponibles. El servidor no se entera; avisar al centro queda a cargo del
-   * paciente (la pantalla de privacidad lo explica).
+   * Retira el consentimiento desde la app (A.5, Ley 21.719). El contrato clínico RC3.2 no tiene una
+   * forma de avisarlo al servidor, así que se guarda en este teléfono: los envíos clínicos se
+   * detienen hasta que el paciente vuelva a aceptar los términos. La sesión, el historial, los
+   * recordatorios y las guías siguen funcionando. El servidor no se entera; el paciente debe
+   * avisar a su centro (la pantalla de privacidad lo explica).
    */
   async revokeConsent(): Promise<void> {
     const owner = this.current?.owner,
@@ -748,7 +749,7 @@ export class HttpSessionAdapter implements SessionAdapter {
       const value = JSON.parse(stored) as { at?: unknown };
       return typeof value.at === 'string' ? value.at : new Date(this.now()).toISOString();
     } catch {
-      // Ante una marca dañada se mantiene la revocación: no se reanudan envíos sin una aceptación nueva.
+      // Si la marca guardada está dañada, se sigue tratando como retirado: no se envía nada sin aceptar de nuevo.
       return new Date(this.now()).toISOString();
     }
   }
@@ -761,7 +762,7 @@ export class HttpSessionAdapter implements SessionAdapter {
     const epoch = this.epoch,
       owner = this.current?.owner;
     if (!owner) throw new SessionFailure('expired');
-    // Con la revocación local no se sube nada: se rechaza sin consultar al servidor (auditoría #10).
+    // Si el consentimiento se retiró en la app, no se sube nada: se rechaza sin preguntar al servidor (auditoría #10).
     if (await this.localRevocation(owner)) throw new SessionFailure('denied');
     this.assert(epoch, owner);
     if (this.snapshot.stale || !this.snapshot.identity) {
@@ -808,7 +809,7 @@ export class HttpSessionAdapter implements SessionAdapter {
     this.renew = null;
     this.update({ state: 'closing', uploadAllowed: false });
     await this.stopConnectors();
-    // Durable revocations use the outgoing identity before credentials are removed.
+    // Las bajas pendientes se guardan con la cuenta que sale, antes de borrar sus credenciales.
     for (const close of this.closeHandlers) await close();
     this.controller.abort();
     this.controller = new AbortController();

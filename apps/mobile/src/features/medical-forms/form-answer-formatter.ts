@@ -27,11 +27,11 @@ export const UNANSWERED_REQUIRED_LABEL = 'Sin respuesta registrada';
 export const UNANSWERED_OPTIONAL_LABEL = 'Sin respuesta (opcional)';
 
 /**
- * Formatea de manera declarativa y legible las respuestas guardadas de un formulario médico,
- * respetando la versión histórica del cuestionario, los límites configurados y la obligatoriedad.
+ * Convierte las respuestas guardadas de un formulario médico en texto fácil de leer, usando la
+ * versión del cuestionario con que se respondieron, sus límites y qué era obligatorio.
  *
- * Invariante clínico: solo presenta las etiquetas explícitamente suministradas en la definición,
- * sin inferir ni deducir categorías diagnósticas a partir de valores numéricos.
+ * Regla clínica: solo muestra las etiquetas que trae el formulario, nunca saca conclusiones
+ * de diagnóstico a partir de un número.
  */
 export function formatFormAnswer(
   question: FormAnswerFormatterOptions,
@@ -39,7 +39,7 @@ export function formatFormAnswer(
 ): FormattedAnswerResult {
   const isRequired = question.obligatoria === true || question.obligatoria === 1;
 
-  // Comprobar ausencia de respuesta (el valor 0 es numéricamente válido y no es ausencia)
+  // ¿Falta la respuesta? (el 0 es una respuesta válida, no cuenta como vacío)
   const isValueEmpty =
     value === null ||
     value === undefined ||
@@ -102,7 +102,7 @@ export function formatFormAnswer(
       const max = typeof question.configuracion?.max === 'number' ? question.configuracion.max : 10;
       const baseText = `${numVal} de ${max}`;
 
-      // Verificar si existe una etiqueta explícita para este número concreto en las opciones
+      // ¿Hay una etiqueta para este número exacto en las opciones?
       const discreteMatch = availableOptions.find((opt) => opt.valor === String(numVal));
 
       if (discreteMatch && discreteMatch.etiqueta) {
@@ -112,7 +112,7 @@ export function formatFormAnswer(
         };
       }
 
-      // Si no hay etiqueta discreta pero hay etiquetas de extremos, construir el contexto explicativo
+      // Si no, pero hay etiquetas para los extremos de la escala, se usan para explicar el número
       const minLabel = question.configuracion?.minEtiqueta?.trim();
       const maxLabel = question.configuracion?.maxEtiqueta?.trim();
       let scaleContext: string | undefined;

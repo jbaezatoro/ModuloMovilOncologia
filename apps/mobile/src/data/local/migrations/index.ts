@@ -97,7 +97,7 @@ export async function migrateDatabase(
       await transaction.exec(`PRAGMA user_version = ${migration.version}`);
     });
   }
-  // OP-SQLite uses a write connection and multiple readers. Refresh every reader
-  // before a SELECT * can retain pre-migration column metadata after SQLite reparses.
+  // OP-SQLite usa una conexión para escribir y varias para leer. Hay que refrescar las de lectura,
+  // porque si no, un SELECT * podría seguir viendo las columnas de antes de la migración.
   await connection.refreshSchema?.();
 }

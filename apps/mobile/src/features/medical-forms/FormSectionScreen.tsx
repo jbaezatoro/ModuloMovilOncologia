@@ -58,7 +58,7 @@ export function FormSectionScreen() {
   const questionRefs = useRef<Map<string, View>>(new Map());
   const controllerRef = useRef<FormDraftController | null>(null);
 
-  // Carga inicial de definición y borrador
+  // Al abrir: se cargan el formulario y el borrador
   useEffect(() => {
     let isMounted = true;
 
@@ -102,7 +102,7 @@ export function FormSectionScreen() {
         setDeliveryId(draftData.entregaId);
         setActivePeriod(draftData.periodoClave);
 
-        // Inicializar sección desde paso_actual persistido o primera sección
+        // Se parte en la sección donde quedó el borrador (paso_actual) o en la primera
         const secciones = definition.configuracion?.secciones;
         if (Array.isArray(secciones) && secciones.length > 0) {
           const matched = secciones.find((s) => s.id === draftData.pasoActual);
@@ -111,7 +111,7 @@ export function FormSectionScreen() {
           setCurrentSectionId('general');
         }
 
-        // Crear controlador de guardado persistente
+        // Se crea el controlador que va guardando el borrador
         controllerRef.current = new FormDraftController({
           identity: {
             formId: definition.formulario_id,
@@ -157,7 +157,7 @@ export function FormSectionScreen() {
     };
   }, [repository, patientId, formStorageReady, params.id, params.version, params.periodoClave]);
 
-  // Secciones dinámicas
+  // Secciones del formulario
   const sections = useMemo<
     Array<{ id: string; titulo: string; descripcion?: string | null }>
   >(() => {
@@ -195,7 +195,7 @@ export function FormSectionScreen() {
     });
   }, [formDef, sections, currentSection.id]);
 
-  // Cálculo de preguntas visibles (resuelve dependencias encadenadas)
+  // Qué preguntas se ven (considerando las que dependen de otras, en cadena)
   const visibleQuestionIds = useMemo(() => {
     if (!formDef) return new Set<string>();
     return computeVisibleQuestions(
@@ -211,14 +211,14 @@ export function FormSectionScreen() {
     return sectionQuestions.filter((q) => visibleQuestionIds.has(q.pregunta_id));
   }, [sectionQuestions, visibleQuestionIds]);
 
-  // Manejo de cambio de respuesta con confirmación contextual ante ocultamiento de hijas respondidas
+  // Al cambiar una respuesta: si eso esconde preguntas que ya se habían respondido, se pide confirmar
   const handleAnswerChange = useCallback(
     (questionId: string, newValue: FormAnswerValue) => {
       if (!formDef) return;
 
       const nextAnswers = { ...answers, [questionId]: newValue };
 
-      // Calcular qué preguntas quedarían visibles con el nuevo valor
+      // Qué preguntas se verían con la respuesta nueva
       const nextVisibleIds = computeVisibleQuestions(
         formDef.preguntas.map((q) => ({
           preguntaId: q.pregunta_id,
@@ -227,7 +227,7 @@ export function FormSectionScreen() {
         nextAnswers,
       );
 
-      // Comprobar si alguna pregunta que estaba visible y respondida quedaría oculta
+      // ¿Alguna pregunta visible y ya respondida quedaría escondida?
       const wouldHideAnsweredChildren = Object.keys(answers).some((key) => {
         if (key === questionId) return false;
         const wasVisible = visibleQuestionIds.has(key);
@@ -247,7 +247,7 @@ export function FormSectionScreen() {
               text: 'Cambiar y quitar',
               style: 'destructive',
               onPress: () => {
-                // Podar respuestas que quedaron ocultas
+                // Se borran las respuestas de las preguntas que quedaron escondidas
                 const prunedAnswers = { ...nextAnswers };
                 for (const key of Object.keys(prunedAnswers)) {
                   if (!nextVisibleIds.has(key) && key !== questionId) {
@@ -268,7 +268,7 @@ export function FormSectionScreen() {
         return;
       }
 
-      // Cambio directo sin hijas afectadas
+      // No esconde nada respondido: se cambia directo
       setAnswers(nextAnswers);
       setValidationErrors((prev) => {
         const updated = { ...prev };
@@ -280,7 +280,7 @@ export function FormSectionScreen() {
     [formDef, answers, visibleQuestionIds, currentSection.id],
   );
 
-  // Validación de la sección actual antes de avanzar
+  // Antes de avanzar se revisa la sección actual
   const validateCurrentSection = useCallback((): boolean => {
     const errors: Record<string, string> = {};
 
@@ -341,7 +341,7 @@ export function FormSectionScreen() {
         }
       }, 50);
     } else {
-      // Última sección: ir al resumen de revisión
+      // Era la última sección: se va al resumen
       void (async () => {
         try {
           await controllerRef.current?.flush();
@@ -441,7 +441,7 @@ export function FormSectionScreen() {
           </View>
         )}
 
-        {/* Encabezado dinámico de sección */}
+        {/* Título de la sección */}
         <View
           ref={headerRef}
           collapsable={false}
@@ -458,7 +458,7 @@ export function FormSectionScreen() {
           <ProgressBar progress={progressPercent} />
         </View>
 
-        {/* Listado de preguntas de la sección */}
+        {/* Preguntas de la sección */}
         {visibleSectionQuestions.length === 0 ? (
           <View style={styles.emptyQuestionsBox}>
             <BodyText>No hay preguntas aplicables en esta sección según tus respuestas.</BodyText>
@@ -493,7 +493,7 @@ export function FormSectionScreen() {
           ))
         )}
 
-        {/* Controles de navegación */}
+        {/* Botones para avanzar y volver */}
         <View style={styles.navButtonsContainer}>
           <VisualButton
             label={currentSectionIndex === sections.length - 1 ? 'Revisar respuestas' : 'Continuar'}

@@ -10,9 +10,9 @@ import { devWarn } from '../services/diagnostics/dev-warn';
 type OpenedStore = { store: ClinicalStore; epoch: number };
 
 /**
- * Abre la base cifrada del paciente activo (una por cuenta y entorno), la cierra cuando cambia el
- * contexto y cuenta revisiones por grupo de tablas para que las consultas reactivas se refresquen.
- * Solo entrega el almacén si pertenece a la época, al paciente y a la cuenta actuales.
+ * Abre la base cifrada del paciente activo (hay una por cuenta y entorno) y la cierra cuando cambia
+ * de paciente. Lleva un contador de cambios por grupo de tablas para que las pantallas se refresquen.
+ * Solo entrega la base si es del paciente, la cuenta y la sesión actuales.
  */
 export function useClinicalStore({
   manager,
@@ -125,7 +125,7 @@ export function useClinicalStore({
   };
 }
 
-/** Suspende la sincronización en segundo plano y la reanuda al volver a primer plano. */
+/** Pausa la sincronización cuando la app queda de fondo y la retoma al volver a la app. */
 export function useSyncPauseOnBackground(
   storage: OpenedStore | null,
   database: SqlConnection | null,

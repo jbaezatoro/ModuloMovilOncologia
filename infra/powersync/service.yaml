@@ -1,4 +1,4 @@
-# PowerSync Service 1.27.1. Las variables PS_* se inyectan solo en servidor.
+# Configuración de PowerSync Service 1.27.1. Las variables PS_* se cargan solo en el servidor.
 replication:
   connections:
     - type: postgresql

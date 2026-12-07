@@ -96,13 +96,13 @@ type DataContextValue = {
 const DataContext = createContext<DataContextValue | null>(null);
 
 /**
- * Estado global de datos de la app. Compone hooks con una responsabilidad cada uno:
- * - usePatientContext: sesión, dispositivos, asistente y administrador del contexto de paciente.
- * - useClinicalStore: apertura y cierre de la base cifrada, y revisiones por grupo de tablas.
- * - useAgendaRuntime: agenda compartida y coordinador nativo de avisos.
- * - useFormImport: importación de borradores antiguos de formularios.
- * - useReminderReconciliation: reprogramación de avisos al cambiar paciente, app o red.
- * - useNotificationResponses: avisos tocados o recibidos con la app abierta.
+ * Estado de datos que comparte toda la app. Se arma con varios hooks, cada uno con una tarea:
+ * - usePatientContext: sesión, dispositivos, asistente y quién es el paciente activo.
+ * - useClinicalStore: abre y cierra la base cifrada y avisa cuándo cambian sus tablas.
+ * - useAgendaRuntime: agenda compartida y avisos programados en el teléfono.
+ * - useFormImport: trae los borradores de formularios de versiones antiguas.
+ * - useReminderReconciliation: reprograma los avisos al cambiar de paciente, abrir la app o volver la red.
+ * - useNotificationResponses: avisos que el paciente toca o que llegan con la app abierta.
  */
 export function LocalDataProvider({ children }: { children: ReactNode }) {
   const [sessionRestored, setSessionRestored] = useState(false);
@@ -210,7 +210,7 @@ export function LocalDataProvider({ children }: { children: ReactNode }) {
     manager.changePatient();
   }, [manager]);
 
-  // Procesar intención de navegación pendiente cuando el paciente coincida
+  // Si había un aviso tocado pendiente y ya está activo su paciente, se abre
   useEffect(() => {
     const pending = manager.getPendingNotificationIntent();
     if (patientId && pending && pending.payload.pacienteId === patientId) {

@@ -1,7 +1,7 @@
 import * as Notifications from 'expo-notifications';
 
-// Decide si un aviso que llega con la app abierta se muestra. LocalDataProvider instala la consulta
-// a las preferencias del paciente activo; sin paciente, los avisos se muestran.
+// Decide si se muestra un aviso que llega con la app abierta. LocalDataProvider le indica cómo
+// leer las preferencias del paciente activo, si no hay paciente, los avisos se muestran.
 let checkForegroundNoticesEnabled: () => Promise<boolean> = async () => true;
 
 export function setForegroundNoticesCheck(check: () => Promise<boolean>): void {
@@ -29,5 +29,5 @@ try {
     },
   });
 } catch {
-  // Entornos de prueba o sin soporte nativo
+  // En pruebas o sin módulo nativo no hay nada que configurar
 }

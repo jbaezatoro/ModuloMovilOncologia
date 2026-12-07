@@ -188,7 +188,7 @@ describe('reminder-status classifier (T-01 a T-11)', () => {
           fechaPrevistaUtc: '2026-10-16T18:00:00.000Z',
           estado: 'programada',
         }),
-        // Hora que no pertenece a la pauta actual (16:00 local = 19:00 UTC)
+        // Una hora que no está en los horarios actuales (16:00 local = 19:00 UTC)
         makeNotification({
           id: 'n-stale-time',
           revision: 3,
@@ -271,7 +271,7 @@ describe('reminder-status classifier (T-01 a T-11)', () => {
   });
 
   it('T-09: distingue pauta finalizada, inicio posterior a la ventana y ausencia de próximas ocurrencias en no_upcoming', () => {
-    // 1. Pauta finalizada (ayer 2026-10-15)
+    // 1. Horario ya terminado (ayer, 2026-10-15)
     const endedSnapshot = makeSnapshot({
       rules: [
         makeRule({
@@ -286,7 +286,7 @@ describe('reminder-status classifier (T-01 a T-11)', () => {
     expect(endedRes.noUpcomingReason).toBe('ended');
     expect(endedRes.fechaFin).toBe('2026-10-15');
 
-    // 2. Pauta que inicia fuera de la ventana de 14 días (2026-11-10)
+    // 2. Horario que empieza después de los próximos 14 días (2026-11-10)
     const futureSnapshot = makeSnapshot({
       rules: [
         makeRule({
@@ -301,7 +301,7 @@ describe('reminder-status classifier (T-01 a T-11)', () => {
     expect(futureRes.noUpcomingReason).toBe('starts_after_window');
     expect(futureRes.fechaInicio).toBe('2026-11-10');
 
-    // 3. Pauta vigente dentro de la ventana pero sin días coincidentes en el rango [fechaInicio, fechaFin]
+    // 3. Horario vigente, pero ninguno de sus días cae entre fechaInicio y fechaFin
     // 2026-10-17 es sábado (6) y 2026-10-18 es domingo (7), pero la regla solo tiene lunes (1)
     const noDaysSnapshot = makeSnapshot({
       rules: [

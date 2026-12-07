@@ -3,7 +3,7 @@ import { GeminiAssistantClient } from '../src/gemini-client.js';
 
 function cliente(respuesta: unknown, timeoutMs = 5000) {
   const client = new GeminiAssistantClient({ apiKey: 'mock-key', timeoutMs });
-  // @ts-expect-error acceso al cliente interno para simular la API
+  // @ts-expect-error se usa el cliente interno para simular la API
   vi.spyOn(client.ai.models, 'generateContent').mockResolvedValue(respuesta);
   return client;
 }

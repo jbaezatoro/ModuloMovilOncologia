@@ -100,7 +100,7 @@ export function useReminderStatus(options: UseReminderStatusOptions = {}) {
       options.now,
     ]),
   );
-  // Renovar solo mientras Inicio está enfocado; el reloj también cambia al volver de segundo plano.
+  // Solo se actualiza mientras se ve Inicio; al volver del segundo plano también se revisa la hora.
   useFocusEffect(
     useCallback(() => {
       if (!data.sharedAgenda) return;
@@ -277,7 +277,7 @@ function useLegacyReminderStatus(options: UseReminderStatusOptions, enabled: boo
 
   const isCurrentPatientLoaded = validScopedState !== null && !loading;
 
-  // Temporizador de una sola ejecución para invalidar cuando llega la hora del próximo aviso
+  // Temporizador que corre una vez, cuando llega la hora del próximo aviso, para refrescar el estado
   useEffect(() => {
     if (
       !focusedRef.current ||

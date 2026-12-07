@@ -16,7 +16,7 @@ export interface PublishedEducation extends Record<string, unknown> {
   archivo_sha256: string | null;
 }
 
-/** Same eligibility as C11–C13 and the server-controlled replication projection. */
+/** Usa la misma regla de qué contenido va al teléfono y que el servidor. */
 export function eligibleEducation(rows: readonly Record<string, unknown>[]): PublishedEducation[] {
   const byId = new Map<string, PublishedEducation>();
   for (const row of rows) {
@@ -99,7 +99,10 @@ export function selectEducation(
   };
 }
 
-/** Text may change independently. Immutable byte revision includes transport and byte metadata. */
+/**
+ * El texto puede cambiar por su cuenta. La revisión del archivo, que no cambia, incluye cómo
+ * se descarga y los datos de sus bytes.
+ */
 export function assertEducationRevisions(
   previous: readonly Record<string, unknown>[],
   next: readonly PublishedEducation[],

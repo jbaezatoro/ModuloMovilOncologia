@@ -45,7 +45,7 @@ def configuration(values):
         raise ValueError("PUBLIC_ORIGIN: HTTPS origin without a path required")
     if issuer.scheme != "https" or not issuer.hostname or issuer.username is not None or issuer.password is not None or issuer.query or issuer.fragment or not issuer.path.endswith("/auth/v1"):
         raise ValueError("AUTH_EXPECTED_ISSUER: project HTTPS /auth/v1 URL required")
-    # Accessing .port validates malformed or out-of-range ports before writers stop.
+    # Leer .port ya revisa que el puerto sea válido, y así falla antes de detener servicios.
     origin.port, issuer.port
     public_key = values["AUTH_PUBLIC_KEY"]
     if not public_key.startswith("sb_publishable_"):

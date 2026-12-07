@@ -30,7 +30,7 @@ describe('ReminderRepository', () => {
     await repoA.setPreferences(true);
     expect((await repoA.getPreferences()).enabled).toBe(true);
 
-    // Paciente B permanece deshabilitado (aislamiento estricto)
+    // Paciente B sigue desactivado (lo de A no le afecta)
     expect((await repoB.getPreferences()).enabled).toBe(false);
   });
 
@@ -207,7 +207,7 @@ describe('ReminderRepository', () => {
     });
     await repo.markNotificationScheduled('job-cancel-test', 'native-123');
 
-    // Ejecutar baja lógica
+    // Marcar como borrado, sin borrar la fila
     await repo.deleteRule(rule.id);
 
     // listRules() no debe incluir la regla eliminada
@@ -221,7 +221,7 @@ describe('ReminderRepository', () => {
     expect(deletedRule?.revision).toBe(2); // incrementa revisión
     expect(deletedRule?.habilitado).toBe(false);
 
-    // Los trabajos pendientes/programados pasan a cancelacion_pendiente
+    // Los avisos pendientes o programados quedan por cancelar (cancelacion_pendiente)
     const notif = await repo.getNotification('job-cancel-test');
     expect(notif?.estado).toBe('cancelacion_pendiente');
   });
@@ -239,7 +239,7 @@ describe('ReminderRepository', () => {
       habilitado: true,
     });
 
-    // 1. Reservar ocurrencia (estado: pendiente)
+    // 1. Reservar el aviso (estado: pendiente)
     await repo.reserveOccurrence({
       id: 'job-lifecycle',
       recordatorioId: rule.id,
@@ -261,28 +261,28 @@ describe('ReminderRepository', () => {
     expect(job?.estado).toBe('pendiente');
     expect(job?.idNativo).toBeNull();
 
-    // 2. Marcar programada con nativeId
+    // 2. Marcarlo como programado, con su nativeId
     await repo.markNotificationScheduled('job-lifecycle', 'native-expo-456');
     job = await repo.getNotification('job-lifecycle');
     expect(job?.estado).toBe('programada');
     expect(job?.idNativo).toBe('native-expo-456');
 
-    // 3. Registrar observación en primer plano
+    // 3. Anotar que llegó con la app abierta
     await repo.recordNotificationObserved('job-lifecycle', '2026-10-15T12:00:01Z');
     job = await repo.getNotification('job-lifecycle');
     expect(job?.recibidaObservadaEn).toBe('2026-10-15T12:00:01Z');
 
-    // Segunda observación no sobreescribe la primera (COALESCE)
+    // La segunda vez no pisa la primera (COALESCE)
     await repo.recordNotificationObserved('job-lifecycle', '2026-10-15T12:00:05Z');
     job = await repo.getNotification('job-lifecycle');
     expect(job?.recibidaObservadaEn).toBe('2026-10-15T12:00:01Z');
 
-    // 4. Registrar apertura (tap)
+    // 4. Anotar que se tocó el aviso
     await repo.recordNotificationOpened('job-lifecycle', '2026-10-15T12:05:00Z');
     job = await repo.getNotification('job-lifecycle');
     expect(job?.abiertaEn).toBe('2026-10-15T12:05:00Z');
 
-    // Segunda apertura no sobreescribe la primera (idempotente)
+    // El segundo toque no pisa el primero
     await repo.recordNotificationOpened('job-lifecycle', '2026-10-15T12:10:00Z');
     job = await repo.getNotification('job-lifecycle');
     expect(job?.abiertaEn).toBe('2026-10-15T12:05:00Z');
@@ -323,7 +323,7 @@ describe('ReminderRepository', () => {
     expect(listB.some((r) => r.id === ruleB.id)).toBe(true);
     expect(listB.some((r) => r.id === ruleA.id)).toBe(false);
 
-    // Intentar acceder directamente por ID cruzado devuelve null
+    // Pedir directo por id un recordatorio del otro paciente devuelve null
     expect(await repoA.getRule(ruleB.id)).toBeNull();
     expect(await repoB.getRule(ruleA.id)).toBeNull();
   });
@@ -399,7 +399,7 @@ describe('ReminderRepository', () => {
 
     const repo = createReminderRepository(db, patientA, () => '2026-10-16T12:00:00.000Z');
 
-    // Caso 1: Preferencias apagadas y 0 reglas habilitadas -> save_and_activate levanta la preferencia general
+    // Caso 1: avisos apagados y ningún recordatorio activo: save_and_activate enciende los avisos
     expect((await repo.getPreferences()).enabled).toBe(false);
     const firstActivation = await repo.saveRuleWithActivationIntent(
       {
@@ -416,11 +416,11 @@ describe('ReminderRepository', () => {
     expect(firstActivation.otherEnabledRulesCount).toBe(0);
     expect((await repo.getPreferences()).enabled).toBe(true);
 
-    // Pausar todos los avisos dejando la primera regla habilitada individualmente
+    // Pausar todos los avisos, dejando activo solo el primer recordatorio
     await repo.setPreferences(false);
 
-    // Caso 2: Pausa general activa y ya existe otra regla habilitada (registro_vitales) ->
-    // save_and_activate en un medicamento guarda la regla pero NO reactiva silenciosamente las preferencias generales
+    // Caso 2: avisos en pausa y ya hay otro recordatorio activo (registro_vitales):
+    // save_and_activate en un medicamento guarda la regla pero no reactiva silenciosamente las preferencias generales
     const secondActivation = await repo.saveRuleWithActivationIntent(
       {
         tipo: 'medicacion',
@@ -437,7 +437,7 @@ describe('ReminderRepository', () => {
     expect(secondActivation.otherEnabledRulesCount).toBe(1);
     expect((await repo.getPreferences()).enabled).toBe(false);
 
-    // Caso 3: Consentimiento explícito save_and_resume_all levanta la pausa general
+    // Caso 3: si el paciente elige save_and_resume_all, se quita la pausa general
     const resumed = await repo.saveRuleWithActivationIntent(
       {
         id: secondActivation.rule.id,
@@ -462,7 +462,7 @@ describe('ReminderRepository', () => {
     const repo = createReminderRepository(db, patientA, () => '2026-10-16T12:00:00.000Z');
     const initialRulesCount = (await repo.listRules()).length;
 
-    // Crear un trigger temporal que fuerce fallo al actualizar preferencia_avisos a 1
+    // Crear un trigger de prueba que haga fallar el cambio de preferencia_avisos a 1
     await db.exec(`
       CREATE TRIGGER fail_pref_enable
       BEFORE UPDATE ON preferencia_avisos
@@ -483,7 +483,7 @@ describe('ReminderRepository', () => {
       ),
     ).rejects.toThrow('Fallo simulado al habilitar preferencia');
 
-    // Rollback completo: ni la regla nueva ni la preferencia quedaron guardadas
+    // Se deshizo todo: no quedó guardado ni el recordatorio nuevo ni la preferencia
     expect(await repo.listRules()).toHaveLength(initialRulesCount);
     expect((await repo.getPreferences()).enabled).toBe(false);
 
@@ -520,7 +520,7 @@ describe('ReminderRepository', () => {
 
     const nowIso = '2026-10-16T12:00:00.000Z';
 
-    // notif-1: abierta_en más reciente que recibida_observada_en (15:00 vs 13:00) -> actividad efectiva = 15:00
+    // notif-1: se abrió (15:00) después de llegar (13:00): cuenta la hora 15:00
     await db.run(
       `INSERT INTO notificacion_local (
          id, paciente_id, recordatorio_id, revision, tipo, fecha_prevista_utc,
@@ -537,7 +537,7 @@ describe('ReminderRepository', () => {
       ],
     );
 
-    // notif-2: solo recibida_observada_en (16:00) -> actividad efectiva = 16:00
+    // notif-2: solo se sabe cuándo llegó (16:00): cuenta 16:00
     await db.run(
       `INSERT INTO notificacion_local (
          id, paciente_id, recordatorio_id, revision, tipo, fecha_prevista_utc,
@@ -546,7 +546,7 @@ describe('ReminderRepository', () => {
       ['notif-2', patientA, rule.id, '2026-10-16T16:00:00.000Z', nowIso, nowIso],
     );
 
-    // notif-3: solo abierta_en (14:00) -> actividad efectiva = 14:00
+    // notif-3: solo se sabe cuándo se abrió (14:00): cuenta 14:00
     await db.run(
       `INSERT INTO notificacion_local (
          id, paciente_id, recordatorio_id, revision, tipo, fecha_prevista_utc,
@@ -555,7 +555,7 @@ describe('ReminderRepository', () => {
       ['notif-3', patientA, rule.id, '2026-10-16T14:00:00.000Z', nowIso, nowIso],
     );
 
-    // notif-4: recibida más reciente que abierta (17:00 vs 16:30) -> actividad efectiva = 17:00
+    // notif-4: la llegada (17:00) es posterior a la apertura (16:30): cuenta 17:00
     await db.run(
       `INSERT INTO notificacion_local (
          id, paciente_id, recordatorio_id, revision, tipo, fecha_prevista_utc,
@@ -572,7 +572,7 @@ describe('ReminderRepository', () => {
       ],
     );
 
-    // notif-5: misma actividad que notif-2 (16:00) para desempate por id DESC ('notif-5' > 'notif-2')
+    // notif-5: misma hora que notif-2 (16:00), para probar el empate: gana el id mayor ('notif-5')
     await db.run(
       `INSERT INTO notificacion_local (
          id, paciente_id, recordatorio_id, revision, tipo, fecha_prevista_utc,
@@ -581,7 +581,7 @@ describe('ReminderRepository', () => {
       ['notif-5', patientA, rule.id, '2026-10-16T16:00:00.000Z', nowIso, nowIso],
     );
 
-    // notif-6: sin actividad observada (ambos nulos)
+    // notif-6: no se sabe ni cuándo llegó ni cuándo se abrió
     await db.run(
       `INSERT INTO notificacion_local (
          id, paciente_id, recordatorio_id, revision, tipo, fecha_prevista_utc,
@@ -590,7 +590,7 @@ describe('ReminderRepository', () => {
       ['notif-6', patientA, rule.id, nowIso, nowIso],
     );
 
-    // 1. Filtrando solo observadas (Bandeja de actividad)
+    // 1. Solo los que tienen hora (pestaña Actividad)
     const observedList = await repo.listNotifications({
       soloObservadas: true,
       orderBy: 'actividad_reciente',
@@ -604,7 +604,7 @@ describe('ReminderRepository', () => {
       'notif-3', // 14:00
     ]);
 
-    // 2. Sin soloObservadas: los registros sin actividad quedan al final
+    // 2. Sin soloObservadas: los que no tienen hora quedan al final
     const allList = await repo.listNotifications({
       orderBy: 'actividad_reciente',
     });

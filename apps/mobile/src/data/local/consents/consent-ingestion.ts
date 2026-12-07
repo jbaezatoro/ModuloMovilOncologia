@@ -18,7 +18,7 @@ export async function ingestTermDefinitionsInTransaction(
   const timestamp = now();
 
   for (const t of bundle.terminos) {
-    // 1. Validar y normalizar fechas a ISO UTC
+    // 1. Se revisan las fechas y se pasan a UTC (ISO)
     const normalizedDesde = parseAndNormalizeIsoDate(t.vigenteDesde, 'vigenteDesde');
     let normalizedHasta: string | null = null;
     if (t.vigenteHasta != null && t.vigenteHasta !== '') {
@@ -43,7 +43,7 @@ export async function ingestTermDefinitionsInTransaction(
           `Conflicto de inmutabilidad: la versión '${t.version}' de '${t.terminoId}' ya existe con un contenido distinto.`,
         );
       }
-      // Contenido idéntico: idempotente, se conserva sin alteración
+      // Si el contenido es el mismo, se deja como está
       continue;
     }
 

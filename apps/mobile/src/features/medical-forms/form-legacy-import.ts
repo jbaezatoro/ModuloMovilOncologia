@@ -46,12 +46,12 @@ export async function importLegacyDrafts(
     ? await adapter.directoryExists(baseDir)
     : await adapter.exists(baseDir);
 
-  // An absent legacy directory is an empty import, without creating it or reading files.
+  // Si no existe la carpeta antigua, no hay nada que importar (y no se crea).
   const files = dirExists ? await adapter.listDirectory(baseDir) : [];
   const normalizedBaseDir = baseDir.replace(/\\/g, '/');
   const sep = normalizedBaseDir.endsWith('/') ? '' : '/';
 
-  // Extraer nombres base de borradores (ej: form-qlq30-muestra_v1.0)
+  // Nombre base de cada borrador (por ejemplo, form-qlq30-muestra_v1.0)
   const baseNames = new Set<string>();
   for (const fileUri of files) {
     const normalizedUri = fileUri.replace(/\\/g, '/');
@@ -70,7 +70,7 @@ export async function importLegacyDrafts(
     const relativeFileName = `${baseName}.json`;
 
     await withDraftLock(jsonPath, async () => {
-      // 1. Lectura de recuperación de solo lectura (fuera de transacción SQL)
+      // 1. Se leen los archivos sin cambiar nada (fuera de la transacción SQL)
       const jsonExists = await adapter.exists(jsonPath);
       const bakExists = await adapter.exists(bakPath);
 
@@ -100,7 +100,7 @@ export async function importLegacyDrafts(
         }
       }
 
-      // 2. Comprobar estado previo en importacion_formularios_legacy
+      // 2. ¿Ya se había intentado importar? (tabla importacion_formularios_legacy)
       const existingImport = await database.first<{
         estado: string;
         huella_sha256: string;
@@ -115,20 +115,19 @@ export async function importLegacyDrafts(
       );
 
       if (existingImport?.estado === 'importado') {
-        // Ya fue completamente importado y limpiado
+        // Ya se importó y se limpió del todo
         return;
       }
 
       if (existingImport?.estado === 'revision_requerida') {
-        // Mantiene revision_requerida hasta una resolución explícita;
-        // no re-importa, no crea nuevas entregas, conserva el archivo físico
-        // y sigue contabilizándose en la advertencia sobre elementos pendientes.
+        // Queda en revision_requerida hasta que alguien lo resuelva: no se vuelve a importar,
+        // no crea entregas nuevas, el archivo se conserva y sigue contando en el aviso de pendientes.
         result.errors++;
         return;
       }
 
-      // Si ya tiene un destino de respuesta confirmado en base de datos,
-      // una ejecución automática posterior nunca debe crear otra entrega ni duplicar la cola.
+      // Si ya tiene su respuesta confirmada en la base, una nueva importación automática
+      // nunca debe crear otra entrega ni repetirla en la cola.
       if (existingImport?.destino_tipo === 'respuesta' && existingImport?.destino_id) {
         if (existingImport.estado !== 'limpieza_pendiente') {
           result.errors++;
@@ -164,7 +163,7 @@ export async function importLegacyDrafts(
           return;
         }
 
-        // Reintento exclusivo de limpieza física (sin reinsertar entregas ni cola)
+        // Solo se reintenta borrar los archivos (sin volver a crear entregas ni cola)
         let cleanedJson = true;
         let cleanedBak = true;
 
@@ -220,7 +219,7 @@ export async function importLegacyDrafts(
         return;
       }
 
-      // Si ninguno es válido
+      // Si ninguno de los dos archivos sirve
       if (!jsonValid && !bakValid) {
         await database.run(
           `INSERT INTO importacion_formularios_legacy (
@@ -243,12 +242,12 @@ export async function importLegacyDrafts(
         return;
       }
 
-      // Seleccionar payload válido (JSON preferido sobre .bak)
+      // Se usa el archivo válido (primero el .json, si no el .bak)
       const selectedRaw = jsonValid && jsonRaw ? jsonRaw : bakRaw!;
       const selectedSha256 = jsonValid && jsonSha256 ? jsonSha256 : bakSha256!;
       const parsed: MedicalFormDraft = JSON.parse(selectedRaw);
 
-      // Verificar que la definición exista en SQLite
+      // El formulario debe existir en SQLite
       const formDef = await database.first<FormDefinitionRecord>(
         'SELECT * FROM formulario_cache WHERE formulario_id = ? AND version = ?',
         [parsed.formularioId, parsed.version],
@@ -276,13 +275,13 @@ export async function importLegacyDrafts(
         return;
       }
 
-      // Obtener preguntas para validación y normalización
+      // Se traen las preguntas para validar y ordenar las respuestas
       const questions = await database.all<FormQuestionRecord>(
         'SELECT * FROM pregunta_cache WHERE formulario_id = ? AND version = ?',
         [parsed.formularioId, parsed.version],
       );
 
-      // Si la entrega legacy estaba marcada como completada, validar sus respuestas
+      // Si el formulario antiguo estaba completo, se validan sus respuestas
       if (parsed.completado) {
         const validation = validateFormQuestionsRecords(questions, parsed.respuestas);
         if (!validation.isValid) {
@@ -308,9 +307,9 @@ export async function importLegacyDrafts(
           return;
         }
       } else {
-        // En borradores incompletos: comprobar que todas las claves del borrador pertenecen a la definición
-        // antes de normalizarlo para conservar archivos incompatibles y evitar pérdida silenciosa de datos.
-        // Las preguntas obligatorias sin responder están permitidas en borradores.
+        // En un borrador incompleto, todas sus preguntas deben existir en el formulario. Si no, el
+        // archivo se conserva en vez de ordenarlo, para no perder datos sin avisar.
+        // En un borrador sí puede haber preguntas obligatorias sin responder.
         const knownQuestionIds = new Set(questions.map((q) => q.pregunta_id));
         const unknownKeys = Object.keys(parsed.respuestas ?? {}).filter(
           (key) => !knownQuestionIds.has(key),
@@ -339,13 +338,13 @@ export async function importLegacyDrafts(
         }
       }
 
-      // Normalizar respuestas (descartando opcionales vacías para mantener criterio unificado)
+      // Se ordenan las respuestas y se quitan las opcionales vacías, como en el resto de la app
       const normalizedAnswers =
         questions.length > 0
           ? normalizeFormQuestionsRecords(questions, parsed.respuestas)
           : parsed.respuestas;
 
-      // Comprobar si ya existe un borrador en SQLite
+      // ¿Ya hay un borrador en SQLite?
       const sqliteDraft = await database.first<{
         entrega_id: string;
         respuestas_json: string;
@@ -354,7 +353,7 @@ export async function importLegacyDrafts(
         [patientId, parsed.formularioId, parsed.version, 'legacy'],
       );
 
-      // Si es un borrador y SQLite ya posee uno, comparar contenidos antes de omitir o limpiar
+      // Si ya hay uno en SQLite, se comparan antes de saltarlo o limpiarlo
       if (!parsed.completado && sqliteDraft) {
         let sqliteAnswers: Record<string, unknown> | null;
         try {
@@ -365,7 +364,7 @@ export async function importLegacyDrafts(
 
         const isIdentical = areAnswersEqual(sqliteAnswers, normalizedAnswers);
         if (!isIdentical) {
-          // Las respuestas difieren: conservar el archivo físico y registrar revisión requerida
+          // Las respuestas son distintas: se conserva el archivo y queda para revisión
           await database.run(
             `INSERT INTO importacion_formularios_legacy (
               paciente_id, archivo_relativo, huella_sha256, huella_bak_sha256,
@@ -393,7 +392,7 @@ export async function importLegacyDrafts(
       let destinoTipo: 'borrador' | 'respuesta' = 'borrador';
       let destinoId: string = parsed.formularioId;
 
-      // 3. Transacción SQL dedicada para este borrador/respuesta
+      // 3. Una transacción SQL solo para este borrador o respuesta
       await database.transaction(async (tx) => {
         if (parsed.completado) {
           destinoTipo = 'respuesta';
@@ -401,7 +400,7 @@ export async function importLegacyDrafts(
           destinoId = deliveryId;
           const queueId = newId();
 
-          // Inserción en respuesta_formulario con respuestas normalizadas
+          // Se guarda en respuesta_formulario
           await tx.run(
             `INSERT INTO respuesta_formulario (
               id, paciente_id, formulario_id, version, respuestas_json, fecha_confirmacion, creado_localmente_en
@@ -417,7 +416,7 @@ export async function importLegacyDrafts(
             ],
           );
 
-          // Inserción en cola_envio con respuestas normalizadas
+          // Se agrega a la cola de envío
           await tx.run(
             `INSERT INTO cola_envio (
               id, paciente_id, tipo_entidad, registro_id, payload_json, estado, creado_en, actualizado_en
@@ -465,7 +464,7 @@ export async function importLegacyDrafts(
           }
         }
 
-        // Registrar inicialmente en limpieza_pendiente dentro de la misma transacción
+        // En la misma transacción queda anotado como limpieza_pendiente
         await tx.run(
           `INSERT INTO importacion_formularios_legacy (
             paciente_id, archivo_relativo, huella_sha256, huella_bak_sha256,
@@ -493,7 +492,7 @@ export async function importLegacyDrafts(
 
       result.imported++;
 
-      // 4. Limpieza física verificando huellas independientes tras el commit exitoso
+      // 4. Después de confirmar en la base, se borran los archivos, revisando antes su hash
       let cleanJsonOk = true;
       let cleanBakOk = true;
 

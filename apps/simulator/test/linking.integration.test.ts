@@ -36,7 +36,7 @@ beforeAll(async () => {
     await admin.end();
   }
   db = openDatabase(isolatedUrl.href);
-  // Exercise upgrade from the initial schema, preserving an existing A/B profile.
+  // Se prueba actualizar desde el esquema inicial sin perder un perfil A/B que ya existía.
   await migrateSimulator(db, 1);
   await db.query(
     `INSERT INTO qc_demo_paciente(id,paciente_demo,perfil,perfil_clinico,tratamiento)
@@ -162,7 +162,7 @@ describe('PostgreSQL individual linking', () => {
     );
     return { id, code };
   }
-  /** Operador dado de alta automáticamente por estar en OPERATOR_ALLOWED_EMAILS. */
+  /** Operador que se da de alta solo, por estar en OPERATOR_ALLOWED_EMAILS. */
   async function emailOperator() {
     const subject = randomUUID(),
       email = `operador-${subject}@example.test`;

@@ -47,8 +47,8 @@ export type AssignedFormSummary = {
 };
 
 /**
- * Selecciona el formulario diario principal a partir de las asignaciones activas.
- * Prioriza formularios con periodicidad 'daily' y estado 'activa'.
+ * Elige el formulario diario principal entre las asignaciones activas.
+ * Prefiere los de periodicidad 'daily' y estado 'activa'.
  */
 export function selectDailyFormAssignment(
   assigned: AssignedFormSummary[],
@@ -212,7 +212,7 @@ export function createFormRepository(
               periodicidad = config.periodicidad;
             }
           } catch {
-            // ignore
+            // JSON no válido: se ignora
           }
         }
 
@@ -398,7 +398,7 @@ export function createFormRepository(
       const queueId = newId();
 
       await database.transaction(async (tx) => {
-        // 1. Obtener preguntas para validación y normalización
+        // 1. Se traen las preguntas para validar y ordenar las respuestas
         const questions = await tx.all<FormQuestionRecord>(
           `SELECT * FROM pregunta_cache
            WHERE formulario_id = ? AND version = ?
@@ -406,7 +406,7 @@ export function createFormRepository(
           [formId, version],
         );
 
-        // 2. Validar preguntas y respuestas frente a la definición
+        // 2. Las respuestas deben calzar con el formulario
         const validation = validateFormQuestionsRecords(questions, answers);
         if (!validation.isValid) {
           const firstError = Object.values(validation.errors)[0];
@@ -417,7 +417,7 @@ export function createFormRepository(
           onlyVisible: true,
         });
 
-        // 3. Comprobar si ya existe una entrega con este deliveryId (idempotencia ante reintentos)
+        // 3. Si ya existe una entrega con este deliveryId (un reintento), no se duplica
         const existingSubmission = await tx.first<FormSubmissionRecord>(
           'SELECT * FROM respuesta_formulario WHERE id = ?',
           [deliveryId],
@@ -433,11 +433,11 @@ export function createFormRepository(
             const parsedExisting = JSON.parse(existingSubmission.respuestas_json);
             sameAnswers = areAnswersEqual(normalizedAnswers, parsedExisting);
           } catch {
-            // Respuestas inválidas en el registro existente
+            // La entrega guardada tiene respuestas no válidas
           }
 
           if (samePatient && sameForm && sameVersion && sameAnswers) {
-            // Éxito idempotente: se retorna el deliveryId sin duplicar la cola ni mutar
+            // Ya estaba guardada: se devuelve el mismo deliveryId sin cambiar nada
             return;
           }
 
@@ -446,7 +446,7 @@ export function createFormRepository(
           );
         }
 
-        // 4. Verificar asignación activa o continuidad de borrador existente (sólo para nuevas entregas)
+        // 4. Para una entrega nueva, el formulario debe estar asignado o venir de un borrador existente
         const assignment = await tx.first<{ estado_conocido: string }>(
           `SELECT estado_conocido FROM formulario_asignacion_cache
            WHERE paciente_id = ? AND formulario_id = ? AND version = ?`,
@@ -464,7 +464,7 @@ export function createFormRepository(
           throw new Error('No existe una asignación activa para este cuestionario.');
         }
 
-        // 5. Inserción en respuesta_formulario
+        // 5. Se guarda en respuesta_formulario
         const answersJson = JSON.stringify(normalizedAnswers);
         await tx.run(
           `INSERT INTO respuesta_formulario (
@@ -473,7 +473,7 @@ export function createFormRepository(
           [deliveryId, patientId, formId, version, answersJson, timestamp, timestamp],
         );
 
-        // 6. Inserción en cola_envio
+        // 6. Se agrega a la cola de envío
         const queuePayload = JSON.stringify({
           schemaVersion: 1,
           entity: 'respuesta_formulario',
@@ -495,7 +495,7 @@ export function createFormRepository(
         );
         if (clinicalHook) await clinicalHook(tx, queueId);
 
-        // 7. Consumo condicional del borrador (solo si su entrega_id coincide con el deliveryId confirmado)
+        // 7. Se borra el borrador, solo si su entrega_id es el de esta entrega
         await tx.run(
           `DELETE FROM borrador_formulario
            WHERE paciente_id = ? AND formulario_id = ? AND version = ? AND entrega_id = ?`,
@@ -511,12 +511,12 @@ export function createFormRepository(
         trackingDate ?? getCivilDateInTimeZone(now(), DEFAULT_FORMS_TIMEZONE);
       const activePeriodKey = formatDailyPeriodKey(todayTrackingDate);
 
-      // Calcular fechas adyacentes para filas históricas sin fecha_seguimiento con desfasaje UTC
+      // Fechas vecinas, para filas antiguas sin fecha_seguimiento que quedaron corridas por UTC
       const todayMs = new Date(`${todayTrackingDate}T12:00:00Z`).getTime();
       const prevDate = new Date(todayMs - 86400000).toISOString().slice(0, 10);
       const nextDate = new Date(todayMs + 86400000).toISOString().slice(0, 10);
 
-      // 1. Buscar entregas de hoy directamente filtradas en SQL por fecha_seguimiento o coincidencia civil
+      // 1. Entregas de hoy, filtradas en SQL por fecha_seguimiento o por fecha local
       const candidateSubmissions = await database.all<FormSubmissionRecord>(
         `SELECT * FROM respuesta_formulario
          WHERE paciente_id = ? AND formulario_id = ?
@@ -547,7 +547,7 @@ export function createFormRepository(
           }
         }) ?? null;
 
-      // 2. Buscar borradores existentes
+      // 2. Borradores existentes
       const allDrafts = await database.all<FormDraftRecord>(
         `SELECT * FROM borrador_formulario
          WHERE paciente_id = ? AND formulario_id = ?
@@ -587,7 +587,7 @@ export function createFormRepository(
             ventanaHasta: now(),
           };
         } else if (dailyContextOrPeriod === 'legacy') {
-          // Continuidad explícita para borrador 'legacy'
+          // Se sigue el borrador antiguo ('legacy')
           const existingLegacy = await database.first<FormDraftRecord>(
             `SELECT * FROM borrador_formulario
              WHERE paciente_id = ? AND formulario_id = ? AND version = ? AND periodo_clave = 'legacy'`,
@@ -633,7 +633,7 @@ export function createFormRepository(
         context = dailyContextOrPeriod ?? createDailyFormContext({ now: now() });
       }
 
-      // Verificar si ya existe el borrador en SQLite
+      // ¿Ya existe el borrador en SQLite?
       const existing = await database.first<FormDraftRecord>(
         `SELECT * FROM borrador_formulario
          WHERE paciente_id = ? AND formulario_id = ? AND version = ? AND periodo_clave = ?`,
@@ -648,7 +648,7 @@ export function createFormRepository(
           respuestas = {};
         }
 
-        // Recuperar directamente sin recalcular metadatos temporales
+        // Se devuelve tal cual, sin recalcular sus fechas
         return {
           formId: existing.formulario_id,
           version: existing.version,
@@ -665,7 +665,7 @@ export function createFormRepository(
         };
       }
 
-      // Validar asignación activa
+      // El formulario debe estar asignado
       const assignment = await database.first<{ estado_conocido: string }>(
         `SELECT estado_conocido FROM formulario_asignacion_cache
          WHERE paciente_id = ? AND formulario_id = ? AND version = ?`,
@@ -678,7 +678,7 @@ export function createFormRepository(
       const deliveryId = newId();
       const timestamp = now();
 
-      // Inserción atómica y segura ante concurrencia
+      // Se inserta de una vez; si otro lo creó al mismo tiempo, no se duplica
       await database.run(
         `INSERT OR IGNORE INTO borrador_formulario (
           paciente_id, formulario_id, version, periodo_clave,
@@ -700,7 +700,7 @@ export function createFormRepository(
         ],
       );
 
-      // Recuperar el registro definitivo (el insertado o el ya existente por concurrencia)
+      // Se lee el que quedó (el recién creado o el que ya existía)
       const record = await database.first<FormDraftRecord>(
         `SELECT * FROM borrador_formulario
          WHERE paciente_id = ? AND formulario_id = ? AND version = ? AND periodo_clave = ?`,
@@ -790,7 +790,7 @@ export function createFormRepository(
       const queueId = newId();
 
       await database.transaction(async (tx) => {
-        // 1. Obtener preguntas para validación y normalización en orden determinista
+        // 1. Se traen las preguntas, siempre en el mismo orden
         const questions = await tx.all<FormQuestionRecord>(
           `SELECT * FROM pregunta_cache
            WHERE formulario_id = ? AND version = ?
@@ -798,19 +798,19 @@ export function createFormRepository(
           [formId, version],
         );
 
-        // 2. Validar respuestas (rechazando claves ajenas o campos inválidos)
+        // 2. Se validan las respuestas (no se aceptan preguntas ajenas ni valores inválidos)
         const validation = validateFormQuestionsRecords(questions, answers);
         if (!validation.isValid) {
           const firstError = Object.values(validation.errors)[0];
           throw new Error(`Validación fallida: ${firstError}`);
         }
 
-        // 3. Normalizar respuestas (descartando preguntas que quedaron ocultas por condiciones)
+        // 3. Se ordenan las respuestas y se quitan las de preguntas que quedaron ocultas
         const normalizedAnswers = normalizeFormQuestionsRecords(questions, answers, {
           onlyVisible: true,
         });
 
-        // 4. Idempotencia ante reintentos con respuestas normalizadas
+        // 4. Si es un reintento con las mismas respuestas, no se duplica
         const existing = await tx.first<FormSubmissionRecord>(
           'SELECT * FROM respuesta_formulario WHERE id = ?',
           [deliveryId],
@@ -822,7 +822,7 @@ export function createFormRepository(
             const parsedExisting = JSON.parse(existing.respuestas_json);
             sameAnswers = areAnswersEqual(normalizedAnswers, parsedExisting);
           } catch {
-            // error al parsear
+            // JSON no válido
           }
 
           if (
@@ -839,7 +839,7 @@ export function createFormRepository(
           );
         }
 
-        // 5. Recuperar el borrador persistido bajo transacción obligatoriamente
+        // 5. Se lee el borrador guardado dentro de la transacción
         const draft = await tx.first<FormDraftRecord>(
           `SELECT * FROM borrador_formulario
            WHERE paciente_id = ? AND formulario_id = ? AND version = ? AND periodo_clave = ?`,
@@ -856,7 +856,7 @@ export function createFormRepository(
           );
         }
 
-        // 6. Verificar asignación activa o continuidad de borrador existente
+        // 6. El formulario debe estar asignado o venir de un borrador existente
         const assignment = await tx.first<{ estado_conocido: string }>(
           `SELECT estado_conocido FROM formulario_asignacion_cache
            WHERE paciente_id = ? AND formulario_id = ? AND version = ?`,
@@ -869,7 +869,7 @@ export function createFormRepository(
           throw new Error('No existe una asignación activa para este cuestionario.');
         }
 
-        // 6. Inserción con contexto temporal heredado del borrador
+        // 7. Se guarda con las fechas que traía el borrador
         const fechaSeguimiento =
           draft.fecha_seguimiento ?? getCivilDateInTimeZone(timestamp, DEFAULT_FORMS_TIMEZONE);
         const zonaHoraria = draft.zona_horaria ?? DEFAULT_FORMS_TIMEZONE;
@@ -903,7 +903,7 @@ export function createFormRepository(
           ],
         );
 
-        // 6. Encolado para sincronización
+        // 8. Se agrega a la cola de envío
         const queuePayload = JSON.stringify({
           schemaVersion: 2,
           entity: 'respuesta_formulario',
@@ -931,7 +931,7 @@ export function createFormRepository(
         );
         if (clinicalHook) await clinicalHook(tx, queueId);
 
-        // 7. Eliminación condicional del borrador
+        // 9. Se borra el borrador si sigue siendo el mismo
         await tx.run(
           `DELETE FROM borrador_formulario
            WHERE paciente_id = ? AND formulario_id = ? AND version = ? AND periodo_clave = ? AND entrega_id = ?`,

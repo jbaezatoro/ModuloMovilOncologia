@@ -1,7 +1,6 @@
-# Reglas de sincronización PowerSync para el despliegue universitario
-# Edición 3 (Sync Streams).
-# La autorización se valida contra los datos persistidos en qc_demo_paciente
-# comparando auth.user_id() (el sub del JWT de Supabase Auth) con el auth_subject del paciente activo.
+# Reglas de sincronización de PowerSync para el servidor de la universidad (edición 3, Sync Streams).
+# Para saber si alguien puede recibir datos, se compara auth.user_id() (el «sub» del JWT de
+# Supabase Auth) con el auth_subject de un paciente activo en la tabla qc_demo_paciente.
 #
 # SOLO PARA EL DESPLIEGUE UNIVERSITARIO CON EL SIMULADOR. NO USAR CON PACIENTES REALES.
 # qc_demo_paciente es la tabla de pacientes del simulador, que reemplaza al módulo clínico

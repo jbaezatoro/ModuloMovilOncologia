@@ -214,12 +214,12 @@ export async function openClinicalStore(
     if (persistedPause?.value_json) {
       try {
         const parsed = JSON.parse(persistedPause.value_json) as { code?: string };
-        // Solo una pausa de sesión detiene la conexión. Una técnica guardada por una versión
-        // anterior ya no bloquea: ese registro quedó apartado y los demás pueden enviarse.
+        // Solo un problema de sesión detiene la conexión. Si una versión anterior de la app guardó una
+        // pausa por error técnico, ya no bloquea: ese registro quedó aparte y los demás se envían.
         if (parsed?.code && isRecoverableSessionPause(parsed.code)) store.pauseCode = parsed.code;
         else await connection.run("DELETE FROM qc_storage_control WHERE id='runtime:pause'");
       } catch {
-        // Ignorar JSON no parseable
+        // JSON no válido: se ignora
       }
     }
     await useLegacyArchive(sourceEnvironment, (archive) =>
@@ -275,7 +275,8 @@ export async function openClinicalStore(
       resumeOnConsent();
       unregister();
     };
-    // Local data is available before network authorization; credentialsForSync gates actual uploads.
+    // Los datos locales se pueden usar antes de tener autorización de red;
+    // lo que decide si se sube algo es credentialsForSync.
     void store
       .resume(
         session.getSnapshot().uploadAllowed && isRecoverableSessionPause(store.pauseCode)

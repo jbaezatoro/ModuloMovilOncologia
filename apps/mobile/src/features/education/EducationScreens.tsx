@@ -328,7 +328,7 @@ export function EducationCategoryScreen() {
   const copyMap = new Map((value?.copies ?? []).map((c) => [c.contentId, c]));
   const interactionMap = new Map((value?.interactions ?? []).map((i) => [i.contentId, i]));
 
-  // Acceso directo con 1 toque según tipo de recurso
+  // Con un toque se abre el recurso, según su tipo
   async function handleDirectOpen(resource: EducationalResource) {
     if (resource.type === 'video') {
       const res = await executeYouTubeLaunch({
@@ -367,7 +367,7 @@ export function EducationCategoryScreen() {
     }
   }
 
-  // Acciones individuales desde el modal Información
+  // Acciones del recurso desde la ventana «Información»
   async function handleSaveFromModal(targetResource: EducationalResource) {
     if (!repository || !patientId || !database || modalActionBusy) return;
     setModalActionBusy(true);
@@ -574,7 +574,7 @@ export function EducationCategoryScreen() {
 
           return (
             <View key={resource.id} style={styles.cardContainer}>
-              {/* Área principal táctil: 1 toque abre el recurso directamente */}
+              {/* Zona principal: un toque abre el recurso */}
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`${resource.title}, ${formatChipLabel}`}
@@ -593,7 +593,7 @@ export function EducationCategoryScreen() {
                 </View>
               </Pressable>
 
-              {/* Botón aislado para información y acciones individuales */}
+              {/* Botón aparte para ver información y acciones */}
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel={`Información de ${resource.title}`}
@@ -611,7 +611,7 @@ export function EducationCategoryScreen() {
         })
       )}
 
-      {/* Modal de Información con metadatos y acciones individuales */}
+      {/* Ventana «Información» con los datos del recurso y sus acciones */}
       {infoResource ? (
         <Modal
           visible={Boolean(infoResource)}
@@ -1140,7 +1140,7 @@ export function EducationResourceScreen() {
         ) : null}
       </InfoCard>
 
-      {/* Texto explicativo accesible para lectura offline / TalkBack */}
+      {/* Texto que explica la imagen, para leer sin conexión o con TalkBack */}
       {effectiveResource.textoAccesible ? (
         <InfoCard>
           <SectionTitle>Contenido explicativo accesible</SectionTitle>
@@ -1199,7 +1199,7 @@ export function EducationResourceScreen() {
         </InfoCard>
       ) : null}
 
-      {/* Visor de lectura Markdown para guías */}
+      {/* Lector de guías en Markdown */}
       {readingContent ? (
         <InfoCard>
           <SectionTitle>Contenido guardado</SectionTitle>
@@ -1213,7 +1213,7 @@ export function EducationResourceScreen() {
         </Text>
       ) : null}
 
-      {/* Botones de acción según el tipo de recurso */}
+      {/* Botones que cambian según el tipo de material */}
       {effectiveResource.type === 'video' ? (
         <View style={styles.stack}>
           <VisualButton

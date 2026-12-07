@@ -7,8 +7,7 @@ import {
 import { Directory, File } from 'expo-file-system';
 
 /**
- * Interfaz de almacenamiento de archivos inyectable.
- * Permite desacoplar las operaciones de archivos para pruebas y producción.
+ * Interfaz para manejar archivos. En la app se usa la versión real y en las pruebas una falsa.
  */
 export interface FileStorageAdapter {
   exists(targetPath: string): Promise<boolean> | boolean;
@@ -38,8 +37,8 @@ function toAbsoluteFileUri(p: string): string {
 }
 
 /**
- * Adaptador de producción que delega en las APIs nativas de Expo FileSystem.
- * Se inicializa dinámicamente para no requerir expo-file-system en pruebas puras de Node.
+ * Versión real, que usa Expo FileSystem. Se carga recién cuando se necesita, para que las
+ * pruebas en Node no requieran expo-file-system.
  */
 export class ExpoFileStorageAdapter implements FileStorageAdapter {
   async directoryExists(dirPath: string): Promise<boolean> {

@@ -10,8 +10,8 @@ import {
 } from '../../data/local/forms/form-types';
 
 /**
- * Evalúa una condición declarativa de forma pura sobre un conjunto de respuestas.
- * Si una respuesta está ausente, vacía o es inválida, la condición evalúa a false (falla segura).
+ * Revisa si se cumple una condición del formulario con las respuestas dadas.
+ * Si la respuesta falta, está vacía o no es válida, la condición no se cumple (por seguridad).
  */
 export function evaluateCondition(
   condition: FormCondition,
@@ -64,10 +64,9 @@ export type QuestionWithConfig = {
 };
 
 /**
- * Calcula el conjunto de IDs de preguntas actualmente visibles respetando el orden
- * de presentación y resolviendo de forma estricta las dependencias encadenadas:
- * si la pregunta A oculta a la pregunta B, las respuestas previas de B quedan
- * excluidas de la evaluación y no pueden mantener visible a una pregunta C.
+ * Calcula qué preguntas se ven ahora, en el orden del formulario, siguiendo las dependencias
+ * en cadena: si la pregunta A oculta a la B, lo que se haya respondido en B ya no cuenta y
+ * no puede mantener visible a una pregunta C que dependa de B.
  */
 export function computeVisibleQuestions(
   questions: readonly QuestionWithConfig[],
@@ -94,8 +93,7 @@ export function computeVisibleQuestions(
       continue;
     }
 
-    // Filtrar respuestas: sólo se suministran aquellas pertenecientes a preguntas
-    // que ya han sido confirmadas como visibles en el estado actual.
+    // Solo se usan las respuestas de preguntas que ya se sabe que están visibles.
     const activeAnswers: Record<string, FormAnswerValue> = {};
     for (const key of Object.keys(answers)) {
       if (visibleQuestionIds.has(key)) {
@@ -146,14 +144,14 @@ function checkConditionTree(
       );
     }
 
-    // Rechazo de autoreferencias y referencias hacia adelante en el orden de presentación
+    // Una pregunta no puede depender de sí misma ni de una que viene después
     if (refIndex >= currentIndex) {
       throw new DefinicionIncompatibleError(
         `La condición de la pregunta '${currentQuestionId}' hace referencia a una pregunta posterior o a sí misma ('${refId}') en el orden de presentación.`,
       );
     }
 
-    // Validar valores contra las opciones disponibles si están tipadas
+    // Si la pregunta tiene opciones, el valor de la condición debe ser una de ellas
     const validOptions = questionOptionsMap.get(refId);
     if (validOptions && validOptions.size > 0) {
       if (condition.op === 'eq') {
@@ -201,13 +199,13 @@ function checkConditionTree(
 }
 
 /**
- * Valida la integridad estructural de una definición de formulario antes de persistirla:
- * - Unicidad de IDs de preguntas.
- * - Pertinencia y unicidad de secciones si están definidas.
- * - Ausencia de referencias hacia adelante, autoreferencias o ciclos.
- * - Profundidad de árbol <= 5.
- * - Tipos de preguntas soportados.
- * - Límites de longitud positivos en maxLength.
+ * Revisa que un formulario esté bien armado antes de guardarlo:
+ * - No hay dos preguntas con el mismo id.
+ * - Las secciones, si las hay, existen y no se repiten.
+ * - Ninguna pregunta depende de sí misma, de una posterior ni forma un círculo.
+ * - Las condiciones no se anidan más de 5 niveles.
+ * - Todos los tipos de pregunta son conocidos.
+ * - maxLength, si viene, es mayor que cero.
  */
 export function validateConditionIntegrity(formItem: MedicalFormBundleItem): void {
   const questions = formItem.preguntas ?? [];
@@ -272,7 +270,7 @@ export function validateConditionIntegrity(formItem: MedicalFormBundleItem): voi
     }
   }
 
-  // Segunda pasada: validar árbol de condiciones contra mapa indexado
+  // Segunda vuelta: se revisan las condiciones de cada pregunta
   for (let i = 0; i < questions.length; i++) {
     const q = questions[i];
     const condition = q.configuracion?.visibleWhen;

@@ -46,7 +46,7 @@ export function createApp(
   const deviceStore = devices(db, config.cursorKey);
   const agenda = agendaStore(db, config.agendaMaxReminders);
   const dependencies = dependencyClients(config, log);
-  // Límite por cuenta autenticada; el asistente tiene su propio límite, más estricto.
+  // Límite de peticiones por cuenta, el asistente tiene uno propio y más estricto.
   const operationLimiter = new RateLimiter(config.rateLimitPerMinute);
   const aiLimiter = new RateLimiter(config.rateLimitAiPerMinute);
   function enforceRateLimit(operation: OperationId, accountId: string) {
@@ -116,7 +116,7 @@ export function createApp(
     if (!validateResponse('G-01', 200, body).valid) throw new GatewayError(500, 'ERROR_SERVIDOR');
     res.json(body);
   });
-  // Private operational probe; publish /health, never forward /internal through the public proxy.
+  // Revisión interna del estado. El proxy público puede exponer /health, pero nunca /internal.
   app.get('/internal/auth/check', async (req, res) => {
     await auth.verify(req.headers.authorization?.replace(/^Token\s+/i, 'Bearer '));
     res.sendStatus(204);
@@ -135,8 +135,8 @@ export function createApp(
         states.get(req)!.operation = operation.id;
         next();
       },
-      // Sin una sesión válida no se lee ni se valida el cuerpo: así no se revela el contrato de la
-      // ruta. Solo verifica el JWT; el límite de solicitudes y el perfil clínico vienen después.
+      // Sin una sesión válida no se lee ni se valida el cuerpo, para no revelar qué espera la ruta.
+      // Aquí solo se verifica el JWT; el límite de peticiones y el perfil clínico vienen después.
       async (req: Request, _res: Response, next: () => void) => {
         await auth.verify(req.headers.authorization);
         next();
@@ -170,7 +170,7 @@ export function createApp(
           }).valid
         )
           throw new GatewayError(422, 'DATOS_INVALIDOS');
-        // El límite se aplica con el JWT ya verificado y antes de consultar el perfil clínico.
+        // El límite de peticiones se revisa después de validar el JWT y antes de leer el perfil clínico.
         const principal = await auth.authorize(req.headers.authorization, (verified) =>
           enforceRateLimit(operation.id, verified.id),
         );
@@ -280,7 +280,7 @@ export function createApp(
     throw new GatewayError(404, 'RUTA_NO_ENCONTRADA');
   });
   const errors: ErrorRequestHandler = (error: unknown, req, res, next) => {
-    void next; // Express recognizes error middleware by its four arguments.
+    void next; // Express reconoce el manejador de errores porque recibe cuatro argumentos.
     if (res.writableEnded || res.destroyed) return;
     const state = states.get(req)!;
     const type = error && typeof error === 'object' && 'type' in error ? error.type : undefined;

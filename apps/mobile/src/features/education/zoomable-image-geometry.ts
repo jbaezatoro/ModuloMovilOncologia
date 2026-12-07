@@ -7,7 +7,7 @@ export const DOUBLE_TAP_MAX_GAP_MS = 300;
 export const DOUBLE_TAP_SLOP_PX = 35;
 
 /**
- * Calcula las dimensiones ajustadas (aspect-fit) dentro del contenedor.
+ * Calcula el tamaño de la imagen para que quepa entera en el contenedor sin deformarse.
  */
 export function computeFittedDimensions(
   containerW: number,
@@ -33,8 +33,7 @@ export function computeFittedDimensions(
 }
 
 /**
- * Acota las coordenadas de traslación para que la imagen no se desplace más allá
- * de sus bordes visibles dentro del contenedor para una escala determinada.
+ * Limita cuánto se puede mover la imagen, para que con el zoom dado no se salga de sus bordes.
  */
 export function clampTranslation(
   x: number,
@@ -64,8 +63,8 @@ export function clampTranslation(
 }
 
 /**
- * Calcula la nueva escala y la traslación compensada para preservar el punto focal
- * (punto medio entre los dos dedos) durante un gesto de pinza.
+ * Calcula el nuevo zoom y cuánto mover la imagen para que, al pellizcar, el punto entre
+ * los dos dedos quede en el mismo lugar.
  */
 export function computePinchTransform(
   touches: [{ pageX: number; pageY: number }, { pageX: number; pageY: number }],

@@ -34,11 +34,11 @@ describe('FormDraftController', () => {
 
     expect(onSave).not.toHaveBeenCalled();
 
-    // Avanzar tiempo por debajo del debounce
+    // Avanzar el reloj menos que la espera antes de guardar (debounce)
     vi.advanceTimersByTime(200);
     expect(onSave).not.toHaveBeenCalled();
 
-    // Completar el tiempo de debounce
+    // Completar la espera antes de guardar
     await vi.advanceTimersByTimeAsync(150);
 
     expect(onSave).toHaveBeenCalledTimes(1);
@@ -140,7 +140,7 @@ describe('FormDraftController', () => {
     await vi.runAllTimersAsync();
     expect(onSave).not.toHaveBeenCalled();
 
-    // Intentar guardar después de la confirmación es un no-op
+    // Guardar después de confirmar no hace nada
     controller.queueSave({ P10: 'Intento tardío' }, undefined, true);
     await vi.runAllTimersAsync();
     expect(onSave).not.toHaveBeenCalled();
@@ -194,7 +194,7 @@ describe('FormDraftController', () => {
     controller.queueSave({ P10: 'Comentario no guardado' }, 'sec-10');
     expect(controller.getStatus().hasPending).toBe(true);
 
-    // flush debe intentar la escritura pendiente y fallar arrojando el error
+    // flush debe intentar el guardado pendiente y fallar con el error
     await expect(controller.flush()).rejects.toThrow('Disk I/O error');
     expect(onSave).toHaveBeenCalledTimes(1);
     expect(controller.getStatus().hasPending).toBe(true);

@@ -86,8 +86,8 @@ function send(res: ServerResponse, status: number, body: unknown): void {
   res.end(encoded);
 }
 
-// Solo los orígenes exactos de SIMULATOR_CORS_ALLOWED_ORIGINS reciben encabezados CORS. Un origen
-// ajeno no recibe 403 para no romper las páginas propias del simulador, que también envían Origin.
+// Solo los sitios listados en SIMULATOR_CORS_ALLOWED_ORIGINS reciben encabezados CORS. A un sitio
+// ajeno no se le responde 403, porque las páginas del propio simulador también mandan Origin y fallarían.
 function applyCors(req: IncomingMessage, res: ServerResponse, origins: readonly string[]): void {
   res.setHeader('vary', 'Origin');
   const origin = req.headers.origin;
@@ -100,7 +100,8 @@ function applyCors(req: IncomingMessage, res: ServerResponse, origins: readonly 
   );
 }
 
-// PostgreSQL no admite U+0000 en texto (22021/22P05): se rechaza como entrada inválida y no como 500.
+// PostgreSQL no acepta el carácter nulo (U+0000) en textos (errores 22021/22P05). Se responde
+// como dato inválido en vez de un error 500.
 function hasNullCharacter(value: unknown): boolean {
   if (typeof value === 'string') return value.includes('\u0000');
   if (Array.isArray(value)) return value.some(hasNullCharacter);
@@ -134,7 +135,7 @@ function sendResult(res: ServerResponse, operation: OperationId, result: Result)
       'Respuesta sintética incompatible con el contrato.',
     );
   if (result.dropResponse) {
-    // The database transaction has COMMITTED before this function is called.
+    // Cuando se llama a esta función, la transacción ya quedó guardada (COMMIT).
     res.destroy();
     return;
   }
@@ -187,7 +188,7 @@ export function createSimulator(
   return createServer((req, res) => {
     void (async () => {
       applyCors(req, res, config.corsOrigins);
-      // Aislamiento ante Spectre, como la pasarela. Android nativo no aplica este encabezado.
+      // Protección contra ataques tipo Spectre, igual que en el gateway. La app Android no usa este encabezado.
       res.setHeader('cross-origin-resource-policy', 'same-origin');
       if (req.method === 'OPTIONS') {
         if (res.hasHeader('access-control-allow-origin'))
@@ -206,7 +207,7 @@ export function createSimulator(
         send(res, 200, { status: 'ok', service: config.service });
         return;
       }
-      // Public general educational metadata only; no patient or operator data.
+      // Solo datos públicos del contenido educativo; nada de pacientes ni operadores.
       if (
         config.service === 'clinical' &&
         req.method === 'GET' &&
@@ -399,7 +400,7 @@ export function createSimulator(
           url.pathname === '/quimiocare/admin/api/v1/vinculaciones/consumir')
       ) {
         const principal = await principalFromHeader(config, req.headers.authorization);
-        // Id real del operador (buscado por emisor y usuario), igual que el resto de la preparación.
+        // Se usa el id real del operador (buscado por emisor y usuario), como en el resto de la preparación.
         const operatorId = await requireOperator(db, config, principal);
         const raw = await jsonBody(req, 16384);
         const body = record(raw);

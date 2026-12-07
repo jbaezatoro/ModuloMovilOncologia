@@ -17,8 +17,8 @@ function normalizePath(p: string): string {
 }
 
 /**
- * Registro de archivos de borradores en curso (temporales y respaldos activos)
- * para evitar su eliminación o manipulación por limpiezas concurrentes.
+ * Borradores que se están guardando ahora (sus temporales y respaldos),
+ * para que una limpieza al mismo tiempo no los borre ni los toque.
  */
 const activeDraftWrites = new Set<string>();
 
@@ -55,9 +55,9 @@ export function withDraftLock<T>(draftPath: string, task: () => Promise<T>): Pro
 }
 
 /**
- * Comprueba si el contenido representa un borrador JSON legible, parseable y
- * perteneciente al paciente, formulario y versión esperados, con estructura íntegra de MedicalFormDraft.
- * Valida respuestas como objeto no nulo, valores admitidos, cadenas, completado booleano y fecha válida.
+ * Dice si un texto es un borrador válido: JSON legible, del paciente, formulario y versión
+ * esperados, y con la forma completa de MedicalFormDraft (respuestas como objeto con valores
+ * permitidos, «completado» verdadero o falso, y una fecha válida).
  */
 export function isValidDraftPayload(
   content: string,
@@ -73,15 +73,15 @@ export function isValidDraftPayload(
 
     const rec = parsed as Record<string, unknown>;
 
-    // Identificadores y versión requeridos como cadenas no vacías
+    // Los ids y la versión deben ser textos no vacíos
     if (typeof rec.formularioId !== 'string' || rec.formularioId.trim().length === 0) return false;
     if (typeof rec.version !== 'string' || rec.version.trim().length === 0) return false;
     if (typeof rec.pacienteId !== 'string' || rec.pacienteId.trim().length === 0) return false;
 
-    // Completado como booleano
+    // «completado» debe ser verdadero o falso
     if (typeof rec.completado !== 'boolean') return false;
 
-    // Fecha de guardado ISO válida
+    // La fecha de guardado debe ser válida
     if (
       typeof rec.guardadoEn !== 'string' ||
       rec.guardadoEn.trim().length === 0 ||
@@ -90,12 +90,12 @@ export function isValidDraftPayload(
       return false;
     }
 
-    // Respuestas como objeto no nulo ni arreglo
+    // Las respuestas deben ser un objeto (no null ni una lista)
     if (!rec.respuestas || typeof rec.respuestas !== 'object' || Array.isArray(rec.respuestas)) {
       return false;
     }
 
-    // Validación de cada valor en el mapa de respuestas
+    // Se revisa cada respuesta
     for (const [key, val] of Object.entries(rec.respuestas as Record<string, unknown>)) {
       if (typeof key !== 'string') return false;
       const isString = typeof val === 'string';
@@ -106,7 +106,7 @@ export function isValidDraftPayload(
       }
     }
 
-    // Coincidencia con valores esperados si se especificaron
+    // Si se pidió un paciente, formulario o versión, deben coincidir
     if (expectedPatientId && rec.pacienteId !== expectedPatientId) return false;
     if (expectedFormId && rec.formularioId !== expectedFormId) return false;
     if (expectedVersion && rec.version !== expectedVersion) return false;
@@ -134,13 +134,14 @@ export function getDraftFileName(formularioId: string, version: string): string 
 }
 
 /**
- * Guarda o actualiza el borrador de un cuestionario usando el patrón de reemplazo seguro con respaldo:
- * 1. Coordina con withDraftLock (por ruta del borrador) y registra activeDraftWrites para protegerlo de limpiezas concurrentes.
- * 2. Escribe en archivo temporal .tmp.
- * 3. Si el archivo destino .json ya existe, se respalda temporalmente en .bak.
- * 4. Se mueve el .tmp a .json con overwrite = true.
- * 5. Si la operación tiene éxito, se elimina el .bak.
- * 6. Si falla el movimiento, se restaura el .bak a .json para no perder el borrador anterior.
+ * Guarda o actualiza el borrador de un cuestionario sin riesgo de perder el anterior:
+ * 1. Toma el candado de ese borrador (withDraftLock) y lo anota en activeDraftWrites,
+ *    para que una limpieza no lo toque mientras tanto.
+ * 2. Escribe un archivo temporal .tmp.
+ * 3. Si ya existe el .json, lo copia como respaldo .bak.
+ * 4. Reemplaza el .json con el .tmp.
+ * 5. Si resultó, borra el .bak.
+ * 6. Si falló, devuelve el .bak a .json para no perder el borrador anterior.
  */
 export async function saveFormDraft(
   draft: MedicalFormDraft,
@@ -164,37 +165,37 @@ export async function saveFormDraft(
   const tmpPath = `${baseDir}${sep}${baseName}.${Date.now()}_${Math.random().toString(36).slice(2, 6)}.tmp`;
 
   return withDraftLock(targetPath, async () => {
-    // Proteger temporal, respaldo y destino de limpiezas o restauraciones concurrentes
+    // Se anotan el temporal, el respaldo y el final, para que nadie más los toque mientras tanto
     const unregister = registerActiveDraftWrite([tmpPath, bakPath, targetPath]);
 
     try {
       const payload = JSON.stringify(draft, null, 2);
 
-      // 1. Escribir contenido en temporal
+      // 1. Se escribe el temporal
       await adapter.writeText(tmpPath, payload);
 
       const targetAlreadyExists = await adapter.exists(targetPath);
 
-      // 2. Si el destino existe, crear respaldo .bak obligatorio
+      // 2. Si el .json ya existe, se respalda en .bak
       if (targetAlreadyExists) {
-        // Si la creación del respaldo falla, se aborta para no comprometer el borrador anterior
+        // Si no se puede respaldar, se detiene para no arriesgar el borrador anterior
         await adapter.moveFile(targetPath, bakPath, { overwrite: true });
       }
 
-      // 3. Mover .tmp a destino
+      // 3. Se reemplaza el .json con el .tmp
       try {
         await adapter.moveFile(tmpPath, targetPath, { overwrite: true });
-        // 4. Éxito: eliminar archivo de respaldo
+        // 4. Resultó: se borra el respaldo
         if (await adapter.exists(bakPath)) {
           await adapter.deleteFile(bakPath);
         }
       } catch (moveError) {
-        // 5. Fallo: restaurar archivo de respaldo si existía
+        // 5. Falló: se devuelve el respaldo, si había
         if (await adapter.exists(bakPath)) {
           try {
             await adapter.moveFile(bakPath, targetPath, { overwrite: true });
           } catch {
-            // Fallo de restauración
+            // Tampoco se pudo devolver el respaldo
           }
         }
         if (await adapter.exists(tmpPath)) {
@@ -209,9 +210,9 @@ export async function saveFormDraft(
 }
 
 /**
- * Escanea y recupera respaldos huérfanos (.bak) si el archivo final (.json) no existe
- * o está corrupto, debido a una interrupción o cierre inesperado durante el guardado.
- * Adquiere el bloqueo por ruta de borrador (withDraftLock) en cada borrador para no interferir con guardados concurrentes.
+ * Busca respaldos (.bak) que quedaron sueltos porque la app se cerró a mitad de guardar, y los
+ * recupera si el .json no existe o está dañado. Toma el candado de cada borrador (withDraftLock)
+ * para no chocar con un guardado en curso.
  */
 export async function recoverOrphanDraftBackups(
   baseDir: string,
@@ -242,7 +243,7 @@ export async function recoverOrphanDraftBackups(
             }
           }
 
-          // Si el .json no existe o está corrupto, y el .bak es válido, restaurar el .bak
+          // Si el .json falta o está dañado y el .bak está bien, se recupera el .bak
           if (!jsonExists || !jsonValid) {
             try {
               const bakRaw = await adapter.readText(fileUri);
@@ -250,29 +251,28 @@ export async function recoverOrphanDraftBackups(
                 await adapter.moveFile(fileUri, correspondingJson, { overwrite: true });
                 recovered++;
               } else {
-                // Si tanto .json como .bak están corruptos, eliminar el .bak inservible
+                // Si los dos están dañados, se borra el .bak porque no sirve
                 await adapter.deleteFile(fileUri).catch(() => false);
               }
             } catch {
-              // Continuar
+              // Se sigue con el siguiente
             }
           } else {
-            // El .json existe, es legible y válido: el .bak es un residuo seguro de eliminar
+            // El .json está bien, así que el .bak sobra y se puede borrar
             await adapter.deleteFile(fileUri).catch(() => false);
           }
         });
       }
     }
   } catch {
-    // Manejo seguro
+    // Si algo falla, no se hace nada más
   }
   return recovered;
 }
 
 /**
- * Recupera el borrador guardado para un paciente, formulario y versión específicos.
- * Si el archivo .json no existe o está corrupto pero se encuentra un respaldo .bak válido,
- * se restaura automáticamente antes de leer.
+ * Lee el borrador guardado de un paciente, formulario y versión.
+ * Si el .json falta o está dañado pero hay un .bak válido, primero lo recupera.
  */
 export async function loadFormDraft(
   pacienteId: string,
@@ -309,7 +309,7 @@ export async function loadFormDraft(
       }
     }
 
-    // Si el .json no existe o está corrupto, y existe un .bak, intentar recuperarlo
+    // Si el .json falta o está dañado y hay un .bak, se intenta recuperar
     if (!jsonValid && (await adapter.exists(bakPath))) {
       try {
         const bakRaw = await adapter.readText(bakPath);
@@ -318,7 +318,7 @@ export async function loadFormDraft(
           return JSON.parse(bakRaw) as MedicalFormDraft;
         }
       } catch {
-        // Fallback
+        // Si falla, se sigue sin borrador
       }
     }
 
@@ -334,8 +334,8 @@ export async function loadFormDraft(
 }
 
 /**
- * Elimina el borrador del almacenamiento local del dispositivo (tanto .json como .bak residual).
- * Requiere que ambos borrados físicos sean exitosos para confirmar el descarte.
+ * Borra el borrador del teléfono (el .json y el .bak si quedó).
+ * Solo cuenta como borrado si se pudieron borrar los dos.
  */
 export async function deleteFormDraft(
   pacienteId: string,
@@ -375,9 +375,8 @@ export async function deleteFormDraft(
 }
 
 /**
- * Lista todos los borradores almacenados localmente para el paciente indicado,
- * recuperando previamente cualquier respaldo huérfano antes de limpiar temporales.
- * Omite la eliminación de temporales pertenecientes a escrituras activas en curso.
+ * Lista los borradores guardados del paciente. Antes recupera los respaldos sueltos y borra los
+ * temporales abandonados, salvo los de guardados que están en curso.
  */
 export async function listPatientDrafts(
   pacienteId: string,
@@ -396,14 +395,14 @@ export async function listPatientDrafts(
 
   if (!dirExists) return [];
 
-  // Paso 1: Recuperar cualquier respaldo huérfano antes de listar o limpiar
+  // Paso 1: se recuperan los respaldos sueltos antes de listar o limpiar
   await recoverOrphanDraftBackups(baseDir, adapter);
 
   const drafts: MedicalFormDraft[] = [];
   try {
     const files = await adapter.listDirectory(baseDir);
     for (const fileUri of files) {
-      // Limpieza de .tmp abandonados (omitiendo escrituras activas)
+      // Se borran los .tmp abandonados (no los que se están escribiendo)
       if (fileUri.endsWith('.tmp')) {
         if (!isDraftWriteInFlight(fileUri)) {
           await adapter.deleteFile(fileUri).catch(() => false);
@@ -417,7 +416,7 @@ export async function listPatientDrafts(
             drafts.push(JSON.parse(raw) as MedicalFormDraft);
           }
         } catch {
-          // Ignorar archivos JSON corruptos
+          // JSON dañado: se salta
         }
       }
     }

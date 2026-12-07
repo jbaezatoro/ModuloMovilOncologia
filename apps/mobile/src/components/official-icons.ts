@@ -1,4 +1,4 @@
-/* Recursos oficiales, ver assets/ui-icons/PROCEDENCIA.md. */
+/* Íconos oficiales; de dónde salen está en assets/ui-icons/PROCEDENCIA.md. */
 /* eslint-disable @typescript-eslint/no-require-imports */
 export const OFFICIAL_ICONS = {
   inicio: require('../../assets/ui-icons/inicio.png'),

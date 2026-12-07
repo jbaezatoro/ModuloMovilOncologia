@@ -4,7 +4,7 @@ After=qc-postgres.service qc-clinical.service
 Requires=qc-postgres.service qc-clinical.service
 
 [Container]
-# La imagen se inyecta por digest fijado tras la compilación CI/CD
+# El CI completa la imagen con su digest exacto después de compilarla
 Image=@@GATEWAY_IMAGE@@
 ContainerName=qc-gateway
 Network=qc.network

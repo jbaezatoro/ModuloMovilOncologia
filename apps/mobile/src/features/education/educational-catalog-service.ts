@@ -74,7 +74,7 @@ export class InMemoryEducationalCatalogReader implements EducationalCatalogReade
   }
 }
 
-// Legacy diagnostic injection only. Normal UI uses a scoped replicated reader.
+// Solo se usa para diagnóstico. Las pantallas normales leen el catálogo sincronizado de la cuenta.
 let activeCatalogReader: EducationalCatalogReader = new InMemoryEducationalCatalogReader([]);
 
 export function getEducationalCatalogReader(): EducationalCatalogReader {

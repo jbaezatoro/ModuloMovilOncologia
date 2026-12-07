@@ -41,13 +41,13 @@ function view(row: DeviceRow): GatewaySesion {
   };
 }
 /**
- * Decisión del 24-11-2026 (enmienda al contrato de G-02): un teléfono tiene una sola cuenta activa.
- * Si otra sesión tiene un registro activo con la MISMA instalación Y el MISMO token push (por
- * ejemplo, la cuenta anterior cerró sesión sin conexión y su revocación quedó pendiente en el
- * teléfono), ese registro se revoca igual que con DELETE. Las dos cosas juntas solo se obtienen con
- * el teléfono en la mano. Una coincidencia parcial (solo instalación o solo token) sigue siendo
- * REGISTRO_EN_CONFLICTO, como dice el contrato. La revocación pendiente que llegue después
- * encuentra el registro inactivo y no afecta al nuevo.
+ * Cada teléfono queda con una sola cuenta activa.
+ * Si otra cuenta tiene un registro activo con la MISMA instalación Y el MISMO token push, ese registro
+ * se da de baja como si fuera un DELETE. Pasa, por ejemplo, cuando la cuenta anterior cerró sesión
+ * sin conexión y su baja quedó pendiente en el teléfono. Tener ambos datos a la vez solo es posible
+ * con el teléfono en la mano. Si coincide solo uno de los dos, sigue siendo REGISTRO_EN_CONFLICTO,
+ * como dice el contrato. Cuando la baja pendiente llega después, el registro ya está inactivo y no
+ * afecta a la cuenta nueva.
  */
 async function releasePhone(client: PoolClient, body: GatewayRegistroPush) {
   const previous = (
@@ -119,7 +119,8 @@ export function devices(db: Database, cursorKey: string) {
           await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [
             'device:' + body.sesion_id.toLowerCase(),
           ]);
-          // Mismo orden de bloqueo para dos registros simultáneos desde el mismo teléfono.
+          // Siempre se bloquea en el mismo orden, para que dos registros al mismo tiempo desde el
+          // mismo teléfono no se queden esperando el uno al otro.
           await client.query('SELECT pg_advisory_xact_lock(hashtext($1))', [
             'installation:' + body.instalacion_id.toLowerCase(),
           ]);

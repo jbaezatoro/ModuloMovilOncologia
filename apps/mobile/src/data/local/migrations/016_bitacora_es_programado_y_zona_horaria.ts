@@ -7,7 +7,7 @@ export const BITACORA_ZONA_HORARIA_SQL = `
 `;
 
 export async function runMigration16(connection: SqlConnection): Promise<void> {
-  // 1. Agregar la columna es_programado si no existe en la tabla
+  // 1. Se agrega la columna es_programado si no existe
   const tableInfo = await connection.all<{ name: string }>(
     'PRAGMA table_info(qc_medication_intake_log)',
   );
@@ -18,8 +18,8 @@ export async function runMigration16(connection: SqlConnection): Promise<void> {
     );
   }
 
-  // 2. Leer todos los registros existentes para calibrar fecha_civil con America/Santiago
-  // y normalizar registros no programados heredados de v15
+  // 2. Se recorren los registros para corregir fecha_civil a la hora de Chile (America/Santiago)
+  // y arreglar las tomas sin horario que dejó la versión 15
   const rows = await connection.all<{
     id: string;
     paciente_id: string;
@@ -35,15 +35,15 @@ export async function runMigration16(connection: SqlConnection): Promise<void> {
   );
 
   for (const row of rows) {
-    // Cálculo preciso de fecha civil en America/Santiago (independiente de la zona horaria del dispositivo o SQLite)
+    // Fecha en hora de Chile, sin importar la zona del teléfono ni la de SQLite
     const civilDate = getCivilPartsInTimeZone(row.fecha_hora, 'America/Santiago').civilDate;
 
-    // Diferenciar registros que no corresponden a un recordatorio programado
+    // Se separan las tomas que no venían de un recordatorio
     const isUnprogrammed =
       row.horario_programado.startsWith('sin_horario') || row.horario_programado === '09:00';
     const esProgramado = isUnprogrammed ? 0 : 1;
 
-    // Si tenía '09:00' asignado por fallback de la migración 15 anterior, convertir a 'sin_horario#' || id
+    // Si la migración 15 le puso '09:00' por defecto, pasa a 'sin_horario#' más su id
     const newHorario =
       row.horario_programado === '09:00' ? `sin_horario#${row.id}` : row.horario_programado;
 
@@ -56,7 +56,7 @@ export async function runMigration16(connection: SqlConnection): Promise<void> {
       [civilDate, newHorario, esProgramado, row.id],
     );
 
-    // Asegurar evento de auditoría inicial si no fue creado en v15
+    // Se crea el evento de auditoría inicial si la versión 15 no lo creó
     const existingEvent = await connection.first<{ id: string }>(
       'SELECT id FROM qc_medication_intake_events WHERE toma_id = ?',
       [row.id],

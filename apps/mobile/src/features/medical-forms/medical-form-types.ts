@@ -1,10 +1,5 @@
 /**
- * Tipos de demostración técnica para cuestionarios clínicos asignados.
- *
- * NOTA ARQUITECTÓNICA:
- * Esta definición representa un modelo provisional de demostración local.
- * No constituye el contrato central definitivo de OpenAPI, el cual será
- * consensuado e implementado en una fase posterior.
+ * Tipos de los cuestionarios clínicos asignados, para la demostración.
  */
 
 export type MedicalFormQuestionType = 'single_choice' | 'multiple_choice' | 'scale_0_10' | 'text';

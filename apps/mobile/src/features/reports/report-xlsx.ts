@@ -8,9 +8,8 @@ import type { ReportData } from '../../data/local/reports/report-types';
 import { clinicalStatusLabel } from '../../data/sync/visible-status';
 
 /**
- * Crea una celda de texto literal garantizando que el tipo sea 's' (string)
- * y que no existan propiedades de fórmula ('f') ni enlaces ('l').
- * Preserva caracteres iniciales como '=', '+', '-', '@' sin anteponer comillas simples.
+ * Crea una celda de texto ('s') sin fórmulas ('f') ni enlaces ('l'). Así, un texto que empieza
+ * con '=', '+', '-' o '@' se muestra tal cual y Excel no lo ejecuta como fórmula.
  */
 export function makeTextCell(value: string | null | undefined): XLSX.CellObject {
   const str = value === null || value === undefined ? '' : String(value);
@@ -18,7 +17,7 @@ export function makeTextCell(value: string | null | undefined): XLSX.CellObject 
 }
 
 /**
- * Crea una celda numérica con valor tipado 'n', o devuelve null (celda vacía) si es nulo o indefinido.
+ * Crea una celda numérica ('n'); si no hay valor, devuelve null (celda vacía).
  */
 export function makeNumberCell(value: number | null | undefined): XLSX.CellObject | null {
   if (value === null || value === undefined || !Number.isFinite(value)) {
@@ -66,10 +65,10 @@ function createWorksheet(
 }
 
 /**
- * Construye el libro de trabajo con cuatro hojas estructuradas:
- * 1. Resumen: Identificación del paciente, tratamiento y métricas clínicas relevantes.
- * 2. Signos vitales: Detalle cronológico de todas las mediciones de signos vitales con fecha local.
- * 3. Seguimientos ePRO: Respuestas confirmadas con su fecha local, formulario y estado.
+ * Arma el libro de Excel con tres hojas:
+ * 1. Resumen: datos del paciente, tratamiento y cifras principales.
+ * 2. Signos vitales: todas las mediciones en orden, con su fecha local.
+ * 3. Seguimientos ePRO: respuestas enviadas, con su fecha local, formulario y estado.
  */
 export function buildReportWorkbook(data: ReportData): XLSX.WorkBook {
   const wb = XLSX.utils.book_new();
@@ -206,7 +205,7 @@ export function buildReportWorkbook(data: ReportData): XLSX.WorkBook {
 }
 
 /**
- * Serializa los datos del reporte a bytes binarios en formato .xlsx (Uint8Array).
+ * Convierte el reporte en los bytes de un archivo .xlsx.
  */
 export function generateReportXlsxBytes(data: ReportData): Uint8Array {
   const wb = buildReportWorkbook(data);
@@ -215,8 +214,7 @@ export function generateReportXlsxBytes(data: ReportData): Uint8Array {
 }
 
 /**
- * Genera el archivo Excel .xlsx del reporte y lo persiste de forma segura
- * en el almacenamiento aislado del paciente activo.
+ * Genera el Excel del reporte y lo guarda en la carpeta del paciente activo.
  */
 export async function generateAndPersistReportXlsx(
   data: ReportData,

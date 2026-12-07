@@ -71,7 +71,7 @@ export class AssistantController {
   }
 
   async send(text: string, isRetry = false): Promise<void> {
-    // Prevención estricta de doble pulsación
+    // Si ya hay una pregunta en curso, un segundo toque no hace nada
     if (this.state === 'sending' || this.activeAttempt !== null) {
       return;
     }
@@ -81,7 +81,7 @@ export class AssistantController {
       return;
     }
 
-    // Validación estricta de reintento: misma entrada conserva requestId
+    // Si se reintenta la misma pregunta, se reutiliza el mismo requestId
     let requestId: string;
     if (isRetry && this.lastSubmittedText === trimmed && this.lastRequestId) {
       requestId = this.lastRequestId;
@@ -91,7 +91,7 @@ export class AssistantController {
       this.lastRequestId = requestId;
     }
 
-    // Agregar mensaje del usuario a la memoria si no es un reintento con la misma última burbuja
+    // Se agrega el mensaje del usuario a la conversación, salvo que sea un reintento del último
     const lastMsg = this.messages[this.messages.length - 1];
     if (!(isRetry && lastMsg?.sender === 'user' && lastMsg.text === trimmed)) {
       this.pushMessage({
@@ -119,7 +119,7 @@ export class AssistantController {
           attempt.terminated = true;
           attempt.terminationReason = 'timeout';
           attempt.controller.abort();
-          this.attemptGen += 1; // Invalida cualquier resolución física posterior
+          this.attemptGen += 1; // así se ignora cualquier respuesta que llegue después
           this.activeAttempt = null;
           this.setState('timeout');
         }
@@ -139,7 +139,7 @@ export class AssistantController {
 
       clearTimeout(attempt.timer);
 
-      // Comprobación rigurosa: si ya fue terminado por timeout, cancelación o cambio de época, descartar
+      // Si el intento ya terminó (por tiempo, cancelación o cambio de sesión), la respuesta se descarta
       if (attempt.terminated || this.activeAttempt !== attempt || this.contextEpoch !== thisEpoch) {
         return;
       }
@@ -162,7 +162,7 @@ export class AssistantController {
     } catch (err) {
       clearTimeout(attempt.timer);
 
-      // Si el intento ya terminó por timeout o aborto manual previo, NO sobrescribir su estado
+      // Si el intento ya terminó por tiempo o porque se canceló, no se cambia su estado
       if (attempt.terminated || this.activeAttempt !== attempt || this.contextEpoch !== thisEpoch) {
         return;
       }
@@ -272,7 +272,7 @@ export class AssistantController {
       try {
         listener();
       } catch {
-        // Ignorar fallos en listeners individuales
+        // Si un oyente falla, se sigue con los demás
       }
     });
   }

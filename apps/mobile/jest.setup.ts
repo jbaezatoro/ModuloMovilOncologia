@@ -1,4 +1,4 @@
-// Mock global nativo para expo-audio en entorno de pruebas Jest
+// En Jest no hay teléfono, se reemplaza expo-audio por una versión falsa
 jest.mock('expo-audio', () => ({
   setAudioModeAsync: jest.fn().mockResolvedValue(undefined),
   createAudioPlayer: () => ({
@@ -14,7 +14,7 @@ jest.mock('expo-audio', () => ({
   useAudioPlayerStatus: jest.fn().mockReturnValue({ playing: false, currentTime: 0, duration: 0 }),
 }));
 
-// Mock nativo para expo-screen-orientation
+// Lo mismo para expo-screen-orientation
 jest.mock('expo-screen-orientation', () => ({
   lockAsync: jest.fn().mockResolvedValue(undefined),
   unlockAsync: jest.fn().mockResolvedValue(undefined),

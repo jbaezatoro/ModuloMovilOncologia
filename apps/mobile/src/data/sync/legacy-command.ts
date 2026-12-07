@@ -36,7 +36,7 @@ export async function transferLegacyCommand(
     return 'preserved' as const;
   };
   if (queue.estado === 'enviado') return preserve('HISTORICO_YA_ENVIADO');
-  // Free text history and old local consent acts are never reinterpreted as ePRO.
+  // El historial de texto libre y los consentimientos antiguos nunca se convierten en ePRO.
   if (!['signos_vitales', 'respuesta_formulario'].includes(queue.tipo_entidad))
     return preserve('LEGADO_NO_ES_COMANDO_CLINICO_V1');
   if (!isUuid(queue.registro_id)) return preserve('IDENTIFICADOR_LEGADO_NO_CONTRACTUAL');

@@ -10,7 +10,7 @@ export interface SessionConfig {
   redirectUri: string;
 }
 
-/** Ambos modos usan Google con OAuth 2.0 + PKCE; el modo de demostración se retiró el 26-11-2026. */
+/** Los dos modos entran con Google (OAuth 2.0 con PKCE); el modo de demostración se quitó el 26-11-2026. */
 export function sessionConfig(env: Record<string, string | undefined>): SessionConfig | null {
   const mode = env.APP_ENV;
   if (mode !== 'production' && mode !== 'universidad-demo') return null;

@@ -157,7 +157,7 @@ describe('active global ePRO UI', () => {
     const next = await screen.findByRole('button', { name: 'Continuar' });
     await fireEvent.press(next);
     expect(await screen.findByText('Falta una respuesta obligatoria.')).toBeTruthy();
-    // Prueba 12 (TalkBack): la opción nombra también la pregunta que responde.
+    // La opción nombra también la pregunta que responde.
     const asked = fixture.formulario.preguntas.find((q) => q.codigo === 'P0.1')!;
     expect(screen.getByRole('radio', { name: `No, ${asked.titulo}` })).toBeTruthy();
     await act(async () => {

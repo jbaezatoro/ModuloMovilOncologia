@@ -377,10 +377,10 @@ describe('Screen, NavigationCard, rutas de Inicio y reinicio dirigido (Bloque 1 
     expect(buttons?.[0]?.text).toBe('Cancelar');
     expect(buttons?.[1]?.text).toBe('Cerrar sesión');
 
-    // Al pulsar Cancelar no cierra el contexto
+    // Al tocar Cancelar no se cierra la sesión
     expect(mockCloseActiveContext).not.toHaveBeenCalled();
 
-    // Al confirmar cierra el contexto una sola vez
+    // Al confirmar, la sesión se cierra una sola vez
     buttons?.[1]?.onPress?.();
     expect(mockCloseActiveContext).toHaveBeenCalledTimes(1);
     expect(mockCloseActiveContext).toHaveBeenCalledWith('manual_close');
@@ -459,7 +459,7 @@ describe('Screen, NavigationCard, rutas de Inicio y reinicio dirigido (Bloque 1 
     expect(dispatch).not.toHaveBeenCalled();
     expect(consumeHomeScrollToTop()).toBe(true);
 
-    // Pila aún no creada por carga diferida
+    // La pila de pantallas todavía no existe porque se carga después
     handleHomeTabPress({
       getState: () => ({
         routes: [{ name: '(inicio)' }],

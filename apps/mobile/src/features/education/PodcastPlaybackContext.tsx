@@ -59,7 +59,7 @@ async function ensureAudioMode() {
     });
     audioModeConfigured = true;
   } catch {
-    // Silently continue if native audio module is stubbed in test/web
+    // En pruebas o en web no hay módulo de audio: se sigue sin hacer nada
   }
 }
 
@@ -86,7 +86,7 @@ export function PodcastPlaybackProvider({ children }: { children: ReactNode }) {
         playerRef.current.pause();
         playerRef.current.remove();
       } catch {
-        // ignore
+        // si falla, no importa
       }
       playerRef.current = null;
     }
@@ -98,7 +98,8 @@ export function PodcastPlaybackProvider({ children }: { children: ReactNode }) {
     setError(null);
   }, []);
 
-  // Detener audio, liberar controles de bloqueo y limpiar estado al cerrar sesión o cambiar de paciente
+  // Al cerrar sesión o cambiar de paciente: se detiene el audio, se quitan los controles
+  // de la pantalla de bloqueo y se limpia el estado
   useEffect(() => {
     if (
       !patientId ||
@@ -110,7 +111,7 @@ export function PodcastPlaybackProvider({ children }: { children: ReactNode }) {
     activePatientRef.current = patientId;
   }, [patientId, isClosing, cleanupPlayer]);
 
-  // Limpiar reproductor al desmontar contexto global
+  // Al cerrar la app, se libera el reproductor
   useEffect(() => {
     return () => {
       cleanupPlayer();
@@ -122,14 +123,14 @@ export function PodcastPlaybackProvider({ children }: { children: ReactNode }) {
     await ensureAudioMode();
 
     try {
-      // Si ya hay un reproductor activo, limpiar su estado anterior
+      // Si ya había un podcast sonando, se limpia antes de empezar otro
       if (playerRef.current) {
         try {
           playerRef.current.setActiveForLockScreen(false);
           playerRef.current.pause();
           playerRef.current.remove();
         } catch {
-          // ignore
+          // si falla, no importa
         }
         playerRef.current = null;
       }
@@ -175,7 +176,7 @@ export function PodcastPlaybackProvider({ children }: { children: ReactNode }) {
         playerRef.current.pause();
         setIsPlaying(false);
       } catch {
-        // ignore
+        // si falla, no importa
       }
     }
   }, []);
@@ -186,7 +187,7 @@ export function PodcastPlaybackProvider({ children }: { children: ReactNode }) {
         playerRef.current.play();
         setIsPlaying(true);
       } catch {
-        // ignore
+        // si falla, no importa
       }
     }
   }, []);
@@ -205,7 +206,7 @@ export function PodcastPlaybackProvider({ children }: { children: ReactNode }) {
         await playerRef.current.seekTo(seconds);
         setCurrentTime(seconds);
       } catch {
-        // ignore
+        // si falla, no importa
       }
     }
   }, []);
@@ -232,7 +233,7 @@ export function PodcastPlaybackProvider({ children }: { children: ReactNode }) {
         playerRef.current.setPlaybackRate(rate);
         setPlaybackRateState(rate);
       } catch {
-        // ignore
+        // si falla, no importa
       }
     }
   }, []);

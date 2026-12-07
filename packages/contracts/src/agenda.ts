@@ -1,5 +1,5 @@
 import type { GatewayConfiguracionRecordatorio, GatewayRecordatorio } from './own-gateway.js';
-/** Enmienda del 01-12-2026: respaldo local 30 s después de la hora (el contrato original fija 120). */
+/** La alarma local de respaldo suena 30 s después de la hora (el contrato original decía 120 s). */
 export const BACKUP_SECONDS = 30 as const;
 
 export const AGENDA_TIMEZONE = 'America/Santiago' as const;
@@ -57,7 +57,10 @@ function offsets(date: string): number[] {
   if (offsetsByDay.size > 64) offsetsByDay.delete(offsetsByDay.keys().next().value!);
   return result;
 }
-/** Hora ambigua: primer instante. Hora inexistente: primer minuto civil válido posterior. */
+/**
+ * Por los cambios de horario: si una hora se repite, se usa la primera vez que ocurre,
+ * si una hora no existe ese día, se usa el primer minuto válido que viene después.
+ */
 export function agendaInstant(date: string, time: string): string {
   if (!validCivilDate(date) || !/^(?:[01]\d|2[0-3]):[0-5]\d$/.test(time))
     throw new Error('Fecha u hora civil inválida.');
@@ -86,7 +89,10 @@ export function validMedicationReference(value: {
       /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id))
   );
 }
-/** Optional activo defaults to true in the upstream medication response. Dates are inclusive civil dates. */
+/**
+ * En la respuesta de medicamentos, si falta «activo» se toma como verdadero.
+ * Las fechas de inicio y término cuentan como días incluidos.
+ */
 export function medicationAvailable(
   medication: { activo?: boolean; fecha_inicio?: string | null; fecha_termino?: string | null },
   date: string,

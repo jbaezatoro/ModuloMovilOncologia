@@ -128,14 +128,14 @@ describe('GeminiAssistantClient abortSignal and cancellation', () => {
 
     let capturedSignal: AbortSignal | undefined;
 
-    // Mock que inspecciona el abortSignal recibido en config
-    // @ts-expect-error accessing private ai for testing cancellation
+    // Simulación que revisa si llega la señal para cancelar (abortSignal)
+    // @ts-expect-error se usa el cliente privado para probar la cancelación
     vi.spyOn(client.ai.models, 'generateContent').mockImplementation(
       (params: { config?: { abortSignal?: AbortSignal } }) => {
         capturedSignal = params?.config?.abortSignal;
 
         if (!capturedSignal) {
-          // Si no se proveyó abortSignal, la llamada quedaría colgada indefinidamente
+          // Sin abortSignal, esta llamada quedaría esperando para siempre
           return new Promise(() => {});
         }
 
@@ -162,7 +162,7 @@ describe('GeminiAssistantClient abortSignal and cancellation', () => {
   it('completa exitosamente si la respuesta llega antes del tiempo límite', async () => {
     const client = new GeminiAssistantClient({ apiKey: 'mock-key', timeoutMs: 500 });
 
-    // @ts-expect-error accessing private ai for testing fast response
+    // @ts-expect-error se usa el cliente privado para probar una respuesta rápida
     vi.spyOn(client.ai.models, 'generateContent').mockResolvedValueOnce({
       text: JSON.stringify({
         respuesta: 'Respuesta rápida de prueba.',
@@ -184,7 +184,7 @@ describe('GeminiAssistantClient 503 retry and jitter', () => {
     try {
       const client = new GeminiAssistantClient({ apiKey: 'mock-key', timeoutMs: 15000 });
       let callCount = 0;
-      // @ts-expect-error accessing private ai
+      // @ts-expect-error se usa el cliente privado de la IA
       vi.spyOn(client.ai.models, 'generateContent').mockImplementation(async () => {
         callCount++;
         if (callCount === 1) {
@@ -215,7 +215,7 @@ describe('GeminiAssistantClient 503 retry and jitter', () => {
   it('no reintenta si el error no es 503 (por ejemplo 400 Bad Request o 429)', async () => {
     const client = new GeminiAssistantClient({ apiKey: 'mock-key', timeoutMs: 5000 });
     let callCount = 0;
-    // @ts-expect-error accessing private ai
+    // @ts-expect-error se usa el cliente privado de la IA
     vi.spyOn(client.ai.models, 'generateContent').mockImplementation(async () => {
       callCount++;
       const err = new Error('429 Too Many Requests');
@@ -232,7 +232,7 @@ describe('GeminiAssistantClient 503 retry and jitter', () => {
     try {
       const client = new GeminiAssistantClient({ apiKey: 'mock-key', timeoutMs: 15000 });
       let callCount = 0;
-      // @ts-expect-error accessing private ai
+      // @ts-expect-error se usa el cliente privado de la IA
       vi.spyOn(client.ai.models, 'generateContent').mockImplementation(async () => {
         callCount++;
         const err = new Error('503 Service Unavailable');
@@ -295,12 +295,12 @@ describe('executeAiChat integration and failure handling', () => {
       defaultState,
       '¿Qué puedo comer si tengo náuseas?',
       true,
-      false, // debug = false
+      false, // sin modo de depuración
     );
     expect(res.estado_respuesta).toBe('no_disponible');
     expect(res.fuentes).toEqual([]);
     expect(res.confianza_nivel).toBe('ninguna');
-    expect(res.debug).toBeNull(); // No expone mensajes internos del proveedor al paciente
+    expect(res.debug).toBeNull(); // No muestra al paciente los mensajes internos del proveedor
   });
 
   it('no genera falsas alarmas de urgencia en el manejo de indisponibilidad', async () => {
@@ -341,7 +341,7 @@ describe('executeAiChat integration and failure handling', () => {
       defaultState,
       '¿Qué puedo comer?',
       true,
-      true, // debug = true
+      true, // con modo de depuración
     );
     expect(res.estado_respuesta).toBe('no_disponible');
     expect(res.debug).not.toBeNull();

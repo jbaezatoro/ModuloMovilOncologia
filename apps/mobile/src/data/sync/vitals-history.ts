@@ -15,7 +15,7 @@ const numberOrNull = (v: unknown) =>
   v === null || v === undefined ? null : typeof v === 'number' && Number.isFinite(v) ? v : NaN;
 const instant = (v: unknown) => typeof v === 'string' && Number.isFinite(Date.parse(v));
 
-/** Fila local de un signo recibido por el servidor; null si el registro no es coherente. */
+/** Convierte un signo vital del servidor en fila local, null si los datos no tienen sentido. */
 function localRow(value: unknown, patientId: string, now: string) {
   if (!object(value) || typeof value.id !== 'string' || !UUID.test(value.id)) return null;
   if (!instant(value.fecha_registro)) return null;
@@ -36,10 +36,10 @@ function localRow(value: unknown, patientId: string, now: string) {
 }
 
 /**
- * C-17 (enmienda del 01-12-2026): trae los signos que el servidor ya recibió del paciente, también
- * los enviados desde otro teléfono de la misma cuenta, y agrega los que faltan como «enviados».
- * Nunca reemplaza un registro local: el mismo UUID se ignora y una fila que no cumple las reglas
- * locales tampoco se guarda. Devuelve cuántos registros nuevos agregó.
+ * C-17: baja los signos vitales que el servidor ya tiene del paciente,
+ * incluidos los enviados desde otro teléfono de la misma cuenta, y guarda los que faltan como
+ * «enviados». Nunca pisa un registro local: si el UUID ya existe se salta, y si la fila no cumple
+ * las reglas de la base local tampoco se guarda. Devuelve cuántos registros nuevos agregó.
  */
 export async function pullVitalsHistory(
   request: Request,
@@ -66,7 +66,7 @@ export async function pullVitalsHistory(
         [row.id],
       );
       if (before?.n) continue;
-      // OR IGNORE también descarta filas que no cumplen los CHECK locales.
+      // OR IGNORE también salta las filas que no cumplen las reglas CHECK de la tabla.
       await tx.run(
         `INSERT OR IGNORE INTO signos_vitales (
            id, paciente_id, fecha_registro, presion_sistolica, presion_diastolica, pulso,

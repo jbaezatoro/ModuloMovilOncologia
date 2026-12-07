@@ -92,10 +92,10 @@ describe('reminder-date-utils (fechas civiles, duración inclusiva y plantillas 
     expect(formatCivilDateDisplay('2026-12-31')).toBe('31/12/2026');
     expect(formatCivilDateDisplay('2027-01-01')).toBe('01/01/2027');
 
-    // Fechas no estándar se retornan intactas
+    // Las fechas con otro formato se devuelven tal cual
     expect(formatCivilDateDisplay('no-es-fecha')).toBe('no-es-fecha');
 
-    // formatCoverageDateDisplay formatea el instante UTC al día civil en America/Santiago
+    // formatCoverageDateDisplay muestra la hora UTC como fecha de Chile
     // 2026-10-17T03:00:00.000Z es medianoche en Chile (UTC-3 -> 00:00 del 17 de octubre)
     expect(formatCoverageDateDisplay('2026-10-17T03:00:00.000Z', 'America/Santiago')).toBe(
       '17/10/2026',

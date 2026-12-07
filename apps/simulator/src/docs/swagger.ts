@@ -118,7 +118,7 @@ export async function handleSwaggerRoute(
     return false;
   }
   if (req.method !== 'GET') return false;
-  // Normalizar removiendo prefijo opcional /quimiocare
+  // Se quita el prefijo /quimiocare si viene
   let path = pathname;
   if (path.startsWith('/quimiocare/')) {
     path = path.slice('/quimiocare'.length);
@@ -182,7 +182,7 @@ export async function handleSwaggerRoute(
     res.end(JSON.stringify(getPreparationExecutionDoc(servers)));
     return true;
   }
-  // 1. Rutas HTML de documentación
+  // 1. Páginas HTML de la documentación
   if (path === '/docs' || path === '/docs/') {
     res.writeHead(308, {
       location:
@@ -201,7 +201,7 @@ export async function handleSwaggerRoute(
     res.end();
     return true;
   }
-  // 2. Rutas OpenAPI JSON
+  // 2. Documentos OpenAPI en JSON
   if (path === '/docs/openapi.json') {
     const doc = getClinicalAiExecutionDoc([{ url: config.publicBaseUrl }]);
     res.writeHead(200, {
@@ -222,13 +222,13 @@ export async function handleSwaggerRoute(
     res.end(JSON.stringify(doc));
     return true;
   }
-  // 3. Recursos estáticos de Swagger UI (CSS, JS, PNG)
+  // 3. Archivos de Swagger UI (CSS, JS, PNG)
   const staticMatch = /^\/docs(?:\/(?:evaluacion|preparacion))?\/static\/([a-zA-Z0-9_.-]+)$/.exec(
     path,
   );
   if (staticMatch && staticMatch[1]) {
     const filename = staticMatch[1];
-    // Evitar cualquier path traversal
+    // Se impide salir de la carpeta con rutas como ../ (path traversal)
     if (filename.includes('..') || filename.includes('/') || filename.includes('\\')) {
       res.writeHead(404, { 'content-type': 'application/json' });
       res.end(JSON.stringify({ error: 'Not Found' }));

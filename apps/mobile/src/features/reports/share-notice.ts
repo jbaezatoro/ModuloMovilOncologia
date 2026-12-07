@@ -1,7 +1,7 @@
 import { Alert } from 'react-native';
 
 /**
- * Aviso antes de que un reporte salga del teléfono (decisión del 24-11-2026): el PDF y el Excel
+ * Aviso antes de que un reporte salga del teléfono: el PDF y el Excel
  * incluyen el nombre y el RUT del paciente para que su equipo tratante pueda archivarlos.
  */
 export const IDENTIFIED_SHARE_NOTICE = {
@@ -16,7 +16,7 @@ interface ShareContextSource {
   getContextEpoch?: () => number;
 }
 
-/** Recuerda el paciente y la sesión activos; la función indica si siguen siendo los mismos. */
+/** Anota el paciente y la sesión actuales, la función devuelta dice si siguen siendo los mismos. */
 export function captureShareContext(
   manager: ShareContextSource | null | undefined,
   patientId: string | null,
@@ -29,7 +29,7 @@ export function captureShareContext(
   };
 }
 
-/** Resuelve `true` solo si el paciente confirma; y la cuenta no cambió mientras tanto. */
+/** Devuelve `true` solo si el paciente confirma y la cuenta no cambió mientras tanto. */
 export function confirmIdentifiedShare(isCurrent: () => boolean): Promise<boolean> {
   return new Promise((resolve) => {
     Alert.alert(

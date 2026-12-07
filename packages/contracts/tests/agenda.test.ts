@@ -90,7 +90,7 @@ describe('Agenda civil compartida por servidor y Android', () => {
     expect(list.total).toBe(112);
     expect(list.occurrences).toHaveLength(64);
     expect(list.truncated).toBe(48);
-    // Enmienda del 01-12-2026: respaldo 30 s después de la hora nominal.
+    // La alarma de respaldo suena 30 s después de la hora programada.
     const late = upcomingAgendaOccurrences([rule], '2026-10-29T11:00:15Z');
     expect(late.occurrences[0]?.respaldo_en).toBe('2026-10-29T11:00:30.000Z');
     const missed = upcomingAgendaOccurrences([rule], '2026-10-29T11:00:31Z');

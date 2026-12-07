@@ -96,7 +96,7 @@ function LegacyRemindersListScreen() {
     setExpandedGroups((prev) => ({ ...prev, [groupKey]: !prev[groupKey] }));
   };
 
-  // Cargar preferencias del paciente
+  // Preferencias del paciente
   const loadPreferences = useCallback(async () => {
     if (!repository) return { enabled: false, updatedAt: null };
     return repository.reminders.getPreferences();
@@ -114,7 +114,7 @@ function LegacyRemindersListScreen() {
     },
   );
 
-  // Cargar lista de reglas activas
+  // Recordatorios activos
   const loadRules = useCallback(async () => {
     if (!repository) return [];
     return repository.reminders.listRules();
@@ -129,7 +129,7 @@ function LegacyRemindersListScreen() {
     context: RemindersRevisionContext,
   });
 
-  // Cargar medicamentos activos diferenciando catálogo vacío de error de lectura SQL
+  // Medicamentos activos (se distingue «no hay» de «no se pudo leer»)
   const loadMedications = useCallback(async (): Promise<ActiveMedicationRecord[]> => {
     if (!repository || typeof repository.activeMedications !== 'function') return [];
     return repository.activeMedications();
@@ -147,7 +147,7 @@ function LegacyRemindersListScreen() {
 
   const [reminderSnapshot, setReminderSnapshot] = useState<ReminderStatusSnapshot | null>(null);
 
-  // Consultar permisos y reconciliar agenda
+  // Se revisan los permisos y se reprograman los avisos
   const checkAndReconcile = useCallback(async () => {
     if (!database || !patientId) return;
     try {
@@ -163,7 +163,7 @@ function LegacyRemindersListScreen() {
         setReminderSnapshot(snap);
       }
     } catch {
-      // Reconciliación silente para no bloquear interfaz
+      // Se hace en segundo plano para no trabar la pantalla
     }
   }, [adapter, database, patientId, reconcileReminders, repository]);
 
@@ -173,7 +173,7 @@ function LegacyRemindersListScreen() {
     }, [checkAndReconcile]),
   );
 
-  // Alternar switch maestro de recordatorios
+  // Interruptor general de los recordatorios
   const handleToggleMaster = async () => {
     if (!repository || !database || !patientId || toggling) return;
     setToggling(true);
@@ -182,7 +182,7 @@ function LegacyRemindersListScreen() {
         const nextState = !prefs.enabled;
 
         if (nextState) {
-          // Solicitar permisos al SO si se va a activar
+          // Si se va a activar, se pide permiso a Android
           const reqPerms = await adapter.requestPermission();
           setPermissionState(reqPerms);
 
@@ -206,7 +206,7 @@ function LegacyRemindersListScreen() {
     }
   };
 
-  // Alternar activación de una regla individual
+  // Activar o pausar un recordatorio
   const handleToggleRule = async (rule: ReminderRule) => {
     if (!repository || !database || !patientId) return;
     await trackOperation(async () => {
@@ -371,7 +371,7 @@ function LegacyRemindersListScreen() {
 
   return (
     <Screen mascotPose="recordatorio" title="Recordatorios">
-      {/* Switch Maestro */}
+      {/* Interruptor general */}
       <InfoCard>
         <SectionTitle>Mis recordatorios</SectionTitle>
         <Pressable
@@ -398,7 +398,7 @@ function LegacyRemindersListScreen() {
         </Pressable>
       </InfoCard>
 
-      {/* Banner de permiso bloqueado en el sistema o canal */}
+      {/* Aviso si Android bloqueó el permiso o el canal */}
       {isBlockedInSettings || isChannelBlocked ? (
         <InfoCard>
           <View style={styles.alertHeader}>
@@ -425,7 +425,7 @@ function LegacyRemindersListScreen() {
       {prefs.enabled ? <ExactAlarmCard /> : null}
       {prefs.enabled ? <ReliableNoticesCard onlyWhenNeeded /> : null}
 
-      {/* Incidencias de coordinación / errores */}
+      {/* Problemas al programar los avisos */}
       {coordinatorResult &&
       (coordinatorResult.status === 'error' || coordinatorResult.incidencias.length > 0) ? (
         <InfoCard>
@@ -614,7 +614,7 @@ function LegacyRemindersListScreen() {
         </>
       )}
 
-      {/* SECCIÓN 3: PREPARACIÓN Y DETALLES DE PROGRAMACIÓN */}
+      {/* SECCIÓN 3: CÓMO ASEGURAR LOS AVISOS Y DETALLES */}
       {prefs.enabled && permissionState?.status === 'granted' && !isChannelBlocked ? (
         <InfoCard>
           <SectionTitle>Preparación de avisos</SectionTitle>
@@ -647,7 +647,7 @@ function LegacyRemindersListScreen() {
         </InfoCard>
       ) : null}
 
-      {/* Acceso a la Bandeja de Avisos */}
+      {/* Botón a la bandeja de avisos */}
       <InfoCard>
         <SectionTitle>Historial de avisos</SectionTitle>
         <BodyText>Revisa los avisos recibidos y programados en este teléfono.</BodyText>

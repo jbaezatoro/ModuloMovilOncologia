@@ -1,4 +1,5 @@
-// Run privately inside the pinned PowerSync container; never expose the admin API in Nginx.
+// Revisa si PowerSync está listo. Corre dentro de su propio contenedor,
+// su API de administración nunca se publica en Nginx.
 const token = process.env.PS_ADMIN_TOKEN;
 if (!token) throw new Error('PowerSync admin credential is not configured.');
 const ready = await fetch('http://127.0.0.1:8080/probes/readiness', {

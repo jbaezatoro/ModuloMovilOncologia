@@ -79,7 +79,7 @@ export async function seedClinicalContextDemoInTransaction(
     );
   }
 
-  // 3. Vínculos paciente-profesional (INSERT OR IGNORE para preservar revocaciones previas)
+  // 3. Vínculos paciente-profesional (INSERT OR IGNORE, para no reactivar los que ya terminaron)
   const vinculos = [
     {
       id: 'vinc-a-1',
@@ -116,7 +116,7 @@ export async function seedClinicalContextDemoInTransaction(
     );
   }
 
-  // 4. Medicamentos activos (INSERT OR IGNORE para preservar suspensiones previas)
+  // 4. Medicamentos activos (INSERT OR IGNORE, para no reactivar los que ya se suspendieron)
   const medicamentos = [
     {
       id: 'med-a-1',
@@ -156,6 +156,6 @@ export async function seedClinicalContextDemoInTransaction(
     );
   }
 
-  // 5. Términos demo inmutables
+  // 5. Términos de ejemplo, que no se pueden modificar
   await ingestTermDefinitionsInTransaction(tx, DEMO_TERMS_BUNDLE, now);
 }

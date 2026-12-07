@@ -32,7 +32,7 @@ const scope: ClinicalScope = { owner, localPatientId: patientA, environment: 'de
 const first = 'ed21a163-0102-4b25-98af-4b3552cc87ad';
 const second = 'ed21a163-0102-4b25-98af-4b3552cc87ae';
 
-/** Las tablas de subida imitan a PowerSync insertOnly: cada INSERT es una operación nueva. */
+/** Las tablas de subida funcionan como las insertOnly de PowerSync: cada INSERT es un envío nuevo. */
 async function database() {
   const db = harness.open();
   await migrateDatabase(db);

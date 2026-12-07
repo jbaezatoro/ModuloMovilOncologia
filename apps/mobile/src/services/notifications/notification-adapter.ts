@@ -28,7 +28,7 @@ export interface LocalNotificationAdapter {
 }
 
 /**
- * Adaptador falso para pruebas unitarias de coordinación y reconciliación en memoria.
+ * Versión falsa de las notificaciones, en memoria, para las pruebas.
  */
 export class FakeNotificationAdapter implements LocalNotificationAdapter {
   public permission: NotificationPermissionState = {

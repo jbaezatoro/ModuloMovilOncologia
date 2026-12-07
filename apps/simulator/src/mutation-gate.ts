@@ -7,7 +7,10 @@ export const getActivePublishes = () => active;
 export function setMaintenanceActive(value: boolean) {
   maintenance = value;
 }
-/** Register synchronously, before the first asynchronous operation. */
+/**
+ * Anota que empieza una escritura (y falla si hay un respaldo en curso). Hay que llamarla
+ * antes de la primera operación asíncrona, para que el respaldo no empiece en medio.
+ */
 export function enterMutation(): () => void {
   if (maintenance) throw new ApiError(503, 'SERVICIO_NO_DISPONIBLE', 'Respaldo en curso.');
   active++;

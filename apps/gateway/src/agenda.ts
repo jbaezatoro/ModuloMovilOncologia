@@ -57,7 +57,10 @@ export async function lockAgenda(client: PoolClient, owner: string): Promise<voi
   await client.query('SELECT owner_id FROM gw_agenda WHERE owner_id=$1 FOR UPDATE', [owner]);
   await client.query('UPDATE gw_agenda SET version=1 WHERE owner_id=$1 AND version=0', [owner]);
 }
-/** Las lecturas no crean la fila: una agenda sin fila todavía es la versión 1, como al crearla. */
+/**
+ * Las lecturas no crean la fila, una agenda sin fila se responde como versión 1, igual que al
+ * crearla.
+ */
 async function agendaVersion(client: PoolClient, owner: string): Promise<number> {
   const row = (
     await client.query<{ version: string }>(
@@ -164,7 +167,7 @@ export function agendaStore(db: Database, maximum = 100, now: () => Date = () =>
         Date.parse(end + 'T00:00:00Z') - Date.parse(start + 'T00:00:00Z') > 30 * 86400000
       )
         throw invalid();
-      // Lectura sin bloqueos: la versión y los recordatorios salen de la misma foto de la base.
+      // Se lee sin bloquear nada, y la versión y los recordatorios salen del mismo momento de la base.
       return readSnapshot(db, async (client) => {
         const reminders = await client.query<ReminderRow>(
           `SELECT ${fields} FROM gw_reminder r WHERE owner_id=$1 AND deleted_at IS NULL ORDER BY created_at,id`,
@@ -251,7 +254,7 @@ export function agendaStore(db: Database, maximum = 100, now: () => Date = () =>
       return transaction(db, async (client) => {
         await lockAgenda(client, owner);
         const current = await owned(client, owner, id);
-        // An older client omitting the new optional field must not erase a confirmed binding.
+        // Si una app antigua no manda el campo nuevo (es opcional), no se debe borrar el vínculo ya confirmado.
         const config = normalizedReminder(
           input.tipo === 'medicacion' && !Object.hasOwn(input, 'medicamento_paciente_id')
             ? { ...input, medicamento_paciente_id: current.patient_medication_id ?? null }

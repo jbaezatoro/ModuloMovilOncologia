@@ -84,7 +84,7 @@ describe('cambio de día con la app abierta', () => {
 
   it('al volver del segundo plano después de la medianoche muestra el día nuevo', async () => {
     await render(<Day />);
-    // Con la app en segundo plano el temporizador puede no ejecutarse a tiempo.
+    // Con la app de fondo, el temporizador puede no saltar a tiempo.
     jest.setSystemTime(new Date('2026-11-24T12:00:00.000Z'));
     await act(async () => {
       for (const listener of [...mockAppStateListeners]) listener('active');

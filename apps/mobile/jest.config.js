@@ -1,7 +1,7 @@
 module.exports = {
   preset: 'jest-expo',
-  // Jest mide pantallas, componentes y hooks; la lógica en .ts se mide en Vitest. Así cada archivo
-  // se informa una sola vez y SonarQube no suma las condiciones de dos reportes.
+  // Jest mide la cobertura de pantallas, componentes y hooks, la lógica en .ts la mide Vitest.
+  // Así cada archivo aparece en un solo reporte y SonarQube no cuenta dos veces lo mismo.
   collectCoverageFrom: [
     'src/**/*.tsx',
     'src/**/use-*.ts',

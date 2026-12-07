@@ -40,7 +40,7 @@ describe('Retención clínica condicionada con migraciones reales (90 días)', (
     const oldDate = new Date(now - 120 * dayMs).toISOString();
     const recentDate = new Date(now - 30 * dayMs).toISOString();
 
-    // 1. Signos vitales: Antiguo y aceptado con ACK -> DEBE purgarse
+    // 1. Signos vitales: Antiguo y aceptado con ACK -> debe purgarse
     await db.run(
       `INSERT INTO signos_vitales (
         id, paciente_id, fecha_registro, temperatura, creado_localmente_en
@@ -71,7 +71,7 @@ describe('Retención clínica condicionada con migraciones reales (90 días)', (
       ['form-1', '1.0', 'Formulario Test', 'Desc', oldDate],
     );
 
-    // 2. Respuesta formulario: Antigua y aceptada con ACK -> DEBE purgarse
+    // 2. Respuesta formulario: Antigua y aceptada con ACK -> debe purgarse
     await db.run(
       `INSERT INTO respuesta_formulario (
         id, paciente_id, formulario_id, version, respuestas_json, fecha_confirmacion, creado_localmente_en
@@ -95,7 +95,7 @@ describe('Retención clínica condicionada con migraciones reales (90 días)', (
       ],
     );
 
-    // 3. Signos vitales: Reciente (< 90 días) y aceptado -> DEBE conservarse
+    // 3. Signos vitales: Reciente (< 90 días) y aceptado -> debe conservarse
     await db.run(
       `INSERT INTO signos_vitales (
         id, paciente_id, fecha_registro, temperatura, creado_localmente_en
@@ -119,7 +119,7 @@ describe('Retención clínica condicionada con migraciones reales (90 días)', (
       ],
     );
 
-    // 4. Signos vitales: Antiguo pero con comando pendiente -> DEBE conservarse
+    // 4. Signos vitales: Antiguo pero con comando pendiente -> debe conservarse
     await db.run(
       `INSERT INTO signos_vitales (
         id, paciente_id, fecha_registro, temperatura, creado_localmente_en
@@ -187,7 +187,7 @@ describe('Retención clínica condicionada con migraciones reales (90 días)', (
       ],
     );
 
-    // Evento pendiente en el outbox del gateway
+    // Evento pendiente en la bandeja de salida del gateway
     await db.run(
       `INSERT INTO qc_gateway_outbox (
         id, owner, environment, kind, body_json, created_at, status

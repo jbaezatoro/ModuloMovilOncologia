@@ -1,4 +1,5 @@
-// An isolated, disposable Linux stack. No existing service, volume or database is reused.
+// Levanta una copia desechable del servidor universitario en Linux.
+// No reutiliza ningún servicio, volumen ni base existente.
 import { execFileSync } from 'node:child_process';
 import { mkdtemp, mkdir, readdir, readFile, writeFile, rm } from 'node:fs/promises';
 import { resolve, join } from 'node:path';
@@ -51,7 +52,7 @@ async function wait(probe) {
       probe();
       return;
     } catch {
-      /* isolated service starting */
+      /* el servicio todavía está arrancando */
     }
     await new Promise((resolve) => setTimeout(resolve, 1000));
   }
@@ -166,8 +167,8 @@ try {
     'apps/simulator/scripts/verify-education.mjs',
   ]);
   if (process.platform === 'linux') {
-    // Real dumps and pg_restore in the new stack; only systemd is stubbed.
-    // A test must never stop a service on the runner host.
+    // Los respaldos y pg_restore son reales, solo systemd se reemplaza por uno falso,
+    // porque una prueba nunca debe detener un servicio del equipo donde corre.
     mockBin = await mkdtemp('/var/tmp/qc-stack-bin-');
     const bin = mockBin,
       media = join(temp, 'media'),
@@ -334,14 +335,14 @@ try {
     try {
       run(['rm', '--force', name]);
     } catch {
-      /* test resource not created */
+      /* el recurso de prueba no alcanzó a crearse */
     }
   try {
     run(['network', 'rm', network]);
   } catch {
-    /* no network created */
+    /* no se creó la red */
   }
   await rm(temp, { recursive: true, force: true });
   if (mockBin) await rm(mockBin, { recursive: true, force: true });
-  // Keep the local test image for inspection; never prune other work or deployment images.
+  // La imagen de prueba se deja para poder revisarla, nunca se borran otras imágenes.
 }

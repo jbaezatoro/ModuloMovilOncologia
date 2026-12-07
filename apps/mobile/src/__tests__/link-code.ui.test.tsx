@@ -28,7 +28,7 @@ jest.mock('../services/session/link-code-client', () => ({
     return { read: mockRead, generate: mockGenerate };
   },
 }));
-// Objetos estables entre renders, como los que entrega el proveedor real.
+// Objetos que no cambian entre renders, como los que entrega el proveedor real.
 const mockLocal = {
   clinicalStore: { connection: {}, scope: { owner: 'owner', localPatientId: 'patient' } },
   identitySession: { getSnapshot: () => ({ uploadAllowed: true }), refreshIdentity: jest.fn() },

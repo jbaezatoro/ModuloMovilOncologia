@@ -434,7 +434,7 @@ describe('authenticated HTTP against persistent PostgreSQL', () => {
       ).status,
     ).toBe(404);
   });
-  // Enmienda C-17 (01-12-2026): el historial de signos es el mismo en todos los teléfonos del paciente.
+  // El paciente ve el mismo historial de signos en todos sus teléfonos.
   it('C-17 lists only the session patient signs, newest first, with limit and desde', async () => {
     const a = await session('A'),
       b = await session('B');
@@ -654,7 +654,7 @@ describe('authenticated HTTP against persistent PostgreSQL', () => {
     const edition = FOLLOWUP_FORM as unknown as FormEdition;
     const values: Record<string, AnswerValue> = {};
     const question = (code: string) => edition.preguntas.find((q) => q.codigo === code)!;
-    // Mechanically choose source options for synthetic transport validation; no clinical rules are invented.
+    // Se eligen opciones del formulario original solo para probar el envío; no se inventa ninguna regla clínica.
     values[question('P0.1').id] = 'no';
     values[question('P6').id] = 'si';
     for (let pass = 0; pass < edition.preguntas.length; pass++) {
@@ -756,7 +756,7 @@ describe('authenticated HTTP against persistent PostgreSQL', () => {
     await accept(a.access_token);
     const actsBefore = (await db.query('SELECT * FROM qc_demo_consentimiento ORDER BY id')).rows;
     const manifest = await readEducationMaterials();
-    // Simulate the two old, previously published entries present on an existing installation.
+    // Se simulan las dos entradas antiguas que ya estaban publicadas en una instalación existente.
     for (const id of manifest.retiredIds) {
       await db.query(
         `INSERT INTO contenido_educativo

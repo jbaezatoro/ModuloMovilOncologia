@@ -64,12 +64,12 @@ describe('AssistantController', () => {
     const sendPromise = controller.send('consulta que será cancelada');
     expect(controller.getState()).toBe('sending');
 
-    // Abortar manualmente a los 100ms
+    // Cancelar a mano a los 100 ms
     await vi.advanceTimersByTimeAsync(100);
     controller.abort();
     expect(controller.getState()).toBe('cancelled');
 
-    // Completar el tiempo original del adaptador (ignora abort)
+    // Dejar que el adaptador termine su tiempo (no hace caso a la cancelación)
     await vi.advanceTimersByTimeAsync(500);
     await sendPromise;
 
@@ -92,7 +92,7 @@ describe('AssistantController', () => {
 
     await vi.advanceTimersByTimeAsync(60000);
     expect(controller.getState()).toBe('sending');
-    // Margen de transporte y renovación antes de alcanzar 90 segundos.
+    // Tiempo para la red y para renovar la sesión, antes de llegar a los 90 segundos.
     await vi.advanceTimersByTimeAsync(29900);
     expect(controller.getState()).toBe('sending');
 
@@ -110,14 +110,14 @@ describe('AssistantController', () => {
   });
 
   it('si el abort por timeout dispara el catch por rechazo nativo, el estado se preserva en timeout y no cancelled', async () => {
-    // FakeAssistantAdapter lanza AbortError cuando signal se aborta
+    // FakeAssistantAdapter lanza AbortError cuando se cancela la señal
     const adapter = new FakeAssistantAdapter({ simulatedDelayMs: 95000 });
     const controller = new AssistantController(adapter, 'paciente-a');
 
     const sendPromise = controller.send('consulta que abortará por timeout');
     expect(controller.getState()).toBe('sending');
 
-    // La espera de 90 segundos aborta el transporte sin confundirlo con cancelación manual.
+    // A los 90 segundos se corta la petición, sin confundirlo con una cancelación del paciente.
     await vi.advanceTimersByTimeAsync(90100);
     await sendPromise;
 
@@ -183,26 +183,26 @@ describe('AssistantController', () => {
     });
     const controller = new AssistantController(adapter, 'paciente-a');
 
-    // Paciente A envía en época 0
+    // Paciente A envía en la sesión 0
     controller.setContext('paciente-a', 0);
     const sendA1 = controller.send('pregunta de A en epoca 0');
     expect(controller.getMessages()).toHaveLength(1);
 
-    // A los 200ms se cambia de contexto a Paciente B (época 1)
+    // A los 200 ms se cambia al Paciente B (sesión 1)
     await vi.advanceTimersByTimeAsync(200);
     controller.setContext('paciente-b', 1);
     expect(controller.getMessages()).toHaveLength(0);
     expect(controller.getState()).toBe('idle');
 
-    // Se cambia de vuelta a Paciente A (época 2)
+    // Se vuelve al Paciente A (sesión 2)
     controller.setContext('paciente-a', 2);
     expect(controller.getMessages()).toHaveLength(0);
 
-    // Concluye la promesa tardía de A en época 0
+    // Termina tarde la promesa de A de la sesión 0
     await vi.advanceTimersByTimeAsync(1000);
     await sendA1;
 
-    // La respuesta de la época 0 debe ser descartada y no aparecer en el nuevo contexto
+    // La respuesta de la sesión 0 se debe descartar y no aparecer en la sesión nueva
     expect(controller.getMessages()).toHaveLength(0);
     expect(controller.getState()).toBe('idle');
   });

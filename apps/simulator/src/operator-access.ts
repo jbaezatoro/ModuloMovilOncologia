@@ -4,7 +4,10 @@ import type { SimulatorConfig } from './config.js';
 import type { Principal } from './types.js';
 import { ApiError } from './errors.js';
 
-/** Undefined keeps explicitly provisioned operators; a configured list is authoritative. */
+/**
+ * Da de alta a los operadores autorizados. Si no hay lista configurada, se mantienen los operadores
+ * creados a mano; si hay lista, esa lista manda.
+ */
 export async function ensureOperatorAccess(
   db: SqlClient,
   config: SimulatorConfig,

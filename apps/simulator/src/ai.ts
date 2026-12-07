@@ -12,7 +12,7 @@ function getGeminiClient(apiKey: string): GeminiAssistantClient {
   return geminiClientInstance;
 }
 
-/** Deterministic single-message stub for explicit demo scenarios. */
+/** Respuesta fija, siempre igual, para los escenarios de demostración que la piden. */
 export function aiResponse(
   state: ScenarioState,
   message: string,
@@ -59,7 +59,7 @@ export function aiResponse(
   };
 }
 
-/** Real execution via Gemini API with controlled unavailability on failure. */
+/** Pregunta de verdad a Gemini, si falla, responde "no disponible" de forma controlada. */
 export async function executeAiChat(
   config: SimulatorConfig,
   state: ScenarioState,
@@ -68,12 +68,12 @@ export async function executeAiChat(
   includeDebug = false,
   requestId?: string,
 ): Promise<AiChatResponse> {
-  // Respect explicit test scenarios
+  // Si el escenario de prueba pide una respuesta fija, se usa esa
   if (state.escenario === 'IA_NO_DISPONIBLE' || state.escenario === 'IA_URGENCIA') {
     return aiResponse(state, message, includeDebug);
   }
 
-  // If Gemini API Key is configured, use real provider
+  // Si hay clave de Gemini configurada, se le pregunta a Gemini
   if (config.geminiApiKey) {
     try {
       const client = getGeminiClient(config.geminiApiKey);
@@ -113,6 +113,6 @@ export async function executeAiChat(
     }
   }
 
-  // Demo fallback when no Gemini key is provided
+  // Sin clave de Gemini, se responde con el texto de demostración
   return aiResponse(state, message, includeDebug);
 }

@@ -11,8 +11,8 @@ export default defineConfig({
         ...coverageConfigDefaults.exclude,
         'apps/mobile/src/**/testing/**',
         'apps/mobile/src/features/preview/**',
-        // Los hooks de React se ejercitan desde las pantallas y se miden en Jest; así cada archivo
-        // se informa una sola vez y SonarQube no suma las condiciones de dos reportes.
+        // Los hooks de React se prueban a través de las pantallas y su cobertura la mide Jest.
+        // Así cada archivo aparece en un solo reporte y SonarQube no cuenta dos veces lo mismo.
         'apps/mobile/src/**/use-*.ts',
         'apps/mobile/src/**/use[A-Z]*.ts',
       ],

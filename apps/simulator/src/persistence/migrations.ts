@@ -28,7 +28,7 @@ export async function migrateSimulator(
   await transaction(db, async (client) => {
     await client.query("SELECT pg_advisory_xact_lock(hashtext('quimiocare-demo-migration'))");
 
-    // Asegurar estructura de la tabla de control de migraciones
+    // Se crea la tabla que registra qué migraciones ya se aplicaron, si no existe
     await client.query(`
       CREATE TABLE IF NOT EXISTS qc_demo_schema_migration (
         version integer PRIMARY KEY,
@@ -66,7 +66,7 @@ export async function migrateSimulator(
           throw new Error(`La migración aplicada ${fileName} cambió de contenido.`);
         }
         if (!prior.checksum || prior.checksum !== canonicalChecksum) {
-          // Normalizar checksum en registros heredados o guardados con saltos de línea CRLF
+          // Las sumas antiguas o calculadas con saltos de línea de Windows (CRLF) se recalculan
           await client.query('UPDATE qc_demo_schema_migration SET checksum=$2 WHERE version=$1', [
             index + 1,
             canonicalChecksum,

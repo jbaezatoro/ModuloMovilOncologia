@@ -33,9 +33,9 @@ export function resetYouTubeLaunchDebounceForTesting(): void {
 }
 
 /**
- * Lanza un video educativo de YouTube previa comprobación de conectividad a internet,
- * protegiendo contra pulsaciones dobles y desacoplando la persistencia de la apertura física.
- * Verifica la vigencia del contexto del paciente y su época antes de persistir en SQLite.
+ * Abre un video educativo de YouTube, revisando antes que haya internet y evitando el doble toque.
+ * Abrir el video y anotarlo en SQLite son pasos separados; antes de anotar, se revisa que el
+ * paciente y la sesión sigan siendo los mismos.
  */
 export async function executeYouTubeLaunch(
   options: ExecuteYouTubeLaunchOptions,
@@ -46,7 +46,7 @@ export async function executeYouTubeLaunch(
   }
   lastLaunchTimestamp = now;
 
-  // 1. Diagnóstico previo de red
+  // 1. ¿Hay internet?
   try {
     const netInfo = await Network.getNetworkStateAsync();
     const isOffline = netInfo.isConnected === false || netInfo.isInternetReachable === false;
@@ -59,16 +59,16 @@ export async function executeYouTubeLaunch(
       };
     }
   } catch {
-    // Si la API nativa de red falla en emulador o stub, se procede con la apertura
+    // Si no se puede saber (emulador o pruebas), se abre igual
   }
 
-  // 2. A real catalog video retains its own destination even with synthetic clinical accounts.
+  // 2. Un video real del catálogo se abre en su dirección real, aunque la cuenta sea sintética.
   const videoId = options.youtubeVideoId ? parseYouTubeVideoId(options.youtubeVideoId) : null;
   if (!videoId)
     return { success: false, error: 'Este video no tiene un enlace de YouTube válido.' };
   const result = await (options.openVideo ?? launchYouTubeVideo)(videoId);
 
-  // 3. Persistencia rastreada si la apertura fue exitosa y el contexto sigue vigente
+  // 3. Si se abrió y el paciente sigue siendo el mismo, se anota en SQLite
   if (result.success && options.patientId && options.repository) {
     const expectedPatientId = options.expectedPatientId ?? options.patientId;
     const currentPatientId = options.getCurrentPatientId

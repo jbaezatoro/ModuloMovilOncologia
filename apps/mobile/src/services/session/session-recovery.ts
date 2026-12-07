@@ -3,7 +3,7 @@ import type { SessionSnapshot } from './http-session-types';
 
 type Session = Pick<HttpSessionAdapter, 'getSnapshot' | 'subscribe' | 'refreshIdentity'>;
 const retryDelays = [2000, 5000, 15000, 30000, 60000];
-/** Sin vincular puede pasar mucho tiempo: la espera sigue creciendo para no consultar cada minuto. */
+/** Sin vínculo puede pasar mucho tiempo, así que la espera entre consultas va creciendo. */
 const unlinkedDelays = [...retryDelays, 120000, 300000];
 const blockedStates = new Set([
   'no_identity',
@@ -25,7 +25,7 @@ export function needsSessionRecovery(snapshot: SessionSnapshot): boolean {
   );
 }
 
-/** Recupera lecturas y permisos; nunca acepta términos, inicia OAuth ni envía capturas. */
+/** Recupera la sesión y los permisos. Nunca acepta términos, abre el inicio con Google ni envía registros. */
 export class SessionRecovery {
   private foreground = false;
   private online: boolean | null = null;
@@ -108,7 +108,7 @@ export class SessionRecovery {
     try {
       await this.session.refreshIdentity();
     } catch {
-      /* El adaptador conserva la identidad y publica la causa real del fallo. */
+      /* La sesión conserva la identidad y muestra la causa real de la falla. */
     } finally {
       this.running = false;
       if (this.eligible(false)) {

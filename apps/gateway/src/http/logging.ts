@@ -12,7 +12,8 @@ export interface LogEntry {
   state?: 'ready' | 'unavailable';
 }
 export type Logger = (entry: LogEntry) => void;
-// Allowlist projection: callers cannot accidentally serialize request/error/config objects.
+// Solo se copian al log los campos de esta lista, para que nunca se escriba por error
+// una petición, un error o la configuración completos.
 export function createLogger(
   write: (line: string) => void = (line) => process.stdout.write(line),
 ): Logger {

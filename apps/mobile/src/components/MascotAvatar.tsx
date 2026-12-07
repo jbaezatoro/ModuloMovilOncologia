@@ -69,8 +69,9 @@ export interface MascotAvatarProps {
   pose: MascotPose;
   size?: MascotSize | number;
   /**
-   * Por defecto es decorativo (`accessible={false}`, `importantForAccessibility="no-hide-descendants"`).
-   * Si transmite un estado que no está expresado en el texto adyacente, pasar `accessibilityLabel`.
+   * Por defecto es solo decoración y TalkBack lo salta (`accessible={false}`,
+   * `importantForAccessibility="no-hide-descendants"`). Si la mascota comunica algo que el texto
+   * de al lado no dice, hay que pasarle `accessibilityLabel`.
    */
   accessibilityLabel?: string;
   style?: StyleProp<ViewStyle>;

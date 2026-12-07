@@ -21,6 +21,6 @@ export class UnconfiguredSessionAdapter implements SessionAdapter {
   }
 
   async logout(): Promise<void> {
-    // Sin estado que limpiar
+    // No hay nada que limpiar
   }
 }

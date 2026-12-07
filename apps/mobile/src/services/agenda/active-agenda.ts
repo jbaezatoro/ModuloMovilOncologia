@@ -2,8 +2,10 @@ interface ActiveAgenda<T> {
   reconcile(): Promise<T>;
 }
 
-/** Follow a replacement made while registration or foreground recovery is in flight.
- * A stable runtime's errors and any account/context change remain errors. */
+/**
+ * Si la agenda se reemplazó mientras se registraba el push o se recuperaba la app, se sigue
+ * con la nueva. Los errores de una agenda estable y los cambios de cuenta siguen siendo errores.
+ */
 export async function reconcileActiveAgenda<T>(
   current: () => ActiveAgenda<T> | null,
   assertContext: () => void,

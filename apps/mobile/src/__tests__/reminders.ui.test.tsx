@@ -12,7 +12,7 @@ import {
   requestHomeScrollToTop,
 } from '../features/home/home-scroll-signal';
 
-// Mock expo-router
+// expo-router falso
 const mockUseLocalSearchParams = jest.fn();
 const mockRouterPush = jest.fn();
 const mockRouterBack = jest.fn();
@@ -71,7 +71,7 @@ jest.mock('@react-native-community/datetimepicker', () => {
   };
 });
 
-// Mock theme
+// Tema falso
 const mockTheme = {
   colors: {
     background: '#FFFFFF',
@@ -100,7 +100,7 @@ jest.mock('../providers/ThemeProvider', () => ({
   useAppTheme: () => ({ theme: mockTheme }),
 }));
 
-// Mock adapter
+// Adaptador falso
 const mockAdapter = {
   getPermissionState: jest.fn().mockResolvedValue({
     status: 'granted',
@@ -121,7 +121,7 @@ jest.mock('../services/notifications/expo-notification-adapter', () => ({
   ExpoNotificationAdapter: jest.fn().mockImplementation(() => mockAdapter),
 }));
 
-// Mock coordinator
+// Coordinador falso
 const mockCoordinatorReconcile = jest.fn().mockResolvedValue({
   status: 'programada',
   totalDeseadas: 2,
@@ -139,7 +139,7 @@ jest.mock('../services/reminders/notification-coordinator', () => ({
   })),
 }));
 
-// Mock repository
+// Repositorio falso
 const mockDefaultRule = {
   id: 'rule-1',
   pacienteId: 'paciente-a',
@@ -645,7 +645,7 @@ describe('Incremento 5: UI de Recordatorios y Avisos Locales', () => {
       });
       const picker = screen.getByTestId('native-time-picker');
 
-      // Simular cancelación del diálogo nativo (dismissed)
+      // Simular que el paciente cierra el diálogo de Android (dismissed)
       await fireEvent(picker, 'onChange', { type: 'dismissed' }, undefined);
 
       expect(screen.getAllByText('07:00').length).toBeGreaterThanOrEqual(1);
@@ -796,7 +796,7 @@ describe('Incremento 5: UI de Recordatorios y Avisos Locales', () => {
     it('Ajuste 4 (T-18): guardar -> permanecer por una incidencia nativa -> modificar nuevamente -> pulsar Atrás -> aparece confirmación', async () => {
       const alertSpy = jest.spyOn(Alert, 'alert').mockImplementation(() => {});
 
-      // 1. El primer guardado persiste en SQLite pero falla la confirmación nativa -> permanece en pantalla
+      // 1. Se guarda en SQLite pero falla el aviso en Android: se queda en la pantalla
       mockCoordinatorReconcile.mockResolvedValueOnce({
         status: 'error',
         totalDeseadas: 14,
@@ -825,16 +825,16 @@ describe('Incremento 5: UI de Recordatorios y Avisos Locales', () => {
 
       await fireEvent.press(screen.getByText('Guardar y activar'));
 
-      // Permanece en pantalla mostrando la tarjeta de incidencia nativa
+      // Se queda en pantalla mostrando la tarjeta del problema con Android
       await waitFor(() => {
         expect(screen.getByText('Horario guardado en este teléfono')).toBeTruthy();
       });
       expect(mockRouterBack).not.toHaveBeenCalled();
 
-      // 2. Sin cambios posteriores, confirmedSnapshot coincide con el estado guardado (isDirty === false)
+      // 2. Sin más cambios, lo guardado coincide con lo que se ve (isDirty === false)
       expect(mockPreventRemoveEnabled).toBe(false);
 
-      // 3. Modificar nuevamente un campo (desmarcar Martes) -> vuelve a estar sucio respecto a confirmedSnapshot
+      // 3. Cambiar otro campo (desmarcar Martes): vuelve a haber cambios sin guardar
       await fireEvent.press(screen.getByLabelText('Martes'));
       await waitFor(() => {
         expect(screen.getByLabelText('Martes').props.accessibilityState.selected).toBe(false);
@@ -915,7 +915,7 @@ describe('Incremento 5: UI de Recordatorios y Avisos Locales', () => {
 
       await render(<ReminderEditScreen />);
 
-      // Muestra estado explícito de carga y no permite guardar
+      // Muestra «cargando» y no deja guardar
       expect(screen.getByText('Cargando recordatorio...')).toBeTruthy();
       expect(screen.queryByText('Guardar cambios')).toBeNull();
       expect(screen.queryByText('Guardar y activar')).toBeNull();
@@ -961,7 +961,7 @@ describe('Incremento 5: UI de Recordatorios y Avisos Locales', () => {
       requestHomeScrollToTop();
       expect(consumeHomeScrollToTop()).toBe(true);
 
-      // Ahora solicitamos de nuevo scroll hacia Inicio
+      // Se vuelve a pedir que Inicio suba al principio
       requestHomeScrollToTop();
 
       mockUseLocalSearchParams.mockReturnValue({});
@@ -971,7 +971,7 @@ describe('Incremento 5: UI de Recordatorios y Avisos Locales', () => {
         expect(screen.getByLabelText('Personalizar')).toBeTruthy();
       });
 
-      // Modificamos un campo para ensuciar el formulario
+      // Se cambia un campo para dejar cambios sin guardar
       await fireEvent.press(screen.getByLabelText('Personalizar'));
       await waitFor(() => {
         expect(screen.getByLabelText('Lunes')).toBeTruthy();
@@ -991,7 +991,7 @@ describe('Incremento 5: UI de Recordatorios y Avisos Locales', () => {
       expect(seguirEditandoBtn).toBeDefined();
       seguirEditandoBtn?.onPress?.();
 
-      // Debe haber limpiado pendingScrollToTop
+      // Debe haber borrado pendingScrollToTop
       expect(consumeHomeScrollToTop()).toBe(false);
 
       alertSpy.mockRestore();
@@ -1003,7 +1003,7 @@ describe('Incremento 5: UI de Recordatorios y Avisos Locales', () => {
         alertButtons = (buttons as { text: string; onPress?: () => void }[]) || [];
       });
 
-      // Se solicita scroll a Inicio
+      // Se pide que Inicio suba al principio
       requestHomeScrollToTop();
 
       mockUseLocalSearchParams.mockReturnValue({});
@@ -1013,7 +1013,7 @@ describe('Incremento 5: UI de Recordatorios y Avisos Locales', () => {
         expect(screen.getByLabelText('Personalizar')).toBeTruthy();
       });
 
-      // Modificamos un campo para ensuciar el formulario
+      // Se cambia un campo para dejar cambios sin guardar
       await fireEvent.press(screen.getByLabelText('Personalizar'));
       await waitFor(() => {
         expect(screen.getByLabelText('Lunes')).toBeTruthy();
@@ -1246,7 +1246,7 @@ describe('Incremento 5: UI de Recordatorios y Avisos Locales', () => {
       expect(summary.getByText('Horarios de aviso elegidos')).toBeTruthy();
       expect(summary.getByText('08:00, 20:00')).toBeTruthy();
 
-      // Vigencia con fechas civiles
+      // Fechas de inicio y fin
       expect(summary.getByText('Vigencia')).toBeTruthy();
       expect(summary.getByText(/10\/10\/2026.*25\/10\/2026/)).toBeTruthy();
 
@@ -1287,7 +1287,7 @@ describe('Incremento 5: UI de Recordatorios y Avisos Locales', () => {
       expect(summary.getByText('Comprobando avisos generales…')).toBeTruthy();
       expect(summary.queryByText('Avisos generales en pausa')).toBeNull();
 
-      // Resolver la promesa pendiente para evitar efectos tardíos
+      // Terminar la promesa pendiente para que no haga nada después
       await act(async () => {
         resolvePrefs({ enabled: true, updatedAt: '2026-10-15T00:00:00Z' });
       });
@@ -1455,7 +1455,7 @@ describe('Incremento 5: UI de Recordatorios y Avisos Locales', () => {
       expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy();
       expect(screen.queryByText('Sin avisos en esta vista')).toBeNull();
 
-      // Al pulsar reintentar y resolver correctamente el adaptador, se recupera la vista
+      // Al tocar reintentar y responder bien el adaptador, la pantalla vuelve a la normalidad
       mockAdapter.getPermissionState.mockResolvedValueOnce({
         status: 'granted',
         canAskAgain: true,
@@ -1642,7 +1642,7 @@ describe('Incremento 5: UI de Recordatorios y Avisos Locales', () => {
 
       expect(futureNotifications).toHaveLength(98);
 
-      // Entregar las 98 candidatas deliberadamente desordenadas (futuras lejanas primero y alternadas)
+      // Pasar las 98 a propósito desordenadas (las más lejanas primero y mezcladas)
       const disorderedNotifications = [
         ...futureNotifications.slice(50).reverse(),
         ...futureNotifications.slice(0, 50).reverse(),
@@ -1707,7 +1707,7 @@ describe('Incremento 5: UI de Recordatorios y Avisos Locales', () => {
         expect(screen.getByText('Ciclofosfamida 500mg')).toBeTruthy();
       });
 
-      // 1. Exactamente dos próximas ocurrencias (una por regla activa)
+      // 1. Exactamente dos próximos avisos (uno por recordatorio activo)
       const badges = screen.getAllByText('Programada en el sistema');
       expect(badges).toHaveLength(2);
       expect(screen.getAllByText('Fecha y hora prevista')).toHaveLength(2);
@@ -1722,7 +1722,7 @@ describe('Incremento 5: UI de Recordatorios y Avisos Locales', () => {
       const farFutureDate = formatDate(new Date(Date.UTC(2026, 9, 25, 10, 0, 0)).toISOString());
       expect(screen.queryByText(farFutureDate)).toBeNull();
 
-      // 3. Se presentan en orden cronológico estricto (10:00 UTC antes de 15:00 UTC)
+      // 3. Aparecen ordenados por hora (10:00 UTC antes que 15:00 UTC)
       const titles = screen.getAllByText(/Signos vitales|Ciclofosfamida 500mg/);
       expect(titles).toHaveLength(2);
       expect(titles[0].props.children).toBe('Signos vitales');

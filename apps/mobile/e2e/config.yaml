@@ -1,7 +1,7 @@
-# Suite E2E de QuimioCare para Maestro. Se ejecuta en orden sobre un teléfono con la app instalada
-# y una sesión iniciada (ver README.md). La suite normal no guarda datos clínicos ni cierra la
-# sesión: el flujo 07, que guarda un signo vital sintético, se excluye con su etiqueta y se corre
-# aparte con «pnpm run test:e2e:envio».
+# Pruebas de punta a punta de QuimioCare con Maestro. Se corren en orden en un teléfono con la app
+# instalada y la sesión iniciada (ver README.md). Las pruebas normales no guardan datos clínicos ni
+# cierran la sesión: el flujo 07, que guarda un signo vital de prueba, se salta por su etiqueta y
+# se corre aparte con «pnpm run test:e2e:envio».
 flows:
   - flows/*.yaml
 excludeTags:

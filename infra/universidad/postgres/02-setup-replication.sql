@@ -1,9 +1,9 @@
--- Configuración de replicación lógica PowerSync tras la migración del esquema en qc_demo
+-- Prepara la replicación hacia PowerSync. Se corre después de migrar el esquema de qc_demo.
 \set ON_ERROR_STOP on
 
 BEGIN;
 
--- 1. Asegurar columna y trigger de elegibilidad móvil para contenido educativo
+-- 1. Columna y trigger que marcan qué contenido educativo puede ir al teléfono
 ALTER TABLE public.contenido_educativo
   ADD COLUMN IF NOT EXISTS qc_mobile_eligible BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE public.contenido_educativo ADD COLUMN IF NOT EXISTS categoria_habilitada boolean NOT NULL DEFAULT true;
@@ -42,16 +42,16 @@ FOR EACH ROW EXECUTE FUNCTION public.qc_mobile_education_eligibility();
 
 UPDATE public.contenido_educativo SET activo = activo;
 
--- 2. Configurar REPLICA IDENTITY FULL para que las operaciones DELETE/UPDATE envíen toda la fila a PowerSync
+-- 2. REPLICA IDENTITY FULL: así los UPDATE y DELETE le mandan la fila completa a PowerSync
 ALTER TABLE public.formulario REPLICA IDENTITY FULL;
 ALTER TABLE public.pregunta REPLICA IDENTITY FULL;
 ALTER TABLE public.contenido_educativo REPLICA IDENTITY FULL;
 ALTER TABLE public.qc_demo_paciente REPLICA IDENTITY FULL;
 
--- 3. Otorgar permisos SELECT al usuario de replicación
+-- 3. El usuario de replicación puede leer (SELECT) estas tablas
 GRANT SELECT ON public.formulario, public.pregunta, public.contenido_educativo, public.qc_demo_paciente TO qc_replica;
 
--- 4. Actualizar publicación de PowerSync
+-- 4. Se actualiza la lista de tablas que se publican a PowerSync
 ALTER PUBLICATION powersync SET TABLE public.formulario, public.pregunta, public.contenido_educativo, public.qc_demo_paciente;
 
 COMMIT;

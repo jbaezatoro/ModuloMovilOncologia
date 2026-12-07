@@ -2,7 +2,7 @@ import extension from '../schemas/agenda-medication-v1.schema.json' with { type:
 import type { ContractDocument, JsonObject } from './documents.js';
 import { BACKUP_SECONDS } from './agenda.js';
 
-/** Extend an execution copy only; never mutate copied upstream schemas or push payloads. */
+/** Agrega nuestras enmiendas sobre una copia; nunca modifica los esquemas originales ni los mensajes push. */
 export function withMedicationBinding(source: ContractDocument): ContractDocument {
   const document = structuredClone(source);
   const schemas = document.components.schemas as Record<string, JsonObject>;
@@ -28,10 +28,8 @@ export function withMedicationBinding(source: ContractDocument): ContractDocumen
 }
 
 /**
- * Enmienda del 01-12-2026: la alarma local de respaldo suena 30 s después de la hora en vez de 120 s.
- * En la prueba con dos teléfonos (30-11-2026) el push llegó entre 2 y 8 min tarde en un Redmi con
- * la pantalla apagada; con 120 s el aviso salía siempre con 2 min de atraso. El gateway envía el
- * push entre 0 y 4 s después de la hora, así que con 30 s el push sigue siendo el canal principal.
+ * La alarma local de respaldo suena 30 s después de la hora, no 120 s.
+ * Como el gateway manda el push entre 0 y 4 s después de la hora, con 30 s el push sigue llegando primero.
  */
 export function withFastBackup(source: ContractDocument): ContractDocument {
   const document = structuredClone(source);
@@ -61,9 +59,9 @@ export function withFastBackup(source: ContractDocument): ContractDocument {
 }
 
 /**
- * Enmienda del 24-11-2026 a G-02, decidida por el equipo: si una cuenta cerró sesión sin conexión,
- * otra cuenta puede registrar el push en el mismo teléfono. Solo libera el registro anterior una
- * coincidencia completa de instalación y token; las parciales siguen en REGISTRO_EN_CONFLICTO.
+ * Enmienda del equipo a G-02 (24-11-2026): si una cuenta cerró sesión sin conexión, otra cuenta
+ * puede registrar el push en el mismo teléfono. El registro anterior solo se libera si coinciden
+ * la instalación y el token; si coincide solo uno de los dos, sigue siendo REGISTRO_EN_CONFLICTO.
  */
 export function withPhoneRelease(source: ContractDocument): ContractDocument {
   const document = structuredClone(source);

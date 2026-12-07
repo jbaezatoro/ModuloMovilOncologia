@@ -6,10 +6,9 @@ import {
 } from './vitals-history.js';
 
 /**
- * Enmienda del 01-12-2026 (C-17): lectura de los signos vitales propios ya recibidos por el
- * servidor. En la prueba con dos teléfonos de la misma cuenta (30-11-2026) un signo enviado desde
- * un teléfono no aparecía en el historial del otro, porque la API original solo permite enviarlos.
- * Se agrega sobre la copia de ejecución; el OpenAPI clínico original y su hash no cambian.
+ * Permite leer los signos vitales propios que ya recibió el servidor.
+ * Porque la API original solo permite enviarlos, no leerlos.
+ * Se agrega a la copia que se usa al ejecutar.
  */
 export function withVitalsHistory(source: ContractDocument): ContractDocument {
   const document = structuredClone(source);
@@ -93,7 +92,7 @@ export function withVitalsHistory(source: ContractDocument): ContractDocument {
   return document;
 }
 
-/** Operaciones propias agregadas al inventario original, en el orden de su alias. */
+/** Operaciones nuestras que se suman a la lista original, ordenadas por su alias. */
 export const OWN_OPERATIONS = [
   {
     servicio: 'Clínica',

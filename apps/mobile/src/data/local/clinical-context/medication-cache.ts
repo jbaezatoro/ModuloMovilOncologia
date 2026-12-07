@@ -3,7 +3,7 @@ import type { IdentityCache } from '../../../services/session/http-session-types
 import { isUuid } from '../../../services/session/response-checks';
 import { ingestClinicalContextInTransaction } from './clinical-context-ingestion';
 
-/** Explicitly selected REST indication, copied without fabricating missing dose/frequency. */
+/** Indicación elegida desde la API, copiada tal cual, si falta la dosis o la frecuencia, no se inventa. */
 export async function cacheMedicationForReminder(
   db: SqlConnection,
   localPatientId: string,

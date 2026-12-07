@@ -48,7 +48,7 @@ const CIVIL_DATE_REGEX = /^(\d{4})-(\d{2})-(\d{2})$/;
 const TIME_HH_MM_REGEX = /^([01]\d|2[0-3]):([0-5]\d)$/;
 
 /**
- * Valida que una cadena sea una fecha civil real YYYY-MM-DD (incluyendo años bisiestos).
+ * Dice si un texto es una fecha real con formato YYYY-MM-DD (considera los años bisiestos).
  */
 export function isValidCivilDate(value: string | null | undefined): boolean {
   if (typeof value !== 'string') return false;
@@ -68,7 +68,7 @@ export function isValidCivilDate(value: string | null | undefined): boolean {
 }
 
 /**
- * Valida formato de hora 24h HH:mm (00:00 a 23:59).
+ * Dice si un texto es una hora válida HH:mm de 24 horas (00:00 a 23:59).
  */
 export function isValidTimeHhMm(value: string | null | undefined): boolean {
   if (typeof value !== 'string') return false;
@@ -76,7 +76,7 @@ export function isValidTimeHhMm(value: string | null | undefined): boolean {
 }
 
 /**
- * Normaliza una fecha civil o timestamp ISO a YYYY-MM-DD válido, o retorna null.
+ * Convierte una fecha (o fecha con hora ISO) a YYYY-MM-DD; si no es válida, devuelve null.
  */
 export function extractValidCivilDate(
   raw: string | null | undefined,
@@ -97,7 +97,7 @@ export function extractValidCivilDate(
 }
 
 /**
- * Suma `daysToAdd` días civiles a una fecha YYYY-MM-DD válida.
+ * Suma `daysToAdd` días a una fecha YYYY-MM-DD.
  */
 export function addCivilDays(civilDate: string, daysToAdd: number): string {
   if (!isValidCivilDate(civilDate)) {
@@ -116,7 +116,7 @@ export function addCivilDays(civilDate: string, daysToAdd: number): string {
 }
 
 /**
- * Calcula la fecha de término inclusiva para una duración en días:
+ * Calcula el último día de un tratamiento de N días, contando el primero:
  * fechaFin = addCivilDays(fechaInicio, cantidadDias - 1).
  */
 export function calculateInclusiveEndDate(fechaInicio: string, cantidadDias: number): string {
@@ -127,8 +127,8 @@ export function calculateInclusiveEndDate(fechaInicio: string, cantidadDias: num
 }
 
 /**
- * Calcula la cantidad de días civiles inclusivos entre fechaInicio y fechaFin.
- * Retorna null si alguna fecha es inválida o si fechaFin < fechaInicio.
+ * Cuenta los días entre fechaInicio y fechaFin, contando ambos.
+ * Devuelve null si alguna fecha no es válida o si fechaFin es antes que fechaInicio.
  */
 export function getInclusiveDaysBetween(
   fechaInicio: string | null | undefined,
@@ -155,7 +155,7 @@ export interface MedicationDateBounds {
 }
 
 /**
- * Determina las cotas civiles de vigencia a partir de un medicamento del catálogo.
+ * Saca las fechas de inicio y fin en que un medicamento del catálogo está vigente.
  */
 export function resolveMedicationDateBounds(
   medication: { fecha_inicio?: string | null; fecha_fin?: string | null } | null | undefined,
@@ -183,7 +183,7 @@ export function resolveMedicationDateBounds(
 }
 
 /**
- * Aplica una duración inclusiva en días respetando el límite superior del medicamento si existe.
+ * Calcula la fecha de fin a partir de una cantidad de días, sin pasarse del fin del medicamento si lo tiene.
  */
 export function applyInclusiveDurationWithBounds(
   fechaInicio: string,
@@ -204,8 +204,8 @@ export function applyInclusiveDurationWithBounds(
 }
 
 /**
- * Valida un rango de fechas civiles opcionales (fechaInicio, fechaFin) y cotas opcionales.
- * Retorna null si es válido o un mensaje de error en español.
+ * Revisa un rango de fechas (ambas opcionales) y, si los hay, los límites permitidos.
+ * Devuelve null si está bien, o el mensaje de error para mostrar.
  */
 export function validateReminderDateRange(
   fechaInicio: string | null | undefined,
@@ -242,7 +242,7 @@ export function validateReminderDateRange(
 }
 
 /**
- * Detecta a qué plantilla rápida corresponden las horas y días seleccionados.
+ * Dice a qué plantilla rápida corresponden las horas y los días elegidos, si a alguna.
  */
 export function detectMedicationTemplate(
   hours: string[],

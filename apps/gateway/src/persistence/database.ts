@@ -18,8 +18,8 @@ export function transaction<T>(
   return run(db, 'BEGIN', action);
 }
 /**
- * Lectura de solo consulta en que todas las sentencias ven la misma foto de la base
- * (REPEATABLE READ): no toma bloqueos de fila ni espera a una escritura en curso.
+ * Transacción de solo lectura donde todas las consultas ven la base en el mismo momento
+ * (REPEATABLE READ). No bloquea filas ni espera a que termine una escritura.
  */
 export function readSnapshot<T>(
   db: Database,

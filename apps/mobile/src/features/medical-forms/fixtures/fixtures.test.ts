@@ -84,7 +84,6 @@ describe('Cuestionario de Seguimiento Domiciliario ePRO (Fixture)', () => {
     const p9_b_2_vals = p9_b_2?.configuracion?.opciones?.map((o) => o.valor);
     expect(p9_b_2_vals).toEqual(['alivia_bien', 'alivia_parcial', 'no_se_pasa_o_subito']);
 
-    // Módulo 0: P0.1.1 contiene las 5 opciones literales del Word
     const p0_1_1 = SEGUIMIENTO_DOMICILIARIO_PREGUNTAS.find((q) => q.preguntaId === 'P0.1.1');
     expect(p0_1_1?.configuracion?.opciones).toHaveLength(5);
     expect(p0_1_1?.configuracion?.opciones?.map((o) => o.valor)).toEqual([
@@ -99,7 +98,6 @@ describe('Cuestionario de Seguimiento Domiciliario ePRO (Fixture)', () => {
       'cuello, hombro o en todo el brazo',
     );
 
-    // Módulo 3: P3.A.1 a P3.A.3 corresponden exactamente al Word
     const p3_a = SEGUIMIENTO_DOMICILIARIO_PREGUNTAS.find((q) => q.preguntaId === 'P3.A');
     expect(p3_a?.texto).toBe(
       '¿Has tenido diarrea (deposiciones líquidas o sueltas) en las últimas 24 horas?',
@@ -149,7 +147,7 @@ describe('Cuestionario de Seguimiento Domiciliario ePRO (Fixture)', () => {
   });
 
   it('preserva fidelidad 100% con el Word en Módulos 2, 4, 5, 6, 7, 8 y 10', () => {
-    // Módulo 2: P2.1 y P2.4 literales
+    // Módulo 2: P2.1 y P2.4 tal como están en el Word
     const p2_1 = SEGUIMIENTO_DOMICILIARIO_PREGUNTAS.find((q) => q.preguntaId === 'P2.1');
     expect(p2_1?.configuracion?.opciones?.[0]?.etiqueta).toBe(
       'Leves: Siento asco, pero puedo comer y tomar líquidos casi normal.',
@@ -366,7 +364,6 @@ describe('Cuestionario de Seguimiento Domiciliario ePRO (Fixture)', () => {
       answersTodasNo,
     );
 
-    // Madres visibles: P0.1, P1, P2, P3.A, P3.B, P4, P5, P6, P7, P8, P9.A, P9.B (12 madres) + P10 comentario (1) = 13
     expect(visibleQuestions.size).toBe(13);
     expect(visibleQuestions.has('P0.1.1')).toBe(false);
     expect(visibleQuestions.has('P1.1')).toBe(false);

@@ -429,7 +429,7 @@ export function createReminderRepository(
           [timestamp, nextRevision, timestamp, patientId, id],
         );
 
-        // Marcar trabajos futuros no observados como cancelacion_pendiente
+        // Los avisos futuros que aún no se ven quedan en cancelacion_pendiente
         await tx.run(
           `UPDATE notificacion_local
            SET estado = 'cancelacion_pendiente', actualizado_el = ?

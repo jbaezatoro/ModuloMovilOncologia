@@ -106,7 +106,7 @@ describe('Control de pausa y reconexión en runtime', () => {
       '2026-11-05T10:00:00Z',
     ]);
 
-    // Persistir la pausa en storage_control
+    // Guardar la pausa en storage_control
     await db.run("INSERT INTO qc_storage_control(id, value_json) VALUES ('runtime:pause', ?)", [
       JSON.stringify({ code: 'SESION_EXPIRED' }),
     ]);
@@ -135,23 +135,23 @@ describe('Control de pausa y reconexión en runtime', () => {
       database: mockDatabase,
     });
 
-    // 1. Regreso a primer plano (resume(false)) conservando pausa activa -> NO conecta a PowerSync
+    // 1. Regreso a primer plano (resume(false)) conservando pausa activa -> no conecta a PowerSync
     await resume(false);
     expect(connectSpy).not.toHaveBeenCalled();
     expect(store.pauseCode).toBe('SESION_EXPIRED');
 
-    // 2. Reintento de sesión (resume('session')) sin autorización -> NO conecta
+    // 2. Reintento de sesión (resume('session')) sin autorización -> no conecta
     uploadAllowed = false;
     await resume('session');
     expect(connectSpy).not.toHaveBeenCalled();
     expect(store.pauseCode).toBe('SESION_EXPIRED');
 
-    // 3. Reintento general (resume(true)) mientras sesión no está autorizada -> limpia comandos pero guarda de sesión bloquea connect
+    // 3. Reintentar todo (resume(true)) sin sesión válida: libera los registros, pero la revisión de sesión no deja conectar
     await resume(true);
     expect(connectSpy).not.toHaveBeenCalled();
     expect(store.pauseCode).toBeNull();
 
-    // 4. Con sesión autorizada y sin pausa (o regreso a primer plano autorizado) -> CONECTA exitosamente
+    // 4. Con sesión válida y sin pausa (o al volver a la app con sesión válida): SE CONECTA
     uploadAllowed = true;
     await resume(false);
     expect(connectSpy).toHaveBeenCalledTimes(1);
@@ -192,18 +192,18 @@ describe('Ciclo completo de conexión y desconexión unificada (ClinicalConnecti
       database: mockDatabase,
     });
 
-    // 1. Primera reanudación autorizada -> Una llamada a connect()
+    // 1. Primera reanudación con sesión válida: una llamada a connect()
     await controller.resume(false);
     expect(connectSpy).toHaveBeenCalledTimes(1);
     expect(disconnectSpy).toHaveBeenCalledTimes(0);
     expect(controller.isConnected()).toBe(true);
 
-    // 2. Paso a segundo plano -> Una llamada a disconnect()
+    // 2. La app pasa a segundo plano: una llamada a disconnect()
     await controller.disconnect();
     expect(disconnectSpy).toHaveBeenCalledTimes(1);
     expect(controller.isConnected()).toBe(false);
 
-    // 3. Regreso a primer plano -> Segunda llamada a connect()
+    // 3. Se vuelve a la app: segunda llamada a connect()
     await controller.resume(false);
     expect(connectSpy).toHaveBeenCalledTimes(2);
     expect(disconnectSpy).toHaveBeenCalledTimes(1);
@@ -241,7 +241,7 @@ describe('Ciclo completo de conexión y desconexión unificada (ClinicalConnecti
       database: mockDatabase,
     });
 
-    // Disparar tres llamadas concurrentes a resume
+    // Llamar tres veces a resume al mismo tiempo
     const p1 = controller.resume(false);
     const p2 = controller.resume(false);
     const p3 = controller.resume(false);
@@ -293,7 +293,7 @@ describe('Ciclo completo de conexión y desconexión unificada (ClinicalConnecti
     await Promise.resolve();
     expect(connectSpy).toHaveBeenCalledTimes(1);
 
-    // Ocurre una pausa durante la transición asíncrona
+    // Llega una pausa mientras se está conectando
     store.pauseCode = 'SESION_EXPIRED';
 
     resolveConnect();
@@ -340,7 +340,7 @@ describe('Ciclo completo de conexión y desconexión unificada (ClinicalConnecti
     await Promise.resolve();
     expect(connectSpy).toHaveBeenCalledTimes(1);
 
-    // Se solicita desconexión mientras connect está en vuelo
+    // Se solicita desconexión mientras connect está en curso
     const disconnectPromise = controller.disconnect();
 
     resolveConnect();

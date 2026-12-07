@@ -51,8 +51,8 @@ jobs:
           if-no-files-found: error
           retention-days: 14
       - name: Check Expo dependencies
-        # The version check compares against whatever Expo published minutes ago; Expo patches are
-        # updated deliberately in their own PR. The other checks, including duplicates, still run.
+        # Se salta la revisión de versiones porque se compara contra lo último que publicó Expo y cambia según la hora
+        # El resto de las revisiones, incluida la de paquetes duplicados, sí se hace.
         env:
           EXPO_DOCTOR_SKIP_DEPENDENCY_VERSION_CHECK: '1'
         run: pnpm --filter @modulo-movil-oncologia/mobile run doctor

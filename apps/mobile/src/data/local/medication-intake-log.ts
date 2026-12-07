@@ -19,13 +19,13 @@ export interface MedicationIntakeLogEntry {
   medicamento_nombre: string;
   dosis?: string | null;
   fecha_civil: string; // YYYY-MM-DD
-  horario_programado: string; // Identificador del horario programado (ej: '08:00', '20:00', o 'sin_horario#...')
-  es_programado?: number; // 1 para tomas con recordatorio programado, 0 para tomas sin horario programado
+  horario_programado: string; // horario de la toma ('08:00', '20:00') o 'sin_horario#...' si no tenía
+  es_programado?: number; // 1 si la toma tenía recordatorio, 0 si no
   fecha_hora: string; // ISO 8601
   estado: 'taken' | 'omitted';
   notas?: string | null;
   registrado_en: string; // ISO 8601
-  rectificado_en?: string | null; // ISO 8601 cuando se corrige una toma previa
+  rectificado_en?: string | null; // ISO 8601; se llena cuando se corrige una toma
   estado_anterior?: 'taken' | 'omitted' | null;
   notas_anteriores?: string | null;
 }
@@ -104,7 +104,7 @@ export async function logMedicationIntake(
     )
       return;
     if (existing) {
-      // Rectificación: conservar estado y notas previas, y registrar auditoría inmutable
+      // Corrección: se guarda lo que había antes y queda registrado el cambio
       await tx.run(
         `UPDATE qc_medication_intake_log SET
            estado = ?,
@@ -142,7 +142,7 @@ export async function logMedicationIntake(
         ],
       );
     } else {
-      // Registro inicial de la toma
+      // Primera vez que se registra la toma
       const esProgramado =
         entry.es_programado ?? (entry.horario_programado.startsWith('sin_horario') ? 0 : 1);
 

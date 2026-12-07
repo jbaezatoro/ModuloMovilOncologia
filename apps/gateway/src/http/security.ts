@@ -21,7 +21,7 @@ export function corsPolicy(origins: readonly string[]): RequestHandler {
     if (!origin) {
       next();
       return;
-    } // Native Android calls do not need browser CORS.
+    } // La app Android no es un navegador, así que no necesita CORS.
     if (!allowed.has(origin)) throw new GatewayError(403, 'ORIGEN_NO_PERMITIDO');
     res.setHeader('access-control-allow-origin', origin);
     if (req.method !== 'OPTIONS') {

@@ -78,7 +78,7 @@ describe('formularios y persistencia clínica en SQLite', () => {
       TipoPreguntaNoSoportadoError,
     );
 
-    // 2. Ingestión válida
+    // 2. Carga válida
     const validBundle = {
       formularios: [
         {
@@ -111,10 +111,10 @@ describe('formularios y persistencia clínica en SQLite', () => {
 
     await ingestMedicalFormBundle(database, validBundle);
 
-    // 3. Idempotencia ante el mismo lote
+    // 3. Cargar el mismo lote otra vez no cambia nada
     await expect(ingestMedicalFormBundle(database, validBundle)).resolves.not.toThrow();
 
-    // 4. Conflicto de inmutabilidad si cambia el contenido bajo la misma versión
+    // 4. Error si cambia el contenido con la misma versión (no se puede modificar)
     const alteredBundle = {
       formularios: [
         {
@@ -161,7 +161,7 @@ describe('formularios y persistencia clínica en SQLite', () => {
       [patientA],
     );
 
-    // Volver a ejecutar el seed de contexto
+    // Volver a cargar los datos de ejemplo
     await seedPatientContextIfEmpty(database, patientA, patientB);
 
     // Verificar que la asignación sigue estando en 'retirada'
@@ -195,7 +195,7 @@ describe('formularios y persistencia clínica en SQLite', () => {
       'sub-v1-001',
     );
 
-    // Ingestar versión 2.0 con nueva pregunta
+    // Cargar la versión 2.0, que trae una pregunta nueva
     const v2Bundle = {
       formularios: [
         {
@@ -262,7 +262,7 @@ describe('formularios y persistencia clínica en SQLite', () => {
 
     const repoA = createPatientRepository(database, patientA, ids());
 
-    // 1. Guardar borrador con deliveryId estable
+    // 1. Guardar borrador con un deliveryId fijo
     const stableDeliveryId = 'delivery-uuid-123';
     await repoA.saveDraft('form-esas-muestra', '1.0', { esas_dolor: 5 }, stableDeliveryId);
 
@@ -271,7 +271,7 @@ describe('formularios y persistencia clínica en SQLite', () => {
     expect(draft?.entregaId).toBe(stableDeliveryId);
     expect(draft?.respuestas).toEqual({ esas_dolor: 5 });
 
-    // 2. Confirmación atómica
+    // 2. Confirmar todo en un solo paso
     const confirmedId = await repoA.confirmSubmission(
       'form-esas-muestra',
       '1.0',
@@ -280,7 +280,7 @@ describe('formularios y persistencia clínica en SQLite', () => {
     );
     expect(confirmedId).toBe(stableDeliveryId);
 
-    // Borrador consumido en SQLite
+    // El borrador se usó y ya no está en SQLite
     const draftAfter = await repoA.getDraft('form-esas-muestra', '1.0');
     expect(draftAfter).toBeNull();
 
@@ -301,7 +301,7 @@ describe('formularios y persistencia clínica en SQLite', () => {
     expect(queueRow?.tipo_entidad).toBe('respuesta_formulario');
     expect(queueRow?.estado).toBe('pendiente');
 
-    // 3. Idempotencia ante confirmación repetida con mismos datos
+    // 3. Confirmar de nuevo con los mismos datos no cambia nada
     const reconfirmedId = await repoA.confirmSubmission(
       'form-esas-muestra',
       '1.0',
@@ -316,7 +316,7 @@ describe('formularios y persistencia clínica en SQLite', () => {
     );
     expect(queueCount?.total).toBe(1);
 
-    // 4. Conflicto explícito si se reusa deliveryId con respuestas diferentes
+    // 4. Error si se repite el deliveryId con otras respuestas
     await expect(
       repoA.confirmSubmission(
         'form-esas-muestra',
@@ -345,7 +345,7 @@ describe('formularios y persistencia clínica en SQLite', () => {
       'delivery-uuid-viejo',
     );
 
-    // El borrador nuevo NO fue eliminado porque su entrega_id no coincide
+    // El borrador nuevo no fue eliminado porque su entrega_id no coincide
     const draftStillExists = await repoA.getDraft('form-esas-muestra', '1.0');
     expect(draftStillExists).toBeTruthy();
     expect(draftStillExists?.entregaId).toBe('delivery-uuid-nuevo');
@@ -417,10 +417,10 @@ describe('formularios y persistencia clínica en SQLite', () => {
     const formsAfterRetire = await repoA.listAssignedForms();
     expect(formsAfterRetire.map((f) => f.formulario_id)).not.toContain('form-qlq30-muestra');
 
-    // 3. Simular reinicio / re-ejecución del seed demo
+    // 3. Simular que se reinicia la app y se cargan otra vez los datos de ejemplo
     await seedMedicalFormsDemo(database, patientA, patientB);
 
-    // Debe permanecer retirada y no reactivarse por el seed
+    // Debe seguir retirada; la carga de ejemplo no la vuelve a activar
     const assignmentRow = await database.first<{ estado_conocido: string }>(
       `SELECT estado_conocido FROM formulario_asignacion_cache
        WHERE paciente_id = ? AND formulario_id = ? AND version = ?`,
@@ -431,7 +431,7 @@ describe('formularios y persistencia clínica en SQLite', () => {
     const formsAfterSeed = await repoA.listAssignedForms();
     expect(formsAfterSeed.map((f) => f.formulario_id)).not.toContain('form-qlq30-muestra');
 
-    // 4. Incorporación explícita mediante lote sí puede reactivarla
+    // 4. Incorporación explícita con lote sí puede reactivarla
     await ingestMedicalFormBundle(database, {
       asignaciones: [
         {
@@ -532,7 +532,7 @@ describe('formularios y persistencia clínica en SQLite', () => {
     // No debe haber duplicación de la tarjeta del formulario
     const esasCards = assigned.filter((f) => f.formulario_id === 'form-esas-muestra');
     expect(esasCards).toHaveLength(1);
-    // El desempate por id DESC seleccionó deterministicamente sub-tie-2
+    // Al empatar, se eligió sub-tie-2 por tener el id mayor (siempre el mismo)
     expect(esasCards[0].ultima_entrega_id).toBe('sub-tie-2');
   });
 
@@ -568,7 +568,7 @@ describe('formularios y persistencia clínica en SQLite', () => {
 
     const repoA = createPatientRepository(database, patientA, ids());
 
-    // 1. Clave ajena a la definición (ej: pregunta_ajena: 42)
+    // 1. Una respuesta a una pregunta que no existe (por ejemplo, pregunta_ajena: 42)
     await expect(
       repoA.confirmSubmission(
         'form-esas-muestra',
@@ -585,7 +585,7 @@ describe('formularios y persistencia clínica en SQLite', () => {
       "La clave 'pregunta_ajena' no pertenece a la definición de este cuestionario.",
     );
 
-    // Verificar que nada se haya guardado ni encolado
+    // Revisar que no se guardó nada ni se puso en la cola de envío
     const alienSubmissions = await database.all('SELECT * FROM respuesta_formulario WHERE id = ?', [
       'del-alien-key',
     ]);
@@ -642,11 +642,11 @@ describe('formularios y persistencia clínica en SQLite', () => {
     expect(storedAnswers).toHaveProperty('esas_dolor', 3);
     expect(storedAnswers).toHaveProperty('esas_fatiga', 2);
     expect(storedAnswers).toHaveProperty('esas_nauseas', 1);
-    // Respuestas opcionales vacías se normalizan como ausencia
+    // Las respuestas opcionales vacías se guardan como no respondidas
     expect(storedAnswers).not.toHaveProperty('esas_notas');
     expect(storedAnswers).not.toHaveProperty('esas_sintomas_secundarios');
 
-    // Cola de envío también tiene las respuestas normalizadas
+    // La cola de envío también tiene las respuestas ya limpias
     const queue = await database.first<{ payload_json: string }>(
       'SELECT payload_json FROM cola_envio WHERE registro_id = ?',
       [deliveryId],
@@ -691,13 +691,13 @@ describe('formularios y persistencia clínica en SQLite', () => {
     );
 
     // 4. Reabrir el borrador (incluso simulando que transcurrieron horas o días):
-    // CRÍTICO: los metadatos temporales (iniciadoEn, ventanaDesde, ventanaHasta, pasoActual)
-    // NO DEBEN recalcularse.
+    // Clave: los metadatos temporales (iniciadoEn, ventanaDesde, ventanaHasta, pasoActual)
+    // no deben recalcularse.
     const draft2 = await repoA.getOrCreateDailyDraft('form-esas-muestra', '1.0', {
       fechaSeguimiento: '2026-10-18',
       periodoClave: 'dia:2026-10-18',
       zonaHoraria: 'America/Santiago',
-      iniciadoEn: '2026-10-19T99:99:99.999Z', // Contexto nuevo con fecha distinta que NO debe sobreescribir
+      iniciadoEn: '2026-10-19T99:99:99.999Z', // Contexto nuevo con fecha distinta que no debe sobreescribir
       ventanaDesde: '2026-10-19T00:00:00.000Z',
       ventanaHasta: '2026-10-19T23:59:59.000Z',
     });
@@ -728,7 +728,7 @@ describe('formularios y persistencia clínica en SQLite', () => {
     );
     expect(draftAfterConfirm).toBeNull();
 
-    // 7. Verificar que respuesta_formulario contiene los metadatos temporales heredados del borrador
+    // 7. Revisar que respuesta_formulario tiene las fechas que traía el borrador
     const storedSubmission = await database.first<{
       id: string;
       fecha_seguimiento: string;
@@ -757,7 +757,7 @@ describe('formularios y persistencia clínica en SQLite', () => {
 
     const repoA = createPatientRepository(database, patientA, ids());
 
-    // Crear borrador legacy
+    // Crear un borrador del formato antiguo
     await repoA.saveDraft('form-esas-muestra', '1.0', { esas_dolor: 1 }, 'del-legacy-1', 'legacy');
 
     // Crear borrador diario
@@ -784,7 +784,7 @@ describe('formularios y persistencia clínica en SQLite', () => {
 
     const repoA = createPatientRepository(database, patientA, ids());
 
-    // Ejecución paralela masiva
+    // Muchas llamadas al mismo tiempo
     const [d1, d2, d3] = await Promise.all([
       repoA.getOrCreateDailyDraft('form-esas-muestra', '1.0', {
         fechaSeguimiento: '2026-10-18',
@@ -881,7 +881,7 @@ describe('formularios y persistencia clínica en SQLite', () => {
     );
 
     // P1 está en 'no', por lo que P1.1 (síntomas de fiebre) está OCULTA.
-    // Si answers contiene P1.1 con un valor, este debe filtrarse antes de persistir.
+    // Si answers trae P1.1 con un valor, se debe quitar antes de guardar.
     const answersWithHidden: Record<string, string> = {
       'P0.1': 'no',
       P1: 'no',
@@ -910,7 +910,7 @@ describe('formularios y persistencia clínica en SQLite', () => {
 
     const sub = await repoA.getSubmission(confirmedId);
     expect(sub?.respuestas).toHaveProperty('P1', 'no');
-    // P1.1 no debe existir en las respuestas persistidas
+    // P1.1 no debe quedar en las respuestas guardadas
     expect('P1.1' in (sub?.respuestas ?? {})).toBe(false);
     expect(sub?.respuestas).not.toHaveProperty(['P1.1']);
   });
@@ -922,7 +922,7 @@ describe('formularios y persistencia clínica en SQLite', () => {
 
     const repoA = createPatientRepository(database, patientA, ids());
 
-    // Insertar fila histórica sin fecha_seguimiento, confirmada a las 22:00 CLT (01:00 UTC del día siguiente)
+    // Guardar una fila antigua sin fecha_seguimiento, confirmada a las 22:00 de Chile (01:00 UTC del día siguiente)
     // 2026-10-18T22:00:00-03:00 = 2026-10-19T01:00:00.000Z
     const historicalUtcTimestamp = '2026-10-19T01:00:00.000Z';
     await database.run(
@@ -933,12 +933,12 @@ describe('formularios y persistencia clínica en SQLite', () => {
       ['del-hist-utc', patientA, historicalUtcTimestamp, historicalUtcTimestamp],
     );
 
-    // En hora civil de America/Santiago, 2026-10-19T01:00:00.000Z es el día 2026-10-18
+    // En hora de Chile (America/Santiago), 2026-10-19T01:00:00.000Z todavía es el 2026-10-18
     const status = await repoA.getDailyFormStatus('form-esas-muestra', '2026-10-18');
     expect(status.hasSubmittedToday).toBe(true);
     expect(status.lastSubmission?.id).toBe('del-hist-utc');
 
-    // Y para el día 2026-10-19 civil, no debe reportar como entregado
+    // Y el 2026-10-19 (hora de Chile) no debe aparecer como entregado
     const statusNext = await repoA.getDailyFormStatus('form-esas-muestra', '2026-10-19');
     expect(statusNext.hasSubmittedToday).toBe(false);
   });
@@ -953,7 +953,7 @@ describe('formularios y persistencia clínica en SQLite', () => {
     const assigned = await repoA.listAssignedForms();
 
     expect(assigned.length).toBeGreaterThanOrEqual(3);
-    // El primero debe ser 'seguimiento-domiciliario' por periodicidad daily
+    // El primero debe ser 'seguimiento-domiciliario', porque es diario
     expect(assigned[0].formulario_id).toBe('seguimiento-domiciliario');
     expect(assigned[0].periodicidad).toBe('daily');
 
@@ -1009,7 +1009,7 @@ describe('formularios y persistencia clínica en SQLite', () => {
       ['del-today-1', patientA, today],
     );
 
-    // Insertar 12 entregas para otros días posteriores que quedarían antes en un ORDER BY DESC
+    // Guardar 12 entregas de días posteriores, que saldrían primero en un ORDER BY DESC
     for (let i = 19; i <= 30; i++) {
       const otherDay = `2026-10-${i}`;
       await database.run(
@@ -1021,7 +1021,7 @@ describe('formularios y persistencia clínica en SQLite', () => {
       );
     }
 
-    // getDailyFormStatus para today debe encontrar 'del-today-1' sin ser desplazado por el límite
+    // getDailyFormStatus de hoy debe encontrar 'del-today-1' aunque haya muchas otras
     const status = await repoA.getDailyFormStatus('seguimiento-domiciliario', today);
     expect(status.hasSubmittedToday).toBe(true);
     expect(status.lastSubmission?.id).toBe('del-today-1');
@@ -1076,7 +1076,7 @@ describe('formularios y persistencia clínica en SQLite', () => {
 
     expect(firstResult).toBe(draft.entregaId);
 
-    // Reintento: texto sin espacios adicionales o con P1.1 (oculta) añadida accidentalmente
+    // Reintento: el texto sin espacios de más, o con P1.1 (oculta) agregada por error
     const answersRetry = {
       'P0.1': 'no',
       P1: 'no',
@@ -1094,7 +1094,7 @@ describe('formularios y persistencia clínica en SQLite', () => {
       P10: 'Todo tranquilo hoy',
     };
 
-    // No debe lanzar ConflictoEntregaError, debe retornar id idempotentemente
+    // No debe lanzar ConflictoEntregaError; debe devolver el mismo id
     const retryResult = await repoA.confirmDailySubmission(
       {
         formId: 'seguimiento-domiciliario',
@@ -1151,7 +1151,7 @@ describe('formularios y persistencia clínica en SQLite', () => {
       'sub-v1-hist',
     );
 
-    // Ejecutar seedMedicalFormsDemo (debe promover a 1.1.0 de forma idempotente y sin error)
+    // Ejecutar seedMedicalFormsDemo (debe pasar a la 1.1.0 sin error, aunque se repita)
     await expect(seedMedicalFormsDemo(database, patientA, patientB)).resolves.not.toThrow();
 
     // Comprobar estado de asignaciones
@@ -1167,13 +1167,13 @@ describe('formularios y persistencia clínica en SQLite', () => {
     );
     expect(assignV11?.estado_conocido).toBe('activa');
 
-    // La entrega histórica 1.0.0 se recupera intacta
+    // La entrega antigua de la 1.0.0 se lee intacta
     const pastSub = await repoA.getSubmission('sub-v1-hist');
     expect(pastSub).toBeTruthy();
     expect(pastSub?.version).toBe('1.0.0');
     expect(pastSub?.respuestas.P10).toBe('Reporte en v1.0.0');
 
-    // La definición 1.0.0 sigue existiendo en el caché
+    // La definición 1.0.0 sigue guardada
     const defV1 = await repoA.getFormDefinition('seguimiento-domiciliario', '1.0.0');
     expect(defV1).toBeTruthy();
     expect(defV1?.version).toBe('1.0.0');
@@ -1223,7 +1223,7 @@ describe('formularios y persistencia clínica en SQLite', () => {
       'sec-cateter',
     );
 
-    // Se produce la actualización a 1.1.0 (seedMedicalFormsDemo retira la asignación 1.0.0)
+    // Se actualiza a la 1.1.0 (seedMedicalFormsDemo retira la asignación 1.0.0)
     await seedMedicalFormsDemo(database, patientA, patientB);
 
     // getDailyFormStatus reporta que existe un borrador activo y conserva versión 1.0.0
@@ -1233,7 +1233,7 @@ describe('formularios y persistencia clínica en SQLite', () => {
     expect(status.activeDraft?.periodo_clave).toBe(periodKey);
     expect(status.activeDraft?.entrega_id).toBe(draftV1.entregaId);
 
-    // Continuar el borrador usando la identidad detectada
+    // Seguir con el borrador usando los datos que se encontraron
     const continuedDraft = await repoA.getOrCreateDailyDraft(
       status.activeDraft!.formulario_id,
       status.activeDraft!.version,
@@ -1243,7 +1243,7 @@ describe('formularios y persistencia clínica en SQLite', () => {
     expect(continuedDraft.version).toBe('1.0.0');
     expect(continuedDraft.respuestas['P0.1']).toBe('no');
 
-    // Confirmar la entrega en 1.0.0 debe tener éxito gracias a la regla de continuidad de borrador retirado
+    // Confirmar en la 1.0.0 debe funcionar, porque un borrador empezado se puede terminar aunque la versión se haya retirado
     const validV1Answers = {
       'P0.1': 'no',
       P1: 'no',
@@ -1326,7 +1326,7 @@ describe('formularios y persistencia clínica en SQLite', () => {
     expect(status.hasActiveDraft).toBe(true);
     expect(status.activeDraft?.version).toBe('1.0.0');
 
-    // Descartar utilizando la identidad exacta del borrador (1.0.0, periodKey)
+    // Descartar usando los datos exactos del borrador (1.0.0, periodKey)
     await repoA.discardDraft(
       status.activeDraft!.formulario_id,
       status.activeDraft!.version,
@@ -1340,7 +1340,7 @@ describe('formularios y persistencia clínica en SQLite', () => {
     const statusAfterDiscard = await repoA.getDailyFormStatus('seguimiento-domiciliario', today);
     expect(statusAfterDiscard.hasActiveDraft).toBe(false);
 
-    // Ahora puede iniciar un nuevo seguimiento limpio con la versión activa 1.1.0
+    // Ahora se puede empezar un seguimiento nuevo con la versión activa 1.1.0
     const newDraftV11 = await repoA.getOrCreateDailyDraft(
       'seguimiento-domiciliario',
       SEGUIMIENTO_DOMICILIARIO_VERSION,
@@ -1388,10 +1388,10 @@ describe('formularios y persistencia clínica en SQLite', () => {
       ventanaHasta: `${yesterday}T15:00:00.000Z`,
     });
 
-    // Upgrade hoy
+    // Hoy se actualiza la versión
     await seedMedicalFormsDemo(database, patientA, patientB);
 
-    // Consulta de hoy: detecta olderDraft en 1.0.0
+    // Al consultar hoy, encuentra un borrador anterior (olderDraft) en 1.0.0
     const today = '2026-10-18';
     const status = await repoA.getDailyFormStatus('seguimiento-domiciliario', today);
     expect(status.hasOlderDraft).toBe(true);
@@ -1440,7 +1440,7 @@ describe('formularios y persistencia clínica en SQLite', () => {
     expect(sub?.version).toBe('1.0.0');
     expect(sub?.fecha_seguimiento).toBe(yesterday);
 
-    // Y el borrador anterior fue removido
+    // Y el borrador anterior se borró
     const checkStatus = await repoA.getDailyFormStatus('seguimiento-domiciliario', today);
     expect(checkStatus.hasOlderDraft).toBe(false);
   });
@@ -1535,7 +1535,7 @@ describe('formularios y persistencia clínica en SQLite', () => {
     // Guardar borrador en 1.0.0
     await repoA.saveDraft('seguimiento-domiciliario', '1.0.0', answers, deliveryId);
 
-    // Upgrade: retira la asignación 1.0.0
+    // Actualización: se retira la asignación 1.0.0
     await seedMedicalFormsDemo(database, patientA, patientB);
 
     // Primera confirmación: consume el borrador y crea la respuesta
@@ -1547,7 +1547,7 @@ describe('formularios y persistencia clínica en SQLite', () => {
     );
     expect(firstResult).toBe(deliveryId);
 
-    // Segunda confirmación (reintento idéntico): debe devolver el mismo ID idempotentemente
+    // Segunda confirmación (el mismo reintento): debe devolver el mismo id
     const retryResult = await repoA.confirmSubmission(
       'seguimiento-domiciliario',
       '1.0.0',
@@ -1597,10 +1597,10 @@ describe('formularios y persistencia clínica en SQLite', () => {
     // Guardar borrador inicial en 1.0.0 con originalDeliveryId
     await repoA.saveDraft('seguimiento-domiciliario', '1.0.0', originalAnswers, originalDeliveryId);
 
-    // Upgrade: retira la asignación 1.0.0
+    // Actualización: se retira la asignación 1.0.0
     await seedMedicalFormsDemo(database, patientA, patientB);
 
-    // Intentar cambiar el deliveryId sobre la asignación retirada debe ser rechazado
+    // Cambiar el deliveryId en una asignación retirada debe rechazarse
     const otherDeliveryId = 'del-other-uuid';
     await expect(
       repoA.saveDraft(

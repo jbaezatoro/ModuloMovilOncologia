@@ -37,7 +37,7 @@ describe('contexto y perfil clínico offline', () => {
     expect(JSON.parse(treatmentA?.parametros_json ?? '{}').ciclo_actual).toBe(3);
     expect(JSON.parse(treatmentB?.parametros_json ?? '{}').ciclo_actual).toBe(1);
 
-    // La caché de código de vinculación inicia vacía hasta recibir uno del servicio/simulador
+    // El código de vinculación guardado empieza vacío hasta que llega uno del servidor o simulador
     const codeA = await repoA.linkCode();
     const codeB = await repoB.linkCode();
     expect(codeA).toBeNull();
@@ -61,7 +61,7 @@ describe('contexto y perfil clínico offline', () => {
     expect(updated?.email).toBe('paciente.a.nuevo@quimiocare.test');
     expect(updated?.rut).toBe('11.111.111-K');
 
-    // SQLite almacena el código canónico (6 caracteres alfanuméricos sin espacios)
+    // SQLite guarda el código limpio (6 letras o números, sin espacios)
     const expiresAt = new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString();
     await repoA.saveLinkCode({
       codigo: 'SRV 891',

@@ -258,7 +258,7 @@ export function MedicalFormDetailScreen() {
   const [detailError, setDetailError] = useState<string | null>(null);
   const [loadAttempt, setLoadAttempt] = useState(0);
 
-  // Carga atómica de definición y borrador desde SQLite sólo cuando el almacenamiento esté listo
+  // Cuando la base está lista, se cargan juntos el formulario y su borrador desde SQLite
   useEffect(() => {
     if (!repository || !patientId || !id || !formStorageReady) return;
     let mounted = true;
@@ -278,7 +278,7 @@ export function MedicalFormDetailScreen() {
         const draft = await repository!.getDraft(def.formulario_id, def.version);
         if (!mounted) return;
 
-        // Publicar ambos juntos de manera atómica
+        // Se muestran los dos a la vez, para no ver uno sin el otro
         setFormDef(def);
         if (draft) {
           setAnswers(draft.respuestas);
@@ -543,7 +543,7 @@ export function MedicalFormDetailScreen() {
     }
   }
 
-  // Vista de Revisión y Confirmación
+  // Pantalla de revisión y confirmación
   if (isReviewing) {
     return (
       <Screen mascotPose="explicacion" title={`Revisión: ${formDef.titulo}`}>

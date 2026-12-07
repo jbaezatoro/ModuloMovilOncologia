@@ -7,7 +7,7 @@ import { readConfig } from '../src/config.js';
 
 const scriptUrl = new URL('../src/docs/preparation-auth.js', import.meta.url);
 const script = await readFile(scriptUrl, 'utf8');
-// El nombre real del archivo permite que la cobertura V8 atribuya la ejecución en el sandbox.
+// Se usa el nombre real del archivo para que la cobertura sepa a qué archivo corresponde lo que corre en el sandbox.
 const scriptFile = fileURLToPath(scriptUrl);
 const root = '/quimiocare/docs/preparacion/';
 const issuer = 'https://auth.example/auth/v1';

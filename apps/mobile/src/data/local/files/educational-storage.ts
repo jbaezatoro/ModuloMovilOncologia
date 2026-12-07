@@ -13,7 +13,7 @@ import {
 } from './resource-storage';
 
 export const MAX_EDUCATIONAL_MEDIA_BYTES = 5 * 1024 * 1024; // 5 MiB (5,242,880 bytes)
-export const MAX_EDUCATIONAL_IMAGE_PIXELS = 8_000_000; // 8 Megapíxeles
+export const MAX_EDUCATIONAL_IMAGE_PIXELS = 8_000_000; // 8 megapíxeles
 
 const defaultExpoAdapter = new ExpoFileStorageAdapter();
 
@@ -64,8 +64,8 @@ export interface SaveMediaResult {
 }
 
 /**
- * Comprueba si un nombre de archivo corresponde a un recurso educativo
- * en cualquiera de los formatos soportados: .md, .png, .jpg, .jpeg.
+ * Dice si un nombre de archivo es de un recurso educativo en alguno de los formatos aceptados
+ * (.md, .png, .jpg, .jpeg).
  */
 export function isMediaFileForContent(
   fileName: string,
@@ -96,8 +96,8 @@ export function isMediaFileForContent(
 }
 
 /**
- * Valida estrictamente que una ruta pertenezca al directorio del paciente activo y no
- * acceda a rutas de otros pacientes o del sistema mediante path traversal.
+ * Revisa que una ruta esté dentro de la carpeta del paciente activo y no apunte a otro
+ * paciente ni salga de la carpeta con «../».
  */
 export function isPathInPatientMediaDirectory(
   ruta: string,
@@ -134,15 +134,15 @@ export function isPathInPatientMediaDirectory(
 }
 
 /**
- * Coordinador de guardado multimedia seguro con compensación y exclusión mutua por paciente:
- * 1. Coordina con withPatientResourceLock para evitar carreras concurrentes.
- * 2. Registra tanto .tmp como el destino final en activeWrites.
- * 3. Asigna nombre único con UUID y calcula el SHA-256 sobre los bytes reales.
- * 4. Escribe el temporal y lo mueve a destino con overwrite: false para prevenir colisiones.
- * 5. Ejecuta persistencia en base de datos.
- * 6. dbCommitted cambia ESTRICTAMENTE DESPUÉS del COMMIT real.
- * 7. En caso de fallo antes del commit, la compensación elimina EXCLUSIVAMENTE los archivos creados por este intento
- *    y limpia temporales parciales si existen en disco.
+ * Guarda una imagen educativa de forma segura, de a una a la vez por paciente:
+ * 1. Toma el candado del paciente (withPatientResourceLock).
+ * 2. Anota el .tmp y el archivo final en activeWrites, para que la limpieza no los borre.
+ * 3. Le da un nombre único con UUID y calcula el SHA-256 de los bytes reales.
+ * 4. Escribe el temporal y lo mueve al nombre final sin reemplazar (overwrite: false).
+ * 5. Guarda la fila en la base de datos.
+ * 6. dbCommitted se marca SOLO después de que la base confirmó (COMMIT).
+ * 7. Si algo falla antes de eso, borra SOLO los archivos que creó este intento, incluidos
+ *    los temporales a medio escribir.
  */
 export interface ImageDimensions {
   width: number;
@@ -151,14 +151,14 @@ export interface ImageDimensions {
 }
 
 /**
- * Parsea y valida la cabecera binaria de imágenes PNG o JPEG para extraer sus dimensiones exactas.
+ * Lee el encabezado de una imagen PNG o JPEG para saber su ancho y alto exactos.
  */
 export function parseImageHeader(bytes: Uint8Array): ImageDimensions {
   if (bytes.length < 8) {
     throw new Error('Archivo corrupto o incompleto: cabecera binaria insuficiente.');
   }
 
-  // PNG magic bytes: 89 50 4E 47 0D 0A 1A 0A
+  // Un PNG siempre empieza con 89 50 4E 47 0D 0A 1A 0A
   const isPng =
     bytes[0] === 0x89 &&
     bytes[1] === 0x50 &&
@@ -174,15 +174,15 @@ export function parseImageHeader(bytes: Uint8Array): ImageDimensions {
       throw new Error('Cabecera PNG incompleta para extraer dimensiones IHDR.');
     }
     const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.byteLength);
-    const width = view.getUint32(16, false); // big-endian
-    const height = view.getUint32(20, false); // big-endian
+    const width = view.getUint32(16, false); // leído de mayor a menor (big-endian)
+    const height = view.getUint32(20, false); // leído de mayor a menor (big-endian)
     if (width === 0 || height === 0) {
       throw new Error('Dimensiones PNG inválidas en cabecera IHDR.');
     }
     return { width, height, format: 'png' };
   }
 
-  // JPEG magic bytes: FF D8 FF
+  // Un JPEG siempre empieza con FF D8 FF
   const isJpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
   if (isJpeg) {
     let offset = 2;
@@ -239,7 +239,7 @@ export function parseImageHeader(bytes: Uint8Array): ImageDimensions {
 }
 
 /**
- * Genera un buffer binario mínimo de PNG válido con dimensiones específicas para pruebas o fixtures sintéticos.
+ * Crea un PNG mínimo válido del tamaño pedido, para pruebas.
  */
 export function createMinimalPng(width = 10, height = 10): Uint8Array {
   const buffer = new Uint8Array(33);
@@ -254,7 +254,7 @@ export function createMinimalPng(width = 10, height = 10): Uint8Array {
 }
 
 /**
- * Genera un buffer binario mínimo de JPEG válido con dimensiones específicas para pruebas o fixtures sintéticos.
+ * Crea un JPEG mínimo válido del tamaño pedido, para pruebas.
  */
 export function createMinimalJpeg(width = 10, height = 10): Uint8Array {
   const buffer = new Uint8Array(17);
@@ -306,7 +306,7 @@ export async function saveEducationalMediaWithCompensation(
     throw new Error('El archivo supera el tamaño máximo permitido de 5 MB.');
   }
 
-  // Validación estricta de cabecera binaria y resolución sin depender de opciones opcionales
+  // Siempre se revisa el encabezado y el tamaño de la imagen, sin importar las opciones
   const dimensions = parseImageHeader(rawBytes);
   if (formato === 'png' && dimensions.format !== 'png') {
     throw new Error('La cabecera binaria no corresponde a una imagen PNG válida.');
@@ -326,7 +326,7 @@ export async function saveEducationalMediaWithCompensation(
   const adapter = params.adapter ?? defaultExpoAdapter;
 
   return withPatientResourceLock(pacienteId, async () => {
-    // Identificar la ruta anterior dentro del bloqueo de exclusión mutua
+    // Con el candado tomado, se busca la ruta del archivo anterior
     const previousRutaLocal = params.getPreviousRutaLocal
       ? await params.getPreviousRutaLocal()
       : params.previousRutaLocal;
@@ -345,7 +345,7 @@ export async function saveEducationalMediaWithCompensation(
     const tmpUri = `${baseDirClean}/${token}.tmp`;
     const finalUri = `${baseDirClean}/${token}.${extension}`;
 
-    // Cálculo estricto de SHA-256 sobre los bytes reales
+    // SHA-256 de los bytes reales
     const sha256 = await computeSha256(rawBytes);
     if (params.expectedSha256 !== undefined && sha256 !== params.expectedSha256)
       throw new Error('La huella SHA-256 de la imagen no coincide con la publicación.');
@@ -353,14 +353,14 @@ export async function saveEducationalMediaWithCompensation(
       throw new Error('El nombre temporal de la imagen no es seguro.');
     params.assertContext?.();
 
-    // Proteger temporal y destino en activeWrites
+    // Se anotan el temporal y el final en activeWrites
     const unregister = registerActiveWrite([tmpUri, finalUri]);
 
     let finalFileCreated = false;
     let dbCommitted = false;
 
     try {
-      // 1. Escritura en temporal
+      // 1. Se escribe el temporal
       if (typeof adapter.writeBinary === 'function') {
         await adapter.writeBinary(tmpUri, rawBytes);
       } else {
@@ -375,12 +375,12 @@ export async function saveEducationalMediaWithCompensation(
       }
       params.assertContext?.();
 
-      // 2. Mover temporal a destino final sin sobrescritura (rechaza colisión)
+      // 2. Se mueve al nombre final sin reemplazar nada (si ya existe, falla)
       await adapter.moveFile(tmpUri, finalUri, { overwrite: false });
       finalFileCreated = true;
       params.assertContext?.();
 
-      // 3. Confirmar persistencia en SQLite
+      // 3. Se guarda en SQLite
       await params.persistCopyInTx({
         rutaLocal: finalUri,
         formato,
@@ -398,11 +398,11 @@ export async function saveEducationalMediaWithCompensation(
         },
       });
 
-      // 4. dbCommitted cambia ESTRICTAMENTE DESPUÉS del COMMIT real
+      // 4. dbCommitted se marca SOLO después del COMMIT
       dbCommitted = true;
 
-      // 5. Tras confirmar la nueva copia y su transacción en SQLite,
-      // limpiar el archivo anterior reemplazado si existía y difiere del nuevo
+      // 5. Con la copia nueva confirmada en SQLite, se borra el archivo anterior si existía
+      // y es distinto del nuevo
       if (previousRutaLocal && previousRutaLocal !== finalUri) {
         const normPrev = previousRutaLocal.replace(/\\/g, '/');
         const normFinal = finalUri.replace(/\\/g, '/');
@@ -422,7 +422,7 @@ export async function saveEducationalMediaWithCompensation(
               }
             }
           } catch {
-            // Ignorar fallo de limpieza no crítica de archivo anterior
+            // Si no se puede borrar el anterior, no es grave
           }
         }
       }
@@ -433,24 +433,22 @@ export async function saveEducationalMediaWithCompensation(
         sha256,
       };
     } catch (error) {
-      // 5. Compensación: si la base de datos no confirmó el commit,
-      // eliminar EXCLUSIVAMENTE los archivos creados por este intento
+      // Si la base no alcanzó a confirmar, se borran SOLO los archivos que creó este intento
       if (!dbCommitted) {
         if (finalFileCreated) {
           try {
             await adapter.deleteFile(finalUri);
           } catch {
-            // Ignorar fallo en borrado de compensación
+            // Si no se puede borrar, se sigue igual
           }
         }
-        // Limpieza de temporal: si la escritura falló a mitad o antes de mover,
-        // eliminar el temporal si existe en disco (cubre escrituras parciales)
+        // Si la escritura falló a mitad o antes de mover, se borra el temporal si quedó
         try {
           if (await adapter.exists(tmpUri)) {
             await adapter.deleteFile(tmpUri);
           }
         } catch {
-          // Ignorar fallo en borrado del temporal
+          // Si no se puede borrar, se sigue igual
         }
       }
       throw error;

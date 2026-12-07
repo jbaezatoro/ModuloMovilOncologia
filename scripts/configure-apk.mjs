@@ -1,7 +1,8 @@
-// Public compile-time values only. No server password or Google client secret belongs in an APK.
+// Escribe la configuración pública con la que se compila el APK.
+// Ninguna contraseña del servidor ni secreto de Google puede ir dentro de un APK.
 import { appendFileSync } from 'node:fs';
 const profile = process.env.EXPO_PUBLIC_APP_ENV;
-// Every APK is the university build: Google OAuth and the institutional HTTPS server.
+// Todos los APK son la versión universitaria: inicio con Google y servidor HTTPS de la universidad.
 if (profile !== 'universidad-demo')
   throw new Error('The APK workflow only builds the universidad-demo profile.');
 const university = true;
@@ -10,7 +11,7 @@ if (reviewFlag !== undefined && reviewFlag !== 'true' && reviewFlag !== 'false')
   throw new Error('The triage review flag must be true or false.');
 const values = {
   EXPO_PUBLIC_DEMO_MODE: university ? 'false' : 'true',
-  // Both profiles are academic demonstrations; draft clinical recommendations stay disabled.
+  // Ambos perfiles son demostraciones académicas, así que las recomendaciones clínicas en borrador quedan apagadas.
   EXPO_PUBLIC_P07_SYNTHETIC_REVIEW: reviewFlag ?? 'true',
 };
 if (university) {
@@ -43,14 +44,14 @@ if (university) {
   try {
     isPublic ||= JSON.parse(Buffer.from(key.split('.')[1], 'base64url').toString()).role === 'anon';
   } catch {
-    /* publishable keys have no JWT payload */
+    /* las claves públicas no traen contenido JWT */
   }
   if (!isPublic || /\s/.test(key))
     throw new Error('Only publishable/anon public Auth keys may enter an APK.');
   Object.assign(values, {
     EXPO_PUBLIC_CLINICAL_URL: base.origin + '/quimiocare',
     EXPO_PUBLIC_GATEWAY_URL: base.origin + '/quimiocare-backend',
-    // The SDK appends /sync/stream to this service base URL.
+    // El SDK de PowerSync agrega /sync/stream a esta dirección por su cuenta.
     EXPO_PUBLIC_POWERSYNC_URL: base.origin + '/quimiocare-backend',
     EXPO_PUBLIC_AUTH_URL: issuer,
     EXPO_PUBLIC_AUTH_ISSUER: issuer,

@@ -4,7 +4,8 @@ import { SessionFailure } from './http-session-types';
 import { object } from './response-checks';
 
 const DAY = 86_400_000;
-// No GET exists. After an ambiguous POST, a code created by the server expires within this window.
+// No hay forma de consultar el código (no existe un GET). Si no se sabe si el POST llegó,
+// un código que el servidor haya creado vence dentro de este plazo.
 const UNKNOWN_WINDOW = DAY + 60_000;
 export type LinkCodeState =
   | { kind: 'empty' }
@@ -17,14 +18,14 @@ export type LinkCodeState =
       conflict?: boolean;
     };
 
-/** Una sola solicitud a la vez por cuenta dentro de la app, aunque haya varios clientes. */
+/** Solo una solicitud a la vez por cuenta dentro de la app, aunque haya varios clientes. */
 const inFlight = new Map<string, Promise<LinkCodeState>>();
 
 /**
- * Stored only in the encrypted database belonging to this owner/environment.
+ * Se guarda solo en la base cifrada de esta cuenta y entorno.
  *
- * C-05 returns 409 while a pending code is still valid, so a retry can never create a second
- * code. An uncertain state (lost response) can therefore always be retried by the patient.
+ * C-05 responde 409 mientras haya un código vigente, así que reintentar nunca crea un segundo
+ * código. Por eso, si se perdió la respuesta, el paciente siempre puede volver a intentar.
  */
 export function createLinkCodeClient(
   connection: SqlConnection,
@@ -78,7 +79,7 @@ export function createLinkCodeClient(
     );
     assert();
   }
-  /** Vuelve al estado anterior a la solicitud: consta que el servidor no creó ningún código. */
+  /** Vuelve a como estaba antes de pedir: se sabe que el servidor no creó ningún código. */
   async function release(previous: string | null) {
     assert();
     if (previous === null) await connection.run('DELETE FROM qc_storage_control WHERE id=?', [key]);
@@ -88,7 +89,7 @@ export function createLinkCodeClient(
         key,
       ]);
   }
-  /** Sin respuesta del servidor no consta que no se creó: queda incierto y se puede reintentar. */
+  /** Sin respuesta del servidor no se sabe si se creó o no: queda en duda y se puede reintentar. */
   function unanswered(failure: unknown): boolean {
     if (!(failure instanceof SessionFailure)) return true;
     if (failure.kind === 'expired' || failure.kind === 'denied') return false;
@@ -107,7 +108,7 @@ export function createLinkCodeClient(
     let existing: LinkCodeState = { kind: 'empty' };
     let previous: string | null = null;
     let reservation: Extract<LinkCodeState, { kind: 'uncertain' }> | null = null;
-    // Reserve durably inside a transaction before POST, so a crash keeps the uncertainty.
+    // Se anota la solicitud en la base antes del POST, para que si la app se cae se sepa que quedó en duda.
     await connection.transaction(async (tx) => {
       assert();
       const row = await tx.first<{ value_json: string }>(
@@ -123,7 +124,7 @@ export function createLinkCodeClient(
         }
       }
       const requestedAt = new Date(now()).toISOString();
-      // A retry keeps the original window: a code created by the lost request expires within it.
+      // El reintento mantiene el plazo original: un código creado por la petición perdida vence dentro de él.
       reservation = {
         kind: 'uncertain',
         requestedAt,

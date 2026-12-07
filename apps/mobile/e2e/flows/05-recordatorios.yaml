@@ -1,4 +1,4 @@
-# Abre los recordatorios por enlace profundo y vuelve al inicio.
+# Abre los recordatorios con un enlace directo (quimiocare://) y vuelve al inicio.
 appId: cl.ubiobio.quimiocare
 name: Recordatorios
 tags: [avisos]

@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# GitHub-hosted runner only. Not called during local preparation.
+# Solo corre en los runners de GitHub, no se usa al preparar el entorno local.
 set -euo pipefail
 umask 077
 [[ "$(printenv GITHUB_REF)" == refs/heads/main && "$(printenv GITHUB_EVENT_NAME)" == push ]] || { echo 'Main push required' >&2; exit 1; }
@@ -15,12 +15,13 @@ printf '%s\n' "$SSH_KEY" > "$temp/key"
 printf '%s\n' "$SSH_KNOWN_HOSTS" > "$temp/known_hosts"
 chmod 600 "$temp/key" "$temp/known_hosts"
 target="$SSH_USER@$SSH_HOST"
-# These variables expand on the REMOTE host, not on the GitHub runner.
+# Estas variables se resuelven en el servidor REMOTO, no en el runner de GitHub.
 # shellcheck disable=SC2016
 remote_setup='export PATH="$HOME/.local/bin:$PATH"; export XDG_RUNTIME_DIR="/run/user/$(id -u)"; export DBUS_SESSION_BUS_ADDRESS="unix:path=$XDG_RUNTIME_DIR/bus";'
 opts=(-i "$temp/key" -o "UserKnownHostsFile=$temp/known_hosts" -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=15 -o ServerAliveInterval=15 -o ServerAliveCountMax=4)
 cleanup() {
- # No database, media, environment or volume deletion. Only this run's ephemeral registry credential.
+ # Al salir solo se borra la credencial temporal del registro de esta ejecución.
+ # Nunca se borran bases de datos, archivos, configuración ni volúmenes.
  ssh "${opts[@]}" -p "$SSH_PORT" "$target" "rm -f \"\$HOME/quimiocare/releases/$release_id/registry-auth.json\"" || true
  rm -f "$temp/key" "$temp/known_hosts"
  rmdir "$temp"
@@ -28,6 +29,7 @@ cleanup() {
 trap cleanup EXIT
 ssh "${opts[@]}" -p "$SSH_PORT" "$target" "set -eu; $remote_setup python3 -c 'import sys; sys.exit(0 if sys.version_info >= (3, 10) else \"Python 3.10+ required in deployment PATH\")'; umask 077; mkdir -p \"\$HOME/quimiocare/releases/$release_id\"; test -f \"\$HOME/quimiocare/shared/universidad.env\""
 scp "${opts[@]}" -P "$SSH_PORT" build/universidad-release.tar.gz "$target:quimiocare/releases/$release_id/bundle.tar.gz"
-# The ephemeral GITHUB_TOKEN has package read access for this repository; no registry PAT is stored in dotenv.
+# El GITHUB_TOKEN temporal basta para leer las imágenes de este repositorio,
+# así que no se guarda ningún token personal (PAT) en archivos .env.
 printf '%s' "$REGISTRY_TOKEN" | ssh "${opts[@]}" -p "$SSH_PORT" "$target" "$remote_setup podman login ghcr.io --authfile \"\$HOME/quimiocare/releases/$release_id/registry-auth.json\" --username '$REGISTRY_USER' --password-stdin >/dev/null"
 ssh "${opts[@]}" -p "$SSH_PORT" "$target" "set -eu; $remote_setup cd \"\$HOME/quimiocare/releases/$release_id\"; tar -xzf bundle.tar.gz; sha256sum --strict -c SHA256SUMS; export REGISTRY_AUTH_FILE=\"\$PWD/registry-auth.json\"; QC_INSTALL_AUTHORIZED=yes bash infra/universidad/scripts/deploy.sh \"\$PWD\""

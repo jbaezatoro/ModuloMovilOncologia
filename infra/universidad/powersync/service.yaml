@@ -1,5 +1,5 @@
-# PowerSync Service 1.27.1 - Configuración Despliegue Universitario
-# Variables inyectadas por entorno Podman / Systemd Quadlet
+# Configuración de PowerSync Service 1.27.1 para el servidor de la universidad.
+# Las variables las entrega Podman a través de systemd (Quadlet).
 
 replication:
   connections:
@@ -17,7 +17,7 @@ sync_config:
   path: /config/sync-config.yaml
 
 client_auth:
-  # Supabase Auth JWKS dinámico verificado por asimetría (RS256 / ES256)
+  # Los JWT se verifican con las claves públicas (JWKS) de Supabase Auth, firmadas con RS256 o ES256
   jwks_uri: !env PS_JWKS_URI
   audience:
     - authenticated

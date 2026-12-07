@@ -56,9 +56,8 @@ export function getPatientReportDirectory(pacienteId: string): Directory {
 }
 
 /**
- * Resuelve de forma segura un archivo de reporte dentro del directorio exclusivo
- * del paciente activo. Valida el nombre de archivo y rechaza cualquier URI que
- * apunte a otro paciente o fuera de la carpeta canónica.
+ * Arma la ruta de un reporte dentro de la carpeta del paciente activo. Revisa el nombre del
+ * archivo y rechaza cualquier ruta que apunte a otro paciente o fuera de su carpeta.
  */
 export function resolvePatientReportFile(
   pacienteId: string,
@@ -97,8 +96,8 @@ export interface PatientReportItem {
 }
 
 /**
- * Adaptador abstracto de almacenamiento binario para desacoplar operaciones de sistema
- * de archivos de la lógica de negocio y permitir pruebas de integración y simulación de fallos.
+ * Interfaz para leer y escribir archivos. Separa el manejo de archivos del resto de la lógica,
+ * para poder probarlo y simular fallas.
  */
 export interface BinaryReportStorageAdapter {
   writeBytes(fileUri: string, bytes: Uint8Array): Promise<number | void>;
@@ -183,8 +182,8 @@ export class ExpoBinaryReportStorageAdapter implements BinaryReportStorageAdapte
 const defaultAdapter = new ExpoBinaryReportStorageAdapter();
 
 /**
- * Bloqueo de almacenamiento por paciente para serializar selección de nombre,
- * publicación y reemplazo de archivos, impidiendo colisiones y sobreescrituras concurrentes.
+ * Candado por paciente: elegir nombre, publicar y reemplazar reportes se hace de a una operación
+ * a la vez, para que dos no choquen ni se sobrescriban.
  */
 const patientReportLocks = new Map<string, Promise<unknown>>();
 
@@ -220,8 +219,8 @@ interface PendingCleanupItem {
 }
 
 /**
- * Registro de archivos de reportes antiguos cuya eliminación inmediata falló.
- * Se conserva en memoria durante la sesión activa con su paciente asociado para coordinar bloqueos.
+ * Reportes antiguos que no se pudieron borrar al primer intento.
+ * Se guardan en memoria, junto a su paciente, mientras dure la sesión, para reintentar después.
  */
 const pendingReportCleanups = new Map<string, PendingCleanupItem>();
 
@@ -239,11 +238,11 @@ export function clearPendingReportCleanups(): void {
 }
 
 /**
- * Ejecuta la eliminación de reportes pendientes.
- * Si se especifica `heldLockPatientId`, procesa EXCLUSIVAMENTE los pendientes de ese paciente,
- * sin intentar adquirir bloqueos de otros pacientes para prevenir deadlocks cruzados (A/B).
- * Si no se especifica (invocación global), agrupa los pendientes por paciente
- * y procesa un paciente a la vez bajo su bloqueo correspondiente de forma estrictamente serializada.
+ * Reintenta borrar los reportes pendientes.
+ * Si viene `heldLockPatientId` (ya se tiene el candado de ese paciente), solo borra los de él,
+ * sin pedir el candado de otro paciente, así A y B nunca quedan esperándose mutuamente.
+ * Si no viene, agrupa los pendientes por paciente y los borra de un paciente a la vez,
+ * tomando el candado de cada uno.
  */
 export async function flushPendingReportCleanups(
   adapter: BinaryReportStorageAdapter = defaultAdapter,
@@ -262,13 +261,13 @@ export async function flushPendingReportCleanups(
         pendingReportCleanups.delete(entry.uri);
         cleaned++;
       } catch {
-        // Permanece pendiente para el próximo reintento
+        // Queda pendiente para el próximo intento
       }
     }
     return cleaned;
   }
 
-  // Invocación global: agrupar por paciente y procesar un paciente a la vez
+  // Sin paciente indicado: se agrupan por paciente y se procesa uno a la vez
   const entries = Array.from(pendingReportCleanups.values());
   const byPatient = new Map<string, PendingCleanupItem[]>();
   const unassigned: PendingCleanupItem[] = [];
@@ -295,7 +294,7 @@ export async function flushPendingReportCleanups(
           pendingReportCleanups.delete(entry.uri);
           cleaned++;
         } catch {
-          // Permanece pendiente
+          // Queda pendiente
         }
       }
     });
@@ -309,7 +308,7 @@ export async function flushPendingReportCleanups(
       pendingReportCleanups.delete(entry.uri);
       cleaned++;
     } catch {
-      // Permanece pendiente
+      // Queda pendiente
     }
   }
 
@@ -317,8 +316,7 @@ export async function flushPendingReportCleanups(
 }
 
 /**
- * Helper interno que ejecuta la limpieza de temporales huérfanos asumiendo
- * que el invocador ya retiene el bloqueo de almacenamiento del paciente.
+ * Borra los archivos temporales abandonados. Quien la llama ya debe tener el candado del paciente.
  */
 async function cleanOrphanedTempReportsInternal(
   pacienteId: string,
@@ -336,20 +334,19 @@ async function cleanOrphanedTempReportsInternal(
           await adapter.deleteFile(entry.uri);
           cleaned++;
         } catch {
-          // Ignorar fallo puntual
+          // Si uno falla, se sigue con los demás
         }
       }
     }
   } catch {
-    // Si falla el listado, retornar los limpiados hasta el momento
+    // Si no se puede listar la carpeta, se devuelven los que alcanzaron a borrarse
   }
   return cleaned;
 }
 
 /**
- * Limpia archivos temporales (.tmp_reporte_*) que hayan quedado huérfanos
- * tras un fallo catastrófico o cierre abrupto de la aplicación. Adquiere
- * de forma segura el bloqueo exclusivo del paciente (`withPatientReportLock`).
+ * Borra los archivos temporales (.tmp_reporte_*) que quedaron abandonados porque la app se cerró
+ * o falló a mitad de guardar. Primero toma el candado del paciente (`withPatientReportLock`).
  */
 export async function cleanOrphanedTempReports(
   pacienteId: string,
@@ -366,15 +363,15 @@ export type ReportFileSource =
   | { type: 'bytes'; bytes: Uint8Array };
 
 /**
- * Persiste de forma segura un reporte (PDF o XLSX) para el paciente activo:
- * 1. Serializado mediante bloqueo por paciente (withPatientReportLock).
- * 2. Escribe primero en un temporal exclusivo (.tmp).
- * 3. Verifica existencia y coincidencia exacta de tamaño del temporal.
- * 4. Determina un nombre de destino final exclusivo libre de colisiones.
- * 5. Publica atómicamente moviendo el temporal al destino final.
- * 6. Verifica la existencia y tamaño del archivo final publicado.
- * 7. Si falla la verificación post-publicación, elimina el destino recién creado y conserva el anterior.
- * 8. Una vez confirmado el nuevo archivo, limpia únicamente los reportes previos del MISMO paciente, MISMO período y MISMO formato.
+ * Guarda un reporte (PDF o XLSX) del paciente activo sin riesgo de dejarlo a medias:
+ * 1. Toma el candado del paciente (withPatientReportLock).
+ * 2. Escribe primero en un archivo temporal (.tmp).
+ * 3. Revisa que el temporal exista y tenga el tamaño esperado.
+ * 4. Elige un nombre final que no choque con otro archivo.
+ * 5. Mueve el temporal a ese nombre de una sola vez.
+ * 6. Revisa que el archivo final exista y tenga el tamaño correcto.
+ * 7. Si esa revisión falla, borra el archivo nuevo y deja el anterior.
+ * 8. Con el nuevo confirmado, borra los reportes anteriores del MISMO paciente, período y formato.
  */
 export async function persistReportFile(
   pacienteId: string,
@@ -391,14 +388,14 @@ export async function persistReportFile(
   }
 
   return withPatientReportLock(pacienteId, async () => {
-    // Reintento oportuno de limpiezas previas y temporales huérfanos sin cruce entre pacientes
+    // Se aprovecha de reintentar los borrados pendientes y los temporales abandonados de este paciente
     await cleanOrphanedTempReportsInternal(pacienteId, adapter);
     await flushPendingReportCleanups(adapter, pacienteId);
 
     const dir = getPatientReportDirectory(pacienteId);
     await adapter.ensureDirectory(dir.uri);
 
-    // Identificar reportes previos para el MISMO período y MISMO formato
+    // Reportes anteriores del MISMO período y formato
     const existingEntries = await adapter.listDirectory(dir.uri);
     const previousMatchingReportUris: string[] = [];
     for (const entry of existingEntries) {
@@ -411,7 +408,7 @@ export async function persistReportFile(
       }
     }
 
-    // Escribir primero en un archivo temporal exclusivo
+    // Primero se escribe en un archivo temporal
     const randSuffix = Math.random().toString(36).slice(2, 8);
     const tempFilename = `.tmp_reporte_${periodDays}d_${Date.now()}_${randSuffix}.${format}`;
     const tempFileUri = `${dir.uri}/${tempFilename}`;
@@ -437,7 +434,7 @@ export async function persistReportFile(
         await adapter.writeBytes(tempA11yFileUri, a11yBytes);
       }
 
-      // Verificación del archivo temporal
+      // Se revisa el temporal
       const tempExists = await adapter.fileExists(tempFileUri);
       if (!tempExists) {
         throw new Error(
@@ -469,7 +466,7 @@ export async function persistReportFile(
         }
       }
 
-      // Selección de nombre de destino final exclusivo dentro del bloqueo
+      // Se elige el nombre final con el candado tomado
       let sanitizedName = '';
       if (typeof patientName === 'string' && patientName.trim()) {
         sanitizedName = patientName
@@ -501,7 +498,7 @@ export async function persistReportFile(
         );
       }
 
-      // Publicación atómica
+      // Se mueve el temporal a su nombre final, de una sola vez
       await adapter.moveFile(tempFileUri, targetFileUri);
       tempMovedToTarget = true;
       publishedTargetUri = targetFileUri;
@@ -510,7 +507,7 @@ export async function persistReportFile(
         await adapter.moveFile(tempA11yFileUri, targetA11yUri);
       }
 
-      // Verificación post-publicación
+      // Se revisa el archivo final
       let finalVerified = false;
       try {
         const targetExists = await adapter.fileExists(targetFileUri);
@@ -534,13 +531,13 @@ export async function persistReportFile(
       }
 
       if (!finalVerified) {
-        // Limpiar el destino corrupto recién creado por esta operación
+        // Se borra el archivo final dañado que acaba de crear esta operación
         try {
           if (await adapter.fileExists(targetFileUri)) {
             await adapter.deleteFile(targetFileUri);
           }
         } catch {
-          // Ignorar fallo al limpiar residuo
+          // Si no se puede borrar, se sigue igual
         }
         publishedTargetUri = null;
         throw new Error(
@@ -548,7 +545,7 @@ export async function persistReportFile(
         );
       }
 
-      // Ya confirmado el nuevo reporte, limpiar los anteriores del MISMO período y formato
+      // Con el reporte nuevo confirmado, se borran los anteriores del MISMO período y formato
       for (const prevUri of previousMatchingReportUris) {
         if (prevUri === targetFileUri) continue;
         try {
@@ -564,27 +561,27 @@ export async function persistReportFile(
         }
       }
 
-      // Limpiar archivo temporal externo si la fuente era temp_uri
+      // Si el contenido venía de un archivo temporal externo (temp_uri), se borra
       if (source.type === 'temp_uri') {
         try {
           if (await adapter.fileExists(source.tempUri)) {
             await adapter.deleteFile(source.tempUri);
           }
         } catch {
-          // Ignorar borrado de caché
+          // Si no se puede borrar de la caché, no importa
         }
       }
 
       return { persistentUri: targetFileUri, filename };
     } catch (error) {
-      // Limpiar archivo temporal si no fue trasladado y existe (incluso tras escritura parcial)
+      // Si el temporal sigue ahí (no se movió o quedó a medio escribir), se borra
       if (!tempMovedToTarget) {
         try {
           if (await adapter.fileExists(tempFileUri)) {
             await adapter.deleteFile(tempFileUri);
           }
         } catch {
-          // Ignorar fallo al limpiar temporal
+          // Si no se puede borrar, se sigue igual
         }
       }
       if (tempA11yFileUri) {
@@ -593,7 +590,7 @@ export async function persistReportFile(
             await adapter.deleteFile(tempA11yFileUri);
           }
         } catch {
-          /* safe non-blocking cleanup */
+          /* limpieza opcional: si falla, se sigue */
         }
       }
       if (publishedTargetUri) {
@@ -603,17 +600,17 @@ export async function persistReportFile(
             await adapter.deleteFile(pubA11y);
           }
         } catch {
-          /* safe non-blocking cleanup */
+          /* limpieza opcional: si falla, se sigue */
         }
       }
-      // Limpiar destino publicado si quedó a medio verificar
+      // Si el archivo final quedó sin revisar, se borra
       if (publishedTargetUri) {
         try {
           if (await adapter.fileExists(publishedTargetUri)) {
             await adapter.deleteFile(publishedTargetUri);
           }
         } catch {
-          // Ignorar fallo al limpiar destino corrupto
+          // Si no se puede borrar, se sigue igual
         }
       }
       throw error;
@@ -709,7 +706,7 @@ export async function shareReportPdf(pdfUri: string): Promise<ShareReportResult>
   return shareReportFile(pdfUri, 'pdf');
 }
 
-/** Only derived plaintext share copies from a previous process; encrypted originals remain. */
+/** Borra las copias sin cifrar que se hicieron para compartir en una sesión anterior; los originales cifrados se quedan. */
 export function cleanupTransientReportExports() {
   const directory = new Directory(Paths.cache, 'qc_share');
   if (!directory.exists) return;
@@ -720,8 +717,8 @@ export function cleanupTransientReportExports() {
 }
 
 /**
- * Lista las URIs de los reportes persistidos localmente para el paciente (PDF y XLSX).
- * Propaga errores de acceso y omite directorios no creados devolviendo [].
+ * Lista las rutas de los reportes guardados del paciente (PDF y XLSX).
+ * Si la carpeta aún no existe devuelve []; otros errores de acceso se lanzan.
  */
 export async function listPatientReports(
   pacienteId: string,
@@ -739,9 +736,8 @@ export async function listPatientReports(
 }
 
 /**
- * Lista los metadatos completos de los reportes persistidos para el paciente,
- * ordenados de más reciente a más antiguo, omitiendo de forma tolerante archivos ajenos.
- * Propaga errores reales de acceso y lectura del directorio.
+ * Lista los datos de los reportes guardados del paciente, del más nuevo al más antiguo.
+ * Los archivos que no son reportes se saltan; los errores reales al leer la carpeta se lanzan.
  */
 async function listPatientReportsInternal(
   pacienteId: string,
@@ -757,14 +753,14 @@ async function listPatientReportsInternal(
     if (entry.isFile && entry.name) {
       const filename = entry.name;
       const match = filename.match(REPORT_FILENAME_REGEX);
-      if (!match) continue; // Omitir individualmente archivos con nombres no coincidentes
+      if (!match) continue; // no tiene nombre de reporte: se salta
       const periodDays = Number(match[1]);
-      if (periodDays !== 7 && periodDays !== 30 && periodDays !== 90) continue; // Omitir períodos inválidos
+      if (periodDays !== 7 && periodDays !== 30 && periodDays !== 90) continue; // período no válido: se salta
 
       const timestampMs = Number(match[3]);
       if (!Number.isFinite(timestampMs)) continue;
       const date = new Date(timestampMs);
-      if (Number.isNaN(date.getTime())) continue; // Omitir timestamps no convertibles a fecha
+      if (Number.isNaN(date.getTime())) continue; // la fecha del nombre no es válida: se salta
 
       const format = match[4].toLowerCase() as ReportFileFormat;
       reports.push({
@@ -794,7 +790,7 @@ export async function getPatientReportList(
 }
 
 /**
- * Elimina un reporte específico del paciente activo dentro del bloqueo de almacenamiento.
+ * Borra un reporte del paciente activo, con el candado del paciente tomado.
  */
 export async function deletePatientReport(
   pacienteId: string,
@@ -814,7 +810,7 @@ export async function deletePatientReport(
         try {
           await adapter.deleteFile(companionA11y);
         } catch {
-          /* safe non-blocking cleanup */
+          /* limpieza opcional: si falla, se sigue */
         }
       }
       return true;
@@ -843,11 +839,11 @@ export async function clearAllPatientReports(
           try {
             await adapter.deleteFile(companionA11y);
           } catch {
-            /* safe non-blocking cleanup */
+            /* limpieza opcional: si falla, se sigue */
           }
         }
       } catch {
-        /* continue on individual failure */
+        /* si uno falla, se sigue con los demás */
       }
     }
     return { deleted, freedBytes };

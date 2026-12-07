@@ -4,9 +4,9 @@ import { migrations, type Migration } from '../../data/local/migrations';
 export const MIN_AGENDA_SCHEMA = 13;
 
 /**
- * La tarea de avisos con la app cerrada abre la base sin migrarla, así que solo acepta versiones
- * que esta app conoce: desde la agenda compartida hasta su última migración. Una base más nueva
- * (por ejemplo, tras volver a un APK anterior) se rechaza para no leer tablas que no entiende.
+ * Con la app cerrada, la tarea de avisos abre la base sin migrarla, así que solo acepta versiones
+ * que esta app conoce: desde la de la agenda compartida hasta la última. Una base más nueva (por
+ * ejemplo, si se instaló un APK más antiguo encima) se rechaza para no leer tablas que no entiende.
  */
 export function isSupportedAgendaSchema(
   version: number,

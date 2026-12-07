@@ -9,7 +9,7 @@ let swaggerDistDir = '';
 try {
   swaggerDistDir = dirname(require.resolve('swagger-ui-dist/package.json'));
 } catch {
-  // Ignorar si no está instalado directamente
+  // Si el paquete no está instalado directamente, se sigue sin él
 }
 
 const MIME_TYPES: Record<string, string> = {

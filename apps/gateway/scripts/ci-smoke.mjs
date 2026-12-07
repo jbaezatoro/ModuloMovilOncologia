@@ -19,7 +19,7 @@ try {
     try {
       ready = (await fetch(base + '/internal/ready', { signal: AbortSignal.timeout(1000) })).ok;
     } catch {
-      /* bounded startup probe */
+      // todavía arrancando; se reintenta un número limitado de veces
     }
     if (ready) break;
     await delay(250);

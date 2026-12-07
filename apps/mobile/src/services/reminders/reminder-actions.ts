@@ -76,9 +76,9 @@ export interface SaveReminderWithActivationParams {
 }
 
 /**
- * Coordina el guardado de una regla de recordatorio con solicitud de permisos,
- * decisión transaccional sobre la preferencia general, reconciliación nativa y
- * verificación triple de `(patientId, contextEpoch)`.
+ * Guarda un recordatorio paso a paso: pide permisos si hace falta, decide si se activan los
+ * avisos en general, reprograma los avisos del teléfono y, en tres momentos, revisa que el
+ * paciente y la sesión (`patientId`, `contextEpoch`) no hayan cambiado.
  */
 export async function saveReminderWithActivation(
   params: SaveReminderWithActivationParams,
@@ -102,7 +102,7 @@ export async function saveReminderWithActivation(
     return { kind: 'context_changed' };
   }
 
-  // Determinar si la regla resultante debe quedar habilitada
+  // ¿El recordatorio queda activado?
   const targetHabilitado =
     intent === 'save_and_activate' || intent === 'save_and_resume_all'
       ? true
@@ -118,8 +118,8 @@ export async function saveReminderWithActivation(
 
   if (targetHabilitado) {
     permissionState = await notificationAdapter.getPermissionState();
-    // En edición ordinaria (keep_existing) no se solicita permiso al usuario,
-    // únicamente se comprueba el estado actual de disponibilidad del dispositivo.
+    // En una edición normal (keep_existing) no se pide permiso; solo se revisa si el teléfono
+    // puede mostrar avisos.
     if (
       intent !== 'keep_existing' &&
       permissionState.status !== 'granted' &&
@@ -128,13 +128,13 @@ export async function saveReminderWithActivation(
       permissionState = await notificationAdapter.requestPermission();
     }
 
-    // Frontera 1: tras regresar del diálogo de permiso nativo
+    // Revisión 1: al volver del diálogo de permiso
     if (!checkContext()) {
       return { kind: 'context_changed' };
     }
   }
 
-  // Frontera 2: inmediatamente antes de iniciar la escritura en SQLite
+  // Revisión 2: justo antes de escribir en SQLite
   if (!checkContext()) {
     return { kind: 'context_changed' };
   }
@@ -142,8 +142,8 @@ export async function saveReminderWithActivation(
   const permissionGranted =
     permissionState.status === 'granted' && permissionState.channelStatus !== 'blocked';
 
-  // Si se deseaba activar la preferencia general pero el permiso nativo fue denegado o el canal está bloqueado,
-  // degradamos a keep_existing para no alterar la preferencia general si estaba activa la pausa.
+  // Si se quería activar los avisos pero el permiso se negó o el canal está bloqueado, se deja
+  // la preferencia general como estaba (keep_existing) para no quitar una pausa activa.
   const effectiveIntent: ReminderActivationIntent =
     targetHabilitado && !permissionGranted && intent !== 'keep_existing' ? 'keep_existing' : intent;
 
@@ -156,7 +156,7 @@ export async function saveReminderWithActivation(
   );
   bumpRemindersRevision?.();
 
-  // Comprobar contexto después de la escritura antes de continuar
+  // Después de escribir, se revisa que el paciente no haya cambiado
   if (!checkContext()) {
     return { kind: 'context_changed' };
   }
@@ -193,7 +193,7 @@ export async function saveReminderWithActivation(
   const coordinatorResult = await reconcileReminders(patientId);
   bumpRemindersRevision?.();
 
-  // Frontera 3: antes de evaluar y publicar el resultado al llamador
+  // Revisión 3: antes de calcular y devolver el resultado
   if (!checkContext()) {
     return { kind: 'context_changed' };
   }
@@ -215,9 +215,9 @@ export async function saveReminderWithActivation(
     };
   }
 
-  // Evaluar específicamente la regla recién guardada (rule.id y rule.revision)
-  // para distinguir `scheduled` (con ocurrencia futura confirmada de esta regla) de
-  // `saved_no_upcoming`, `saved_pending_scheduling` o `saved_scheduling_failed`.
+  // Se mira solo el recordatorio recién guardado (rule.id y rule.revision) para saber si quedó
+  // con un aviso futuro confirmado (`scheduled`) o en otro estado: sin avisos próximos
+  // (`saved_no_upcoming`), pendiente (`saved_pending_scheduling`) o con error (`saved_scheduling_failed`).
   const currentNow = nowIso();
   const snapshot = await remindersRepository.getReminderStatusSnapshot(currentNow);
   if (!checkContext()) {

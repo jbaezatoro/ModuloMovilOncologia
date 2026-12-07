@@ -275,7 +275,7 @@ describe('Coordinador de descargas masivas de infografías (bulk-download-coordi
     expect(result.downloaded).toBe(1);
     expect(result.skipped).toBe(0);
     expect(downloadSpy).toHaveBeenCalledTimes(1);
-    // Debe pasar localCopy para asegurar compensación atómica conservando el archivo previo hasta el commit
+    // Debe pasar localCopy para que, si algo falla, se mantenga el archivo anterior hasta confirmar el guardado
     expect(downloadSpy).toHaveBeenCalledWith(
       expect.objectContaining({
         resource: expect.objectContaining({ id: 'info-upgrade', version: '2.0.0' }),
@@ -312,7 +312,7 @@ describe('Coordinador de descargas masivas de infografías (bulk-download-coordi
       .spyOn(storageService, 'downloadAndSaveInfographic')
       .mockImplementation(async () => downloadPromise);
 
-    // Lanzar dos descargas concurrentes para el mismo paciente
+    // Lanzar dos descargas al mismo tiempo para el mismo paciente
     const run1 = runBulkInfographicDownload({
       patientId: 'paciente-concurrente',
       repository: repo,
@@ -435,7 +435,7 @@ describe('Coordinador de descargas masivas de infografías (bulk-download-coordi
         }
       });
 
-    // Primer consumidor inicia la descarga
+    // La primera pantalla empieza la descarga
     const run1 = runBulkInfographicDownload({
       patientId: 'paciente-cancel-share',
       repository: repo,
@@ -443,10 +443,10 @@ describe('Coordinador de descargas masivas de infografías (bulk-download-coordi
       catalogReader: catalog,
     });
 
-    // Esperar a que el primer recurso esté en vuelo
+    // Esperar a que el primer recurso esté en curso
     await downloadStartedPromise;
 
-    // Segundo consumidor se une con su propio AbortController y callback de progreso
+    // La segunda se suma con su propio AbortController y su función de progreso
     const run2 = runBulkInfographicDownload({
       patientId: 'paciente-cancel-share',
       repository: repo,
@@ -456,10 +456,10 @@ describe('Coordinador de descargas masivas de infografías (bulk-download-coordi
       onProgress: (p) => progressUpdates2.push({ ...p }),
     });
 
-    // El segundo consumidor solicita cancelar mientras el primer recurso está en vuelo
+    // El segundo consumidor solicita cancelar mientras el primer recurso está en curso
     abortController2.abort();
 
-    // Se completa el primer recurso que estaba en vuelo
+    // Se completa el primer recurso que estaba en curso
     resolveFirstDownload();
 
     const [res1, res2] = await Promise.all([run1, run2]);
@@ -536,7 +536,7 @@ describe('Coordinador de descargas masivas de infografías (bulk-download-coordi
       },
     });
 
-    // Comprobar monotonicidad: cada porcentaje emitido debe ser mayor o igual al anterior
+    // El avance nunca retrocede: cada porcentaje debe ser mayor o igual al anterior
     for (let i = 1; i < progressHistory.length; i++) {
       expect(progressHistory[i]).toBeGreaterThanOrEqual(progressHistory[i - 1]);
     }
@@ -580,7 +580,7 @@ describe('Coordinador de descargas masivas de infografías (bulk-download-coordi
       const abortController = new AbortController();
       const progressUpdates: BulkDownloadProgress[] = [];
 
-      // Consumidor 1 inicia
+      // La primera pantalla empieza
       const run1 = runBulkInfographicDownload({
         patientId: 'paciente-error-compartido',
         repository: repo,
@@ -588,7 +588,7 @@ describe('Coordinador de descargas masivas de infografías (bulk-download-coordi
         catalogReader: failingCatalog,
       });
 
-      // Consumidor 2 se une con señal y listener de progreso
+      // La segunda se suma con su señal y su oyente de progreso
       const run2 = runBulkInfographicDownload({
         patientId: 'paciente-error-compartido',
         repository: repo,
@@ -598,17 +598,17 @@ describe('Coordinador de descargas masivas de infografías (bulk-download-coordi
         onProgress: (p) => progressUpdates.push(p),
       });
 
-      // Desencadenar el fallo
+      // Provocar el error
       failCatalogPromise();
 
-      // Ambos consumidores deben recibir el error original
+      // Las dos deben recibir el error original
       await expect(run1).rejects.toThrow('Fallo crítico al cargar catálogo');
       await expect(run2).rejects.toThrow('Fallo crítico al cargar catálogo');
 
-      // Dar tiempo para procesar cualquier rechazo asíncrono pendiente
+      // Dar tiempo a que aparezca cualquier error pendiente
       await new Promise((r) => setTimeout(r, 50));
 
-      // No deben existir rechazos de promesas huérfanos o no manejados
+      // No debe quedar ningún error de promesa sin manejar
       expect(unhandledRejections).toHaveLength(0);
     } finally {
       process.off('unhandledRejection', handleUnhandled);

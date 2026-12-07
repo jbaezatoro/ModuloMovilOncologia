@@ -3,7 +3,7 @@ import { getCivilDateInTimeZone } from '../../services/forms/daily-form-context'
 
 type Hub = Awaited<ReturnType<ReturnType<typeof createEproRepository>['hub']>>;
 
-/** Local completion uses the original tracking day, independently of upload or legacy assignment. */
+/** El seguimiento cuenta como hecho según su día original, sin importar si ya se envió o de qué asignación venía. */
 export function eproHomeDescription(hub: Hub | null, now = new Date()): string {
   if (!hub) return 'El seguimiento no está disponible en este contexto.';
   const today = getCivilDateInTimeZone(now);

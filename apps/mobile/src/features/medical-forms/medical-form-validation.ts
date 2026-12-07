@@ -13,8 +13,7 @@ import type {
 export type { AnswerValidationResult };
 
 /**
- * Valida funcionalmente las respuestas ingresadas a un cuestionario médico de muestra,
- * delegando en el validador central del dominio clínico.
+ * Valida las respuestas de un cuestionario médico de muestra usando el validador clínico general.
  */
 export function validateFormAnswers(
   form: MedicalFormDefinition,

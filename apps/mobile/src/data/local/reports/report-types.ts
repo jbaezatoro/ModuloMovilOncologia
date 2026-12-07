@@ -40,10 +40,10 @@ export interface ReportSummary {
 export interface ReportData {
   readonly pacienteId: string;
   readonly periodDays: 7 | 30 | 90;
-  readonly generatedAt: string; // ISO 8601 UTC canónico
-  readonly timeZone: string; // Zona horaria de referencia
-  readonly periodStart: string; // ISO 8601 UTC canónico [ahora - N días]
-  readonly periodEnd: string; // ISO 8601 UTC canónico [ahora]
+  readonly generatedAt: string; // fecha y hora UTC (ISO 8601)
+  readonly timeZone: string; // zona horaria del reporte
+  readonly periodStart: string; // UTC (ISO 8601): ahora menos N días
+  readonly periodEnd: string; // UTC (ISO 8601): ahora
   readonly profile: Readonly<PatientProfileRecord> | null;
   readonly treatment: Readonly<TreatmentRecord> | null;
   readonly linkingCode: Readonly<ReportLinkingCodeInfo>;

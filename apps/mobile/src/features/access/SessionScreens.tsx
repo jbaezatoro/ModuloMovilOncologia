@@ -44,10 +44,10 @@ export function useIdentity() {
   return { data, session, snapshot };
 }
 /**
- * Aviso para Inicio (auditoría ff82035, hallazgo #8). Solo aparece cuando el paciente debe hacer
- * algo para reanudar los envíos, y su botón lleva a donde se resuelve. Se omiten los estados
- * pasajeros (renovando, reautenticando), la falta de conexión (los envíos se reanudan solos) y el
- * tratamiento sin vincular (Inicio ya tiene su propia tarjeta).
+ * Aviso en Inicio. Solo aparece cuando el paciente tiene que
+ * hacer algo para que los envíos sigan, y el botón lleva a donde se arregla. No aparece en
+ * estados que pasan solos (renovando la sesión), sin conexión (los envíos siguen solos al volver)
+ * ni con el tratamiento sin vincular (Inicio ya tiene su propia tarjeta para eso).
  */
 export function SessionNotice() {
   const { snapshot } = useIdentity();
@@ -205,9 +205,9 @@ export function OnlineConsentScreen() {
   }
   const term = snapshot.terms,
     current = snapshot.consent?.consentimiento_actual,
-    // Aceptación vigente confirmada por el servidor, aunque los envíos sigan pausados por otra
-    // causa (por ejemplo, un tratamiento aún sin vincular).
-    // Una revocación hecha desde la app (A.5) prevalece sobre la aceptación que conserva el servidor.
+    // El servidor confirma que los términos están aceptados, aunque los envíos sigan pausados por
+    // otra razón (por ejemplo, el tratamiento aún no está vinculado).
+    // Si el paciente retiró su consentimiento en la app, eso manda sobre lo que diga el servidor.
     revokedHere = Boolean(snapshot.consentRevokedAt),
     accepted = !revokedHere && canUpload(snapshot.consent ?? null, term ?? null);
   return (
@@ -345,7 +345,7 @@ export function CompleteProfileScreen() {
             rut: cleanedRut,
           });
         } catch {
-          // ignore cache persistence fallback
+          // si no se puede guardar en caché, no importa
         }
       }
       setMessage('Tus datos quedaron confirmados.');

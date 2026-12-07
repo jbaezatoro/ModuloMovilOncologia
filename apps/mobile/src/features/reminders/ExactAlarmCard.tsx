@@ -6,14 +6,14 @@ import { exactAlarms } from '../../services/notifications/exact-alarm-native';
 import type { ExactAlarmService } from '../../services/notifications/exact-alarm';
 
 /**
- * Pide el permiso «Alarmas y recordatorios» de Android. Sin él los avisos se programan inexactos y
- * el ahorro de energía puede atrasarlos. Al volver de los ajustes con el permiso concedido, la
- * reconciliación reprograma los avisos (useReminderReconciliation) y esta tarjeta se oculta.
+ * Pide el permiso «Alarmas y recordatorios» de Android. Sin él los avisos quedan inexactos y el
+ * ahorro de batería puede atrasarlos. Si el paciente vuelve de los ajustes con el permiso dado,
+ * los avisos se reprograman (useReminderReconciliation) y esta tarjeta se oculta.
  */
 export function ExactAlarmCard({
   service = exactAlarms,
 }: {
-  /** Para pruebas; por defecto usa el módulo nativo. */
+  /** Solo para pruebas, si no se pasa, usa el módulo de Android. */
   service?: ExactAlarmService;
 }) {
   const [allowed, setAllowed] = useState(() => service.allowed());

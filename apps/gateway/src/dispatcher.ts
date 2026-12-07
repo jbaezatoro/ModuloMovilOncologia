@@ -48,7 +48,11 @@ export interface DispatchOptions {
   leaseMs?: number;
   batchSize?: number;
 }
-/** Multiple processes share PostgreSQL reservations and leases. Network effects cannot be exactly-once. */
+/**
+ * Despachador de avisos push. Varios procesos pueden correr a la vez: se reparten el trabajo
+ * reservando filas en PostgreSQL por un tiempo limitado. Lo que se manda por red no se puede
+ * garantizar exactamente una vez, así que un aviso podría repetirse en casos raros.
+ */
 export class AgendaDispatcher {
   private readonly now: () => Date;
   private readonly random: () => number;
@@ -165,7 +169,8 @@ export class AgendaDispatcher {
   private async claim(candidate: DispatchRow): Promise<Claim | null> {
     return transaction(this.db, async (client) => {
       await lockAgenda(client, candidate.owner_id);
-      // Same lock order as agenda mutations and device revocation: agenda -> device -> dispatch.
+      // Se bloquea en el mismo orden que al editar la agenda o dar de baja un dispositivo
+      // (agenda, luego dispositivo, luego envío), para no trabarse entre procesos.
       const device = await this.eligible(client, candidate);
       const row = (
         await client.query<DispatchRow>(
@@ -259,7 +264,7 @@ export class AgendaDispatcher {
           [row.occurrence_id, row.session_id],
         )
       ).rows[0]!;
-      // Audit an in-flight network result even if a concurrent completion/revocation cancelled the job.
+      // El resultado del envío se registra aunque mientras tanto el aviso se haya completado o cancelado.
       await client.query(
         "UPDATE gw_dispatch_attempt SET state=$2,ticket=$3,error_code=$4,finished_at=$5,receipt_status=$6 WHERE id=$1 AND state='started'",
         [
@@ -330,7 +335,8 @@ export class AgendaDispatcher {
           attempt.owner_id,
           attempt.session_id,
         ]);
-        // Unknown is rechecked for at most 24 hours; it never becomes proof of client processing.
+        // Un estado desconocido se vuelve a consultar durante 24 horas como máximo,
+        // y nunca se toma como prueba de que el teléfono recibió el aviso.
         const state =
           result.state === 'unknown' && at.getTime() - attempt.started_at.getTime() < 86400000
             ? 'pending'

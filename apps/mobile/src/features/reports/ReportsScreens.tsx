@@ -199,7 +199,7 @@ export function ReportsScreen() {
     let failedStage: 'datos' | 'serializacion' | 'persistencia' | 'navegacion' = 'datos';
     try {
       await runSave(async () => {
-        // 1. Etapa de datos: Capturar instantánea fresca al momento de confirmar
+        // 1. Datos: se leen en el momento de confirmar
         failedStage = 'datos';
         const freshData = await repository.reports.getReportData(targetDays);
         if (
@@ -252,8 +252,8 @@ export function ReportsScreen() {
         }
 
         if (targetFormat === 'pdf') {
-          // PDF: el visor se abre de inmediato y prepara pdf.js mientras el reporte se
-          // imprime y se guarda cifrado; al terminar lo muestra (RNF-06).
+          // PDF: el visor se abre de inmediato y carga pdf.js mientras el reporte se crea y se guarda
+          // cifrado; cuando termina, lo muestra.
           const job = startPdfJob(activePatient, () => generateAndPersistReportPdf(augmentedData));
           failedStage = 'navegacion';
           router.push({
@@ -274,7 +274,7 @@ export function ReportsScreen() {
           return;
         }
 
-        // 2. Etapa de serialización y persistencia cifrada
+        // 2. Se arma el archivo y se guarda cifrado
         failedStage = 'persistencia';
         const res = await generateAndPersistReportXlsx(augmentedData);
 
@@ -289,11 +289,11 @@ export function ReportsScreen() {
           return;
         }
 
-        // 3. Actualizar listado local y notificar guardado exitoso (sin invocar compartir)
+        // 3. Se actualiza la lista y se avisa que se guardó (sin abrir «Compartir»)
         refreshReports();
         setReportFeedback('Archivo guardado en este teléfono. Puedes abrirlo o compartirlo.');
 
-        // 4. Etapa de navegación: Abrir directamente el visor interno
+        // 4. Se abre el visor
         failedStage = 'navegacion';
         router.push({
           pathname: '/reportes/visor-xlsx' as never,
@@ -305,7 +305,7 @@ export function ReportsScreen() {
         });
       });
     } catch (err) {
-      // Con PDF el visor queda encima y también muestra el error; aquí se deja para el regreso.
+      // Con PDF el visor está encima y también muestra el error, aquí queda para cuando el paciente vuelva.
       if (
         !isMountedRef.current ||
         (!isFocusedRef.current && targetFormat !== 'pdf') ||
@@ -436,7 +436,7 @@ export function ReportsScreen() {
           onPress: () => {
             const currentPatientId = manager?.getPatientId?.() ?? patientId;
             const currentEpoch = manager?.getContextEpoch?.() ?? 0;
-            // Si el paciente o la época cambiaron mientras el diálogo estaba abierto, abortar
+            // Si el paciente o la sesión cambiaron con el diálogo abierto, se cancela
             if (
               !isMountedRef.current ||
               !isFocusedRef.current ||

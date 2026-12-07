@@ -181,7 +181,7 @@ describe('VitalsDataScreens UI tests (Bloque 3)', () => {
       expect(screen.getByText('Temperatura: ingresa un número válido.')).toBeTruthy();
       expect(screen.queryByText('Ingresa la presión diastólica.')).toBeNull();
 
-      // Los valores introducidos se conservan en los campos
+      // Lo escrito se mantiene en los campos
       expect(tempInput.props.value).toBe('invalido');
       expect(sysInput.props.value).toBe('120');
       expect(mockRepository.createVitals).not.toHaveBeenCalled();
@@ -223,11 +223,11 @@ describe('VitalsDataScreens UI tests (Bloque 3)', () => {
         }),
       );
 
-      // Los inputs quedan limpios
+      // Los campos quedan vacíos
       expect(tempInput.props.value).toBe('');
       expect(pulseInput.props.value).toBe('');
 
-      // Muestra banner de feedback
+      // Muestra el mensaje de resultado
       expect(screen.getByText('Medición guardada en este dispositivo')).toBeTruthy();
       expect(
         screen.getByText('Temperatura: 36,8 °C · Pulso: 72 latidos/min · Dolor ENA: 0/10'),
@@ -251,7 +251,7 @@ describe('VitalsDataScreens UI tests (Bloque 3)', () => {
       const tempInput = screen.getByLabelText('Temperatura corporal (°C)');
       await fireEvent.changeText(tempInput, '37.0');
 
-      // Se vuelve dirty -> preventRemove se activa
+      // Hay cambios sin guardar: se activa preventRemove
       expect(mockPreventRemoveEnabled).toBe(true);
 
       const alertSpy = jest.spyOn(Alert, 'alert');
@@ -272,14 +272,14 @@ describe('VitalsDataScreens UI tests (Bloque 3)', () => {
       const tempInput = screen.getByLabelText('Temperatura corporal (°C)');
       await fireEvent.changeText(tempInput, '37.5');
 
-      // Formulario tiene datos (isDirty es true), pero isClosing es true -> preventRemove DEBE estar en false
+      // Formulario tiene datos (isDirty es true), pero isClosing es true -> preventRemove debe estar en false
       expect(mockPreventRemoveEnabled).toBe(false);
 
       const alertSpy = jest.spyOn(Alert, 'alert');
       const backBtn = screen.getByRole('button', { name: 'Volver' });
       fireEvent.press(backBtn);
 
-      // Regresa limpiamente sin levantar Alert.alert
+      // Vuelve atrás sin mostrar Alert.alert
       expect(mockRouterBack).toHaveBeenCalled();
       expect(alertSpy).not.toHaveBeenCalled();
     });
@@ -303,7 +303,7 @@ describe('VitalsDataScreens UI tests (Bloque 3)', () => {
 
       await render(<VitalsDataScreen />);
 
-      // Los dos botones del encabezado son inmediatamente accesibles
+      // Los dos botones del encabezado se alcanzan de inmediato
       const registrarBtn = screen.getByRole('button', { name: 'Registrar signos vitales' });
       expect(registrarBtn).toBeTruthy();
       await fireEvent.press(registrarBtn);
@@ -336,7 +336,7 @@ describe('VitalsDataScreens UI tests (Bloque 3)', () => {
       expect(screen.getByText('Presión: 130/85 mmHg')).toBeTruthy();
       expect(screen.queryByText(/Sin registro/)).toBeNull();
 
-      // La tarjeta tiene accesibilidad completa
+      // La tarjeta tiene todos sus datos para TalkBack
       const card = screen.getByRole('button', { name: /Presión: 130\/85 mmHg/ });
       expect(card).toBeTruthy();
       await fireEvent.press(card);

@@ -95,7 +95,7 @@ describe('guardado seguro con compensación y control de escrituras en curso', (
         'Contenido efímero',
         async (uri) => {
           targetUriSeen = uri;
-          // Simular fallo de restricción o E/S en SQLite
+          // Simular que SQLite falla (por una regla de la tabla o al leer o escribir)
           throw new Error('Fallo simulado en SQLite (FOREIGN KEY o UNIQUE error)');
         },
         adapter,
@@ -104,7 +104,7 @@ describe('guardado seguro con compensación y control de escrituras en curso', (
     ).rejects.toThrow('Fallo simulado en SQLite');
 
     expect(targetUriSeen).not.toBeNull();
-    // La compensación debió eliminar el archivo .md huérfano
+    // Al deshacer, se debió borrar el archivo .md que quedó sin fila
     expect(await adapter.exists(targetUriSeen!)).toBe(false);
 
     // Tampoco debe quedar ningún archivo .tmp
@@ -117,7 +117,7 @@ describe('guardado seguro con compensación y control de escrituras en curso', (
     const inFlightUri = join(baseDir, 'recurso-en-vuelo.md');
     await adapter.writeText(inFlightUri, 'En escritura...');
 
-    // 1. Sin activeWrites, un archivo que no está en la base de datos se borra como huérfano
+    // 1. Sin escrituras en curso, un archivo que no está en la base se borra por sobrar
     let diskDeleted = false;
     const resultSinActiveWrites = await reconcileCopiesCore(
       [],
@@ -135,7 +135,7 @@ describe('guardado seguro con compensación y control de escrituras en curso', (
     expect(resultSinActiveWrites.cleanedOrphans).toBe(1);
     expect(diskDeleted).toBe(true);
 
-    // 2. Con activeWrites (escritura en vuelo intercalada con conciliación)
+    // 2. Con activeWrites (escritura en curso intercalada con conciliación)
     diskDeleted = false;
     const activeSet = new Set<string>([inFlightUri]);
     const resultConActiveWrites = await reconcileCopiesCore(
@@ -152,7 +152,7 @@ describe('guardado seguro con compensación y control de escrituras en curso', (
       activeSet,
     );
 
-    // No se debe borrar el archivo en vuelo
+    // No se debe borrar el archivo en curso
     expect(resultConActiveWrites.cleanedOrphans).toBe(0);
     expect(diskDeleted).toBe(false);
   });
@@ -203,7 +203,7 @@ describe('guardado seguro con compensación y control de escrituras en curso', (
     await adapter.writeText(inFlightTmp, 'escribiendo...');
     await adapter.writeText(validMd, '# Guía permanente');
 
-    // Registrar en_vuelo_456.tmp como escritura activa
+    // Anotar en_vuelo_456.tmp como una escritura en curso
     const unregister = registerActiveWrite(inFlightTmp);
 
     try {
@@ -232,7 +232,7 @@ describe('guardado seguro con compensación y control de escrituras en curso', (
       pauseStartedResolve = res;
     });
 
-    // Adaptador con escritura temporal pausada deliberadamente
+    // Adaptador que deja a propósito en pausa la escritura del temporal
     const slowAdapter: FileStorageAdapter = {
       ...adapter,
       exists: (p) => adapter.exists(p),
@@ -245,13 +245,13 @@ describe('guardado seguro con compensación y control de escrituras en curso', (
         await adapter.writeText(p, c);
         if (p.endsWith('.tmp')) {
           pauseStartedResolve();
-          // Simula retardo o trabajo asíncrono largo en el temporal
+          // Simula que escribir el temporal tarda mucho
           await writePausedPromise;
         }
       },
     };
 
-    // Iniciar guardado con compensación en segundo plano
+    // Empezar a guardar en segundo plano (con limpieza si falla)
     const savePromise = saveResourceWithCompensation(
       patientA,
       'recurso-concurrente',
@@ -269,9 +269,9 @@ describe('guardado seguro con compensación y control de escrituras en curso', (
     const inFlightTmp = filesDuringPause.find((f) => f.endsWith('.tmp'));
     expect(inFlightTmp).toBeDefined();
 
-    // Ejecutar limpieza y conciliación concurrentemente mientras la escritura sigue pausada
+    // Limpiar y comparar archivos con la base al mismo tiempo, con la escritura aún en pausa
     const cleanedDuringPause = await cleanDanglingTempFiles(patientA, adapter, resolver);
-    // cleanDanglingTempFiles NO debió borrar el .tmp porque está protegido en activeWrites
+    // cleanDanglingTempFiles no debió borrar el .tmp porque está protegido en activeWrites
     expect(cleanedDuringPause).toBe(0);
     expect(await adapter.exists(inFlightTmp!)).toBe(true);
 
@@ -303,20 +303,20 @@ describe('guardado seguro con compensación y control de escrituras en curso', (
     expect(isResourceFileForContent('guia.1791157123508.md', 'guia')).toBe(true);
     expect(isResourceFileForContent('guia.123.md', 'guia')).toBe(true);
 
-    // No debe coincidir con recursos de IDs distintos ni formatos ambiguos sin allowLegacy
+    // No debe aceptar archivos de otro id ni nombres dudosos, si no se pasa allowLegacy
     expect(isResourceFileForContent('guia_extra.md', 'guia')).toBe(false);
     expect(isResourceFileForContent('guia_extra.1791157123508.md', 'guia')).toBe(false);
     expect(isResourceFileForContent('guia_nutricion_1.md', 'guia')).toBe(false);
     expect(isResourceFileForContent('guia_abc.md', 'guia')).toBe(false);
-    // El archivo de guia_123.md NO debe coincidir al buscar guia sin allowLegacy
+    // El archivo de guia_123.md no debe coincidir al buscar guia sin allowLegacy
     expect(isResourceFileForContent('guia_123.md', 'guia')).toBe(false);
 
-    // Con allowLegacy: true, admite formato histórico exacto ${contenidoId}_${digits}.md
+    // Con allowLegacy: true, acepta el formato antiguo exacto ${contenidoId}_${digits}.md
     expect(isResourceFileForContent('guia_123.md', 'guia', { allowLegacy: true })).toBe(true);
     expect(isResourceFileForContent('guia_1791157123508.md', 'guia', { allowLegacy: true })).toBe(
       true,
     );
-    // Pero NO admite prefijos diferentes aunque tengan guion bajo
+    // Pero no admite prefijos diferentes aunque tengan guion bajo
     expect(isResourceFileForContent('guia_extra.md', 'guia', { allowLegacy: true })).toBe(false);
 
     // Pero sí debe coincidir con su propio contenidoId completo
@@ -339,11 +339,11 @@ describe('guardado seguro con compensación y control de escrituras en curso', (
     const exists = resourceFileExists(patientA, 'guia', legacyPath, resolver);
     expect(exists).toBe(true);
 
-    // 2. readResourceFile lee el contenido mediante la ruta registrada
+    // 2. readResourceFile lee el contenido con la ruta registrada
     const content = await readResourceFile(patientA, 'guia', legacyPath, adapter, resolver);
     expect(content).toBe('# Guía histórica');
 
-    // 3. deleteResourceFile sin rutaLocal NO borra copias con guion bajo (evita barridos ambiguos)
+    // 3. deleteResourceFile sin rutaLocal no borra copias con guion bajo (evita barridos ambiguos)
     const scanDelete = await deleteResourceFile(patientA, 'guia', null, adapter, resolver);
     expect(scanDelete).toBe(true);
     expect(await adapter.exists(legacyPath)).toBe(true);
@@ -371,14 +371,14 @@ describe('guardado seguro con compensación y control de escrituras en curso', (
     await adapter.writeText(validPathA, '# Guia A');
     await adapter.writeText(pathB, '# Guia B');
 
-    // Comprobaciones de pertenencia
+    // Revisar a quién pertenece cada archivo
     expect(isPathInPatientResourceDirectory(validPathA, patientA, 'guia', resolver)).toBe(true);
     // El archivo de Paciente B no pertenece al directorio de Paciente A
     expect(isPathInPatientResourceDirectory(pathB, patientA, 'guia', resolver)).toBe(false);
-    // Rutas con traversal o externas son rechazadas
+    // Se rechazan rutas que se salen de la carpeta (con ..) o que apuntan afuera
     expect(isPathInPatientResourceDirectory(traversalPath, patientA, 'guia', resolver)).toBe(false);
     expect(isPathInPatientResourceDirectory(systemPath, patientA, 'guia', resolver)).toBe(false);
-    // Si el contenidoId no coincide, es rechazada
+    // Si el contenidoId no coincide, se rechaza
     expect(isPathInPatientResourceDirectory(validPathA, patientA, 'otra_guia', resolver)).toBe(
       false,
     );
@@ -402,7 +402,7 @@ describe('guardado seguro con compensación y control de escrituras en curso', (
     await adapter.writeText(fileGuia, '# Contenido Guia');
     await adapter.writeText(fileGuia123, '# Contenido Guia 123');
 
-    // Borrar exclusivamente la ruta de guia
+    // Borrar solo la ruta de la guía
     const deleted = await deleteResourceFile(patientA, 'guia', fileGuia, adapter, resolver);
     expect(deleted).toBe(true);
     expect(await adapter.exists(fileGuia)).toBe(false);
@@ -425,28 +425,28 @@ describe('guardado seguro con compensación y control de escrituras en curso', (
       markSaveDone = r;
     });
 
-    // Repositorio con base de datos en memoria para el test
+    // Repositorio con una base en memoria para la prueba
     const fakeDb: Array<{ contenido_id: string; ruta_local: string | null; estado?: string }> = [];
 
-    // Mock repository donde la primera lectura de downloads simula ser lenta o pausada
+    // Repositorio falso cuya primera lectura de descargas queda en pausa, como si fuera lenta
     let firstRead = true;
     const fakeRepo = {
       downloads: async () => {
         if (firstRead) {
           firstRead = false;
-          // Permitir que el guardado ocurra mientras la conciliación leyó antes del commit
+          // El guardado ocurre justo después de que la revisión leyó y antes de que se confirme
           unpauseSave();
           await saveDonePromise;
-          // Devolver el snapshot viejo (vacío) previo al guardado
+          // Devolver la lectura vieja (vacía), de antes de guardar
           return [];
         }
-        // Lecturas posteriores devuelven el estado actualizado de la base de datos
+        // Las lecturas siguientes devuelven lo que hay ahora en la base
         return [...fakeDb];
       },
       markDownloadUnavailable: async () => {},
     };
 
-    // Tarea de guardado que se ejecutará mientras la lectura de conciliación estuvo en curso
+    // Guardado que ocurre mientras se estaba comparando con la base
     const runSaveTask = async () => {
       await saveAllowedPromise;
       await saveResourceWithCompensation(
@@ -468,7 +468,7 @@ describe('guardado seguro con compensación y control de escrituras en curso', (
 
     const saveBg = runSaveTask();
 
-    // Ejecutar conciliación con comprobación protegida antes de borrar
+    // Comparar con la base, revisando de nuevo antes de borrar cada archivo
     const initialRecords = await fakeRepo.downloads();
     await saveBg;
 
@@ -477,7 +477,7 @@ describe('guardado seguro con compensación y control de escrituras en curso', (
     const newlySavedFile = diskFiles.find((f) => f.endsWith('.md'))!;
     expect(newlySavedFile).toBeDefined();
 
-    // Conciliación utilizando el snapshot viejo inicial pero con isProtectedOrphan
+    // Comparar con la lectura vieja, pero usando isProtectedOrphan antes de borrar
     const concilResult = await reconcileCopiesCore(
       initialRecords, // snapshot viejo vacío
       diskFiles,
@@ -511,7 +511,7 @@ describe('almacenamiento multimedia educativo y compensación de colisiones', ()
     const { createMinimalPng, saveEducationalMediaWithCompensation } =
       await import('./files/educational-storage');
 
-    // PNG válido de 33 bytes generado sintéticamente
+    // PNG válido de 33 bytes, armado para la prueba
     const pngBytes = createMinimalPng(10, 10);
     const persistedMetaHolder: {
       current?: {
@@ -585,12 +585,12 @@ describe('almacenamiento multimedia educativo y compensación de colisiones', ()
     const { createMinimalPng, saveEducationalMediaWithCompensation } =
       await import('./files/educational-storage');
 
-    // Token determinista para forzar misma ruta destino
+    // Valor fijo para que los dos intentos usen la misma ruta de destino
     const fixedToken = 'edu-infografia-colision.fixed-token';
     const initialBytes = createMinimalPng(10, 10);
     const collidingBytes = createMinimalPng(20, 20);
 
-    // 1. Guardar primer archivo legítimo en el destino
+    // 1. Guardar el primer archivo, el correcto, en el destino
     const firstResult = await saveEducationalMediaWithCompensation({
       pacienteId: patientA,
       contenidoId: 'edu-infografia-colision',
@@ -623,8 +623,8 @@ describe('almacenamiento multimedia educativo y compensación de colisiones', ()
       }),
     ).rejects.toThrow(/ya existe/i);
 
-    // 3. Comprobación de propiedad y preservación:
-    // - El temporal del segundo intento fue limpiado por compensación
+    // 3. Revisar qué quedó y de quién es:
+    // - El temporal del segundo intento se borró al deshacer
     const tmpUri = join(patientDir, `${fixedToken}.tmp`);
     expect(adapter.exists(tmpUri)).toBe(false);
 
@@ -646,10 +646,10 @@ describe('almacenamiento multimedia educativo y compensación de colisiones', ()
     const fixedToken = 'edu-parcial.fixed-token';
     const tmpUri = join(patientDir, `${fixedToken}.tmp`);
 
-    // Adaptador espía que escribe temporal pero luego lanza error simulando fallo de I/O parcial
+    // Adaptador espía que escribe parte del temporal y luego falla, como un error a mitad de escritura
     const partialFailureAdapter: FileStorageAdapter = Object.assign(Object.create(adapter), {
       async writeBinary(targetPath: string, content: Uint8Array) {
-        // Escribe físicamente bytes parciales en disco antes de fallar
+        // Alcanza a escribir algunos bytes en disco antes de fallar
         await adapter.writeBinary!(targetPath, content.slice(0, 2));
         throw new Error('FALLO_IO_PARCIAL: Espacio insuficiente en disco');
       },
@@ -669,7 +669,7 @@ describe('almacenamiento multimedia educativo y compensación de colisiones', ()
       }),
     ).rejects.toThrow('FALLO_IO_PARCIAL');
 
-    // La compensación debe haber limpiado el temporal parcial dejado en disco
+    // Al deshacer, se debe haber borrado el temporal a medias
     expect(adapter.exists(tmpUri)).toBe(false);
   });
 
@@ -683,12 +683,12 @@ describe('almacenamiento multimedia educativo y compensación de colisiones', ()
     await adapter.writeBinary!(targetFile, new Uint8Array([1, 2, 3]));
     expect(adapter.exists(targetFile)).toBe(true);
 
-    // 1. Eliminación física confirmada cuando el archivo existe
+    // 1. El archivo existe y se borra de verdad
     const deleted = await deleteResourceFile(patientA, 'edu-prueba', targetFile, adapter, resolver);
     expect(deleted).toBe(true);
     expect(adapter.exists(targetFile)).toBe(false);
 
-    // 2. Ausencia confirmada cuando el archivo ya no existe físicamente en disco -> retorna true
+    // 2. Ausencia confirmada cuando el archivo ya no existe físicamente en disco -> devuelve true
     const alreadyAbsent = await deleteResourceFile(
       patientA,
       'edu-prueba',
@@ -726,7 +726,7 @@ describe('almacenamiento multimedia educativo y compensación de colisiones', ()
     await adapter.writeBinary!(targetFile, new Uint8Array([1, 2, 3]));
     expect(adapter.exists(targetFile)).toBe(true);
 
-    // Inyectar fallo de acceso / permisos en exists()
+    // Agregar fallo de acceso / permisos en exists()
     const errorAdapter: FileStorageAdapter = Object.assign(Object.create(adapter), {
       exists(p: string) {
         if (p === targetFile) {
@@ -736,7 +736,7 @@ describe('almacenamiento multimedia educativo y compensación de colisiones', ()
       },
     });
 
-    // Debe propagar la excepción de consulta en lugar de retornar true (que causaría borrado de SQLite)
+    // Debe lanzar el error en vez de devolver true (eso haría borrar la fila de SQLite)
     await expect(
       deleteResourceFile(patientA, 'edu-prueba', targetFile, errorAdapter, resolver),
     ).rejects.toThrow('EACCES: permission denied');
@@ -778,7 +778,7 @@ describe('almacenamiento multimedia educativo y compensación de colisiones', ()
     });
     expect(adapter.exists(res2.uri)).toBe(true);
 
-    // La copia anterior res1.uri debe haber sido limpiada del almacenamiento
+    // La copia anterior res1.uri debe haberse borrado
     expect(adapter.exists(res1.uri)).toBe(false);
   });
 
@@ -788,7 +788,7 @@ describe('almacenamiento multimedia educativo y compensación de colisiones', ()
     const patientDir = resolver(patientA);
     await adapter.ensureDirectory(patientDir);
 
-    // 1. Archivo PNG huérfano legítimo (antigua versión reemplazada)
+    // 1. PNG que sobra de verdad (versión antigua ya reemplazada)
     const orphanPng = join(patientDir, 'edu-infografia.1700000000000.uuid1.png');
     await adapter.writeBinary!(orphanPng, new Uint8Array([1, 2, 3]));
 
@@ -796,7 +796,7 @@ describe('almacenamiento multimedia educativo y compensación de colisiones', ()
     const activePng = join(patientDir, 'edu-infografia.1700000001000.uuid2.png');
     await adapter.writeBinary!(activePng, new Uint8Array([4, 5, 6]));
 
-    // 3. Archivos desconocidos que no son recursos educativos (deben preservarse)
+    // 3. Archivos que no son material educativo (no se deben tocar)
     const unknownFile = join(patientDir, 'mi_foto_personal.png');
     await adapter.writeBinary!(unknownFile, new Uint8Array([9, 9, 9]));
 
@@ -818,14 +818,14 @@ describe('almacenamiento multimedia educativo y compensación de colisiones', ()
 
     const result = await reconcileResourceCopies(patientA, fakeRepo, adapter, resolver);
 
-    // Debe limpiar el PNG huérfano
+    // Debe borrar el PNG que sobra
     expect(result.cleanedOrphans).toBe(1);
     expect(adapter.exists(orphanPng)).toBe(false);
 
     // Debe conservar el PNG activo de SQLite
     expect(adapter.exists(activePng)).toBe(true);
 
-    // Debe preservar intactos los archivos desconocidos
+    // No debe tocar los archivos desconocidos
     expect(adapter.exists(unknownFile)).toBe(true);
     expect(adapter.exists(unknownDoc)).toBe(true);
   });
@@ -867,7 +867,7 @@ describe('almacenamiento multimedia educativo y compensación de colisiones', ()
     const failingAdapter = new AccessErrorAdapter();
     const result = await reconcileResourceCopies(patientA, fakeRepo, failingAdapter, resolver);
 
-    // Ante el fallo de acceso, no debe marcarse como ausente en SQLite ni eliminarse
+    // Si no se puede leer el archivo, no se marca como perdido en SQLite ni se borra
     expect(markUnavailableCalled).toBe(false);
     expect(result.markedUnavailable).toBe(0);
     expect(result.cleanedOrphans).toBe(0);
