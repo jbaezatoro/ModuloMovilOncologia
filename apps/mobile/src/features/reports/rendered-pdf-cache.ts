@@ -1,9 +1,9 @@
 /**
- * Conserva en memoria, por una sola lectura, el PDF que se acaba de generar.
+ * Guarda en memoria el PDF recién creado, para leerlo una sola vez.
  *
- * El visor lo toma al abrirse y evita releer y descifrar el archivo recién guardado
- * (RNF-06). Solo guarda el último reporte, ligado a su ruta y a su paciente, y se vacía
- * al leerlo, de modo que el contenido en claro no permanece en memoria.
+ * El visor lo toma al abrirse y así no tiene que leer y descifrar el archivo recién guardado.
+ * Solo guarda el último reporte, junto con su ruta y su paciente, y se borra al
+ * leerlo, para que el PDF sin cifrar no se quede en memoria.
  */
 interface RenderedPdf {
   uri: string;
@@ -17,7 +17,7 @@ export function rememberRenderedPdf(uri: string, patientId: string, base64: stri
   lastRendered = base64 ? { uri, patientId, base64 } : null;
 }
 
-/** Entrega el PDF solo si corresponde a la misma ruta y paciente; en cualquier caso lo descarta. */
+/** Entrega el PDF solo si es de la misma ruta y paciente; en cualquier caso lo borra de memoria. */
 export function takeRenderedPdf(
   uri: string | null | undefined,
   patientId: string | null | undefined,

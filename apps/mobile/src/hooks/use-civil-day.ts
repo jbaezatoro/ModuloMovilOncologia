@@ -2,15 +2,15 @@ import { agendaDate, agendaInstant, shiftAgendaDate } from '@quimiocare/contract
 import { useEffect, useState } from 'react';
 import { AppState } from 'react-native';
 
-/** Margen tras la medianoche para que el día nuevo ya esté vigente al despertar el temporizador. */
+/** Margen después de la medianoche, para que al despertar el temporizador ya sea el día nuevo. */
 const AFTER_MIDNIGHT_MS = 250;
-/** Los temporizadores de JavaScript no admiten esperas mayores que este valor. */
+/** Lo más que puede esperar un temporizador de JavaScript. */
 const MAX_TIMEOUT_MS = 2_147_483_647;
 
 /**
- * Fecha de hoy en Chile (America/Santiago, la misma zona de la agenda y los formularios), que se
- * actualiza sola: a la medianoche siguiente, aunque la app siga abierta, y al volver del segundo
- * plano, por si el temporizador no alcanzó a ejecutarse mientras la app estaba suspendida.
+ * Devuelve la fecha de hoy en Chile (America/Santiago, la misma zona de la agenda y los formularios)
+ * y la actualiza sola: a la medianoche, aunque la app siga abierta, y al volver del segundo plano,
+ * por si el temporizador no alcanzó a correr mientras la app estaba en pausa.
  */
 export function useCivilDay(): string {
   const [day, setDay] = useState(() => agendaDate(Date.now()));

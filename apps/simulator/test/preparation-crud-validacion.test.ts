@@ -7,7 +7,7 @@ import { manageData, managementPath } from '../src/preparation-management.js';
 
 type Responder = (sql: string, params: unknown[]) => unknown[] | undefined;
 
-/** Cliente SQL simulado: cada consulta se responde según el texto que contiene. */
+/** Cliente SQL falso: responde cada consulta según el texto que trae. */
 function cliente(responder: Responder = () => []) {
   const query = vi.fn(async (sql: string, params: unknown[] = []) => ({
     rows: responder(sql, params) ?? [],

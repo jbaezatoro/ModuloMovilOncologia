@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 
-/** Dos campos relacionados se apilan cuando el ancho o la letra requieren más espacio. */
+/** Pone dos campos lado a lado, o uno bajo el otro si la pantalla es angosta o la letra es grande. */
 export function PatientFieldRow({ children }: { children: ReactNode[] }) {
   const { width, fontScale } = useWindowDimensions();
   const stacked = width < 360 || fontScale >= 1.2;

@@ -134,9 +134,9 @@ describe('executeYouTubeLaunch', () => {
       onPersistenceError: errorHandler,
     });
 
-    // La apertura física sigue siendo exitosa
+    // El video se abre igual
     expect(result.success).toBe(true);
-    // Esperar al tick de la promesa en background
+    // Esperar a que termine la promesa en segundo plano
     await vi.waitFor(() => {
       expect(errorHandler).toHaveBeenCalledWith(persistenceError);
     });

@@ -1,10 +1,9 @@
 /**
- * Generaciones de PDF en curso, compartidas entre «Mis reportes» y el visor.
+ * PDF que se están creando, compartidos entre «Mis reportes» y el visor.
  *
- * «Mis reportes» inicia la generación y abre el visor de inmediato con el identificador del
- * trabajo; el visor prepara pdf.js mientras el PDF se imprime y lo muestra al terminar
- * (RNF-06). Cada trabajo queda ligado al paciente que lo inició y solo se conservan los
- * más recientes.
+ * «Mis reportes» empieza a crear el PDF y abre el visor de inmediato, con el identificador del trabajo.
+ * El visor carga pdf.js mientras tanto y muestra el PDF al terminar. Cada trabajo queda
+ * asociado al paciente que lo pidió y solo se guardan los más recientes.
  */
 export interface PdfJobResult {
   persistentUri: string;
@@ -17,19 +16,18 @@ interface PdfJob {
 }
 
 /**
- * Límite de cada intento de impresión con expo-print. En Android, la primera impresión después
- * de instalar la app puede no responder nunca (Redmi 13C, Android 14: se reprodujo 2 veces, y
- * los intentos siguientes funcionaron). Sin límite, el visor quedaba en «Generando el reporte
- * PDF…» y el botón de generar seguía bloqueado hasta reiniciar la app. Las generaciones medidas
- * tardaron menos de 1,3 s.
+ * Tiempo máximo de cada intento de crear el PDF con expo-print. En Android, la primera vez después
+ * de instalar la app puede quedarse pegado para siempre. Sin este límite, el visor se quedaba en
+ * «Generando el reporte PDF…» y el botón seguía bloqueado hasta reiniciar la app. Lo normal
+ * medido fue menos de 1,3 s.
  */
 export const PDF_PRINT_TIMEOUT_MS = 15_000;
-/** Intentos de impresión: se reintenta solo cuando el intento anterior no respondió. */
+/** Cantidad de intentos: solo se reintenta si el anterior se quedó sin responder. */
 export const PDF_PRINT_ATTEMPTS = 2;
 
 export class TimeoutError extends Error {}
 
-/** Rechaza con `TimeoutError(message)` si `promise` no termina en `ms` milisegundos. */
+/** Falla con `TimeoutError(message)` si `promise` no termina en `ms` milisegundos. */
 export function withTimeout<T>(promise: Promise<T>, ms: number, message: string): Promise<T> {
   return new Promise<T>((resolve, reject) => {
     const timer = setTimeout(() => reject(new TimeoutError(message)), ms);
@@ -47,8 +45,8 @@ export function withTimeout<T>(promise: Promise<T>, ms: number, message: string)
 }
 
 /**
- * Ejecuta `run` con límite de tiempo y lo repite solo si no respondió; cualquier otro error se
- * entrega de inmediato. Tras el último intento sin respuesta, rechaza con `TimeoutError`.
+ * Ejecuta `run` con tiempo máximo y lo repite solo si no respondió; cualquier otro error se
+ * devuelve de inmediato. Si el último intento tampoco responde, falla con `TimeoutError`.
  */
 export async function retryOnTimeout<T>(
   run: () => Promise<T>,
@@ -71,7 +69,7 @@ export function startPdfJob(patientId: string, run: () => Promise<PdfJobResult>)
   sequence += 1;
   const id = `pdf-${Date.now()}-${sequence}`;
   const promise = run();
-  // El rechazo lo atienden quienes esperan el trabajo; aquí solo se evita el aviso global.
+  // El error lo manejan quienes esperan el PDF, aquí solo se evita el aviso de «error no manejado».
   promise.catch(() => undefined);
   jobs.set(id, { patientId, promise });
   while (jobs.size > MAX_JOBS) {
@@ -82,7 +80,7 @@ export function startPdfJob(patientId: string, run: () => Promise<PdfJobResult>)
   return { id, promise };
 }
 
-/** Entrega el trabajo solo al mismo paciente que lo inició. */
+/** Entrega el PDF solo al mismo paciente que lo pidió. */
 export function getPdfJob(id: string | null | undefined, patientId: string | null | undefined) {
   if (!id || !patientId) return null;
   const job = jobs.get(id);

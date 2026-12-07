@@ -27,7 +27,7 @@ jest.mock('../providers/LocalDataProvider', () => ({
     trackOperation: mockTrack,
   }),
 }));
-// Stable connection identity, as in the actual provider.
+// La conexión es siempre el mismo objeto, como en el proveedor real.
 const mockDatabase = {};
 beforeEach(() => {
   mockClosing = false;

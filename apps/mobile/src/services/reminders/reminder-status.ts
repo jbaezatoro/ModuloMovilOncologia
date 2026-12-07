@@ -308,8 +308,8 @@ export function createQueryErrorReminderStatus(): ReminderStatusEvaluation {
 }
 
 /**
- * Clasifica de manera pura y determinista el estado de los recordatorios
- * a partir de una instantánea consistente de SQLite y el estado opcional de coordinación/permisos.
+ * Decide en qué estado están los recordatorios, a partir de una lectura de SQLite y, si se
+ * tiene, del estado de los permisos y de la programación. No lee ni escribe nada más.
  */
 export function classifyReminderStatus(
   snapshot: ReminderStatusSnapshot,
@@ -322,7 +322,7 @@ export function classifyReminderStatus(
     options.coordinatorResult,
   );
 
-  // Reglas válidas del paciente activo sin baja lógica, con orden estable por creado_el ASC, id ASC
+  // Recordatorios válidos y no borrados del paciente activo, ordenados por fecha de creación y por id
   const patientRules = snapshot.rules
     .filter((r) => r.pacienteId === snapshot.patientId && r.eliminadoEl === null)
     .slice()
@@ -345,7 +345,7 @@ export function classifyReminderStatus(
     return true;
   });
 
-  // 2. Sin reglas: no_configured, aunque las preferencias generales estén apagadas
+  // 2. Sin recordatorios: no_configured, aunque los avisos estén apagados
   if (targetRules.length === 0) {
     return {
       status: 'no_configured',
@@ -371,7 +371,7 @@ export function classifyReminderStatus(
   const enabledRules = targetRules.filter((r) => r.habilitado);
   const otherEnabledRulesCount = Math.max(0, allEnabledRulesCount - enabledRules.length);
 
-  // 3. Sin reglas habilitadas: rule_disabled
+  // 3. Ningún recordatorio activado: rule_disabled
   if (enabledRules.length === 0) {
     const primaryRule = targetRules[0];
     return {
@@ -395,7 +395,7 @@ export function classifyReminderStatus(
     };
   }
 
-  // 4. Con reglas habilitadas y preferencia general apagada: preferences_disabled
+  // 4. Hay recordatorios activados, pero los avisos generales están apagados: preferences_disabled
   if (!snapshot.preferences.enabled) {
     const primaryEnabled = enabledRules[0];
     return {
@@ -419,7 +419,7 @@ export function classifyReminderStatus(
     };
   }
 
-  // 5. Calcular ocurrencias elegibles con el programador existente y su ventana
+  // 5. Se calculan los avisos que tocan, con el mismo programador y la misma ventana de días
   const primaryTimeZone = enabledRules[0]?.zonaHoraria || DEFAULT_TIMEZONE;
   const plan = calculateOccurrences(enabledRules, snapshot.medications, {
     now: new Date(snapshot.nowIso),
@@ -429,7 +429,7 @@ export function classifyReminderStatus(
 
   const eligibleOccurrences = plan.seleccionadas;
 
-  // 12 & 13. Si no existen ocurrencias elegibles en la ventana: no_upcoming (sobre el conjunto de reglas habilitadas)
+  // 12 y 13. Si ningún recordatorio activado tiene avisos en la ventana: no_upcoming
   if (eligibleOccurrences.length === 0) {
     const medMap = new Map(
       snapshot.medications.map((m) => [
@@ -443,7 +443,7 @@ export function classifyReminderStatus(
       ...classifySingleRuleNoUpcoming(rule, snapshot.nowIso, ventanaDias, medMap),
     }));
 
-    // Prioridad sobre el conjunto: starts_after_window > no_matching_days > ended
+    // Qué motivo se muestra, en este orden: starts_after_window, luego no_matching_days, luego ended
     const startsLater = perRule
       .filter((item) => item.reason === 'starts_after_window')
       .sort((a, b) => (a.fechaInicio ?? '').localeCompare(b.fechaInicio ?? ''));
@@ -520,7 +520,8 @@ export function classifyReminderStatus(
     };
   }
 
-  // 6, 7 & 8. Filtrar notificaciones futuras de reglas habilitadas, mismo paciente, revisión vigente y ocurrencia elegible
+  // 6, 7 y 8. Se toman los avisos futuros de recordatorios activados, del mismo paciente, de la
+  // versión actual del recordatorio y que corresponden a un aviso que toca
   const enabledRulesById = new Map<string, ReminderRule>();
   for (const r of enabledRules) {
     enabledRulesById.set(r.id, r);
@@ -569,7 +570,7 @@ export function classifyReminderStatus(
       ? confirmedNotifications[confirmedNotifications.length - 1].fechaPrevistaUtc
       : null);
 
-  // 9. Si hay programada con id_nativo no vacío y confirmación de coordinación vigente: scheduled
+  // 9. Si hay uno programado en Android (con id_nativo) y la programación está confirmada: scheduled
   if (confirmedNotifications.length > 0 && !coordinatorBlockedConfirmation) {
     const nextConfirmed = confirmedNotifications[0];
     const matchedOcc = eligibleByKey.get(
@@ -601,7 +602,7 @@ export function classifyReminderStatus(
   const nextEligible = eligibleOccurrences[0];
   const nextRule = enabledRulesById.get(nextEligible.recordatorioId) ?? enabledRules[0];
 
-  // 11. Si el coordinador terminó con fallo o las candidatas relevantes están en error: scheduling_failed
+  // 11. Si la programación falló o los avisos que importan están con error: scheduling_failed
   const hasCandidateError = candidateNotifications.some((n) => n.estado === 'error');
   const coordinatorFailed =
     coord !== null && (coord.status === 'error' || coord.status === 'programacion_pendiente');
@@ -628,7 +629,7 @@ export function classifyReminderStatus(
     };
   }
 
-  // 10. Ocurrencias elegibles que faltan o están pendientes (o programada sin id_nativo): pending_scheduling
+  // 10. Faltan avisos, están pendientes o no tienen id_nativo: pending_scheduling
   return {
     status: 'pending_scheduling',
     deviceAvailability,
@@ -658,7 +659,7 @@ export function classifyMeasurementReminderStatus(
 }
 
 /**
- * Formatea una fecha civil YYYY-MM-DD a DD/MM/YYYY sin usar conversión a zona UTC del navegador.
+ * Pasa una fecha YYYY-MM-DD a DD/MM/YYYY sin convertirla a UTC (que podría cambiar el día).
  */
 export function formatCivilDateDisplay(civilDate: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(civilDate.trim());
@@ -667,7 +668,7 @@ export function formatCivilDateDisplay(civilDate: string): string {
 }
 
 /**
- * Formatea una fecha ISO UTC de cobertura al día civil DD/MM/YYYY en la zona horaria indicada.
+ * Pasa la fecha UTC hasta la que hay avisos a DD/MM/YYYY, en la zona horaria indicada.
  */
 export function formatCoverageDateDisplay(
   cubiertoHastaIso: string,
@@ -678,7 +679,7 @@ export function formatCoverageDateDisplay(
 }
 
 /**
- * Formatea el próximo aviso confirmado: «Hoy a las 15:00», «Mañana a las 07:00» o «20/10/2026 a las 07:00».
+ * Escribe el próximo aviso confirmado: «Hoy a las 15:00», «Mañana a las 07:00» o «20/10/2026 a las 07:00».
  */
 export function formatNextReminderLabel(
   fechaPrevistaUtc: string,

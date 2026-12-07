@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * Script de prueba directa local para Google Gemini (gemini-3.5-flash-lite).
+ * Prueba rápida en el computador para hablar directo con Google Gemini (gemini-3.5-flash-lite).
  *
  * Uso:
  *   $env:GEMINI_API_KEY="AIzaSy..."  (en PowerShell)
@@ -21,7 +21,7 @@ for (const envPath of [
   try {
     process.loadEnvFile(envPath);
   } catch {
-    // Archivo no presente o no legible
+    // No hay archivo .env o no se pudo leer; se sigue con la clave del entorno
   }
 }
 

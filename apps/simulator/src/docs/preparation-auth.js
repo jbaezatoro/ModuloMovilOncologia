@@ -1,5 +1,6 @@
 /* global window, document */
-// Tokens only live in the Swagger instance/closure. Storage contains a short-lived PKCE transaction.
+// Inicio de sesión de la página de preparación. Los tokens viven solo en memoria, dentro de Swagger;
+// en el almacenamiento del navegador solo queda el intercambio PKCE, que dura poco.
 
 function base64url(bytes) {
   return btoa(String.fromCharCode(...bytes))
@@ -306,7 +307,7 @@ window.initPreparationAuth = async function (createUi, config) {
     incoming.searchParams.has('error') ||
     Boolean(incoming.hash);
 
-  // Remove codes/provider errors from history before making any network request.
+  // Se borran de la barra de direcciones los códigos y errores del proveedor antes de llamar a la red.
   if (hasReturn) window.history.replaceState(null, '', config.root);
 
   if (!config.issuer || !config.publicKey) {

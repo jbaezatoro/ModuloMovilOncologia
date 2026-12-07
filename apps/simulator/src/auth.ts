@@ -17,9 +17,9 @@ const hashToken = (token: string) => createHash('sha256').update(token).digest('
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 /**
- * En modo distribuido las claves vienen de qc-jwks, local y renovado cada dos horas: no se guardan
- * en memoria, para no seguir aceptando una clave retirada. En modo directo se consulta a Supabase
- * con una caché de 5 minutos.
+ * En modo distribuido las claves vienen de qc-jwks, un servicio local que se renueva cada dos horas.
+ * No se guardan en memoria, para no seguir aceptando una clave que ya se retiró.
+ * En modo directo se le piden a Supabase y se guardan 5 minutos.
  */
 export function jwksCacheOptions(mode: SimulatorConfig['authJwksMode']) {
   return mode === 'distributed'

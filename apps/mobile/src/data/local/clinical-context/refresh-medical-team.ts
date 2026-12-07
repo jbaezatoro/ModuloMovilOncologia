@@ -3,7 +3,7 @@ import { isUuid } from '../../../services/session/response-checks';
 import type { SqlConnection } from '../core/sql';
 import { ingestClinicalContextInTransaction } from './clinical-context-ingestion';
 
-/** Extensión del simulador; conserva los DTO del contrato externo. */
+/** Consulta propia del simulador, no cambia los datos del contrato externo. */
 export async function refreshMedicalTeam(
   session: HttpSessionAdapter,
   db: SqlConnection,
@@ -11,7 +11,7 @@ export async function refreshMedicalTeam(
   patientId: string,
 ) {
   const response = await session.request('clinical', '/api/v1/pacientes/me/equipo-tratante-demo');
-  if (response.status === 404) return; // Servidor externo sin esta extensión.
+  if (response.status === 404) return; // un servidor externo no tiene esta consulta
   const body = response.body as { paciente_id?: string; items?: Array<Record<string, unknown>> };
   if (response.status !== 200 || body?.paciente_id !== owner || !Array.isArray(body.items))
     throw new Error('Equipo no disponible');

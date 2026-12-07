@@ -4,7 +4,7 @@ import type { PodcastEpisode } from './PodcastPlaybackContext';
 
 import { fetchPodcastCatalog } from './podcast-catalog-client';
 
-/** Refresh on focus. Only public educational metadata; no tokens or patient data. */
+/** Se actualiza al volver a la pantalla. Solo datos públicos del contenido, nada de tokens ni del paciente. */
 export function usePodcastCatalog() {
   const base = process.env.EXPO_PUBLIC_CLINICAL_URL;
   const load = useCallback(async () => {

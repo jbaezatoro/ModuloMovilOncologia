@@ -16,7 +16,7 @@ export function storedSessionPause(raw: string | null): string | null {
     )
       return value.code;
   } catch {
-    /* Un error dañado requiere revisión, no se borra ni se reintenta automáticamente. */
+    /* Si el error guardado está dañado, hay que revisarlo: no se borra ni se reintenta solo. */
   }
   return null;
 }

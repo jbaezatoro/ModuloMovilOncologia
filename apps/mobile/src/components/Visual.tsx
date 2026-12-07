@@ -164,8 +164,8 @@ export function VisualField({
   const { theme: appTheme } = useAppTheme();
   const hasError = Boolean(errorText);
   const generatedId = useId().replaceAll(':', '');
-  // TalkBack lee un EditText vacío por su placeholder; vincular la etiqueta visible
-  // (labelFor en Android) hace que anuncie primero el nombre del campo.
+  // TalkBack lee un campo vacío por su texto de ejemplo. Al vincular la etiqueta visible
+  // (labelFor en Android), primero anuncia el nombre del campo.
   const labelId = `${nativeID ?? `campo-${generatedId}`}-label`;
 
   return (

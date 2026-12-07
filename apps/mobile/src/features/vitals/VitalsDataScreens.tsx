@@ -65,7 +65,7 @@ const initialValues: VitalInput = {
 function RecordCard({ item }: { item: VitalWithSyncRecord }) {
   const { theme: appTheme } = useAppTheme();
   const styles = useStyles();
-  // «Hoy» y «Ayer» del lector de pantalla se recalculan al cambiar el día.
+  // «Hoy» y «Ayer» que lee TalkBack se actualizan cuando cambia el día.
   const day = useCivilDay();
   const nowIso = useMemo(() => (day ? new Date().toISOString() : ''), [day]);
   const syncLabel = getSyncStatusLabel(item);
@@ -96,7 +96,7 @@ export function VitalsDataScreen() {
   const [days, setDays] = useState<7 | 30 | 90>(7);
   const styles = useStyles();
 
-  // Consulta desacoplada para el gráfico (todo el período hasta 500 mediciones)
+  // Consulta aparte para el gráfico (todo el período, hasta 500 mediciones)
   const chartLoad = useCallback(
     () => (repository ? repository.vitals(sinceDays(days), 500, 0) : Promise.resolve([])),
     [repository, days],
@@ -110,7 +110,7 @@ export function VitalsDataScreen() {
     },
   );
 
-  // Lista paginada a 10 registros por página
+  // Lista de 10 registros por página
   const load = useCallback(
     (offset: number) =>
       repository ? repository.vitals(sinceDays(days), 10, offset) : Promise.resolve([]),
@@ -124,7 +124,7 @@ export function VitalsDataScreen() {
 
   // C-17: agrega los signos que el equipo médico ya recibió desde otros teléfonos de la cuenta.
   const [refreshing, setRefreshing] = useState(false);
-  // refresh cambia en cada render: se lee desde una ref para no repetir la descarga.
+  // refresh cambia en cada render: se guarda en una ref para no repetir la descarga.
   const refreshViews = useRef(() => {});
   refreshViews.current = () => {
     list.refresh();
@@ -399,7 +399,7 @@ export function RegisterVitalsDataScreen() {
       bypassPreventRemoveRef.current = true;
       setShowSuccessPopup(true);
 
-      // Disparar sincronización al servidor en segundo plano sin bloquear al usuario
+      // Se envía al servidor en segundo plano, sin hacer esperar al paciente
       void (async () => {
         try {
           if (clinicalStore?.triggerPendingUpload) {
@@ -408,7 +408,7 @@ export function RegisterVitalsDataScreen() {
             await clinicalStore?.resume('session');
           }
         } catch {
-          // El registro queda seguro localmente en cola_envio
+          // Si falla, el registro sigue guardado en la cola de envío
         }
       })();
     } catch {

@@ -19,7 +19,7 @@ import { devWarn } from '../../services/diagnostics/dev-warn';
 import { EDUCATION_MAX_BYTES, EDUCATION_MAX_COPIES } from './education-storage-limits';
 
 /**
- * Resuelve el identificador de recurso empaquetado compatible con Metro y entornos de prueba.
+ * Devuelve la imagen que viene dentro de la app, de una forma que sirve en Metro y en las pruebas.
  */
 export function getBundledAsset(assetKey: string): number | null {
   try {
@@ -28,15 +28,14 @@ export function getBundledAsset(assetKey: string): number | null {
       return require('../../../assets/education/infografia_alimentacion_quimio.png');
     }
   } catch {
-    // En entornos Node/Vitest, devolver un id numérico de prueba
+    // En las pruebas (Node/Vitest) se devuelve un número cualquiera
     return 1;
   }
   return null;
 }
 
 /**
- * Guarda o actualiza físicamente una infografía en el almacenamiento local
- * y persiste el registro en SQLite de forma atómica.
+ * Guarda o actualiza una infografía en el teléfono y su registro en SQLite, todo o nada.
  */
 export async function downloadAndSaveInfographic({
   resource,
@@ -166,7 +165,7 @@ export async function downloadAndSaveInfographic({
 }
 
 /**
- * Elimina una copia física comprobando su eliminación antes de limpiar SQLite.
+ * Borra la copia del disco y confirma que se borró antes de limpiar SQLite.
  */
 export async function removeLocalInfographicCopy({
   contentId,
@@ -216,7 +215,7 @@ export async function verifiedLocalImageCopy(
 }
 export async function verifiedLocalImageCopies(copies: EducationalLocalCopy[], patientId: string) {
   const result: EducationalLocalCopy[] = [];
-  // Limit peak memory to one image while checking a complete offline library.
+  // Se revisa una imagen a la vez, para no llenar la memoria al revisar toda la biblioteca.
   for (const copy of copies) result.push(await verifiedLocalImageCopy(copy, patientId));
   return result;
 }
@@ -252,7 +251,7 @@ export async function enforceEducationStorageQuota({
     return { evictedCount: 0, freedBytes: 0, evictedIds: [] };
   }
 
-  // LRU candidates: exclude user-pinned copies (conservar_offline)
+  // Candidatas a borrar (las menos usadas), sin las que el paciente pidió conservar (conservar_offline)
   const candidates = downloadedCopies.filter((c) => !c.metadataLocal?.conservar_offline);
 
   candidates.sort((a, b) => {

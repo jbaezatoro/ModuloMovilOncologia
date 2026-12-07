@@ -360,7 +360,7 @@ export function HomeScreen() {
       );
     }
 
-    // evaluation.status === 'no_upcoming'
+    // Queda el caso evaluation.status === 'no_upcoming' (no hay avisos próximos)
     const noUpcomingText =
       evaluation.noUpcomingReason === 'ended'
         ? `Tu pauta de avisos finalizó${evaluation.fechaFin ? ` el ${formatCivilDateDisplay(evaluation.fechaFin)}` : ''}.`

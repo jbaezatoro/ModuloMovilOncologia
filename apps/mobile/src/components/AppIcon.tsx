@@ -52,7 +52,7 @@ const aliases: Partial<Record<Props['name'], keyof typeof OFFICIAL_ICONS>> = {
   paperclip: 'medicamentos',
 };
 
-/** Formas oficiales; Feather solo cubre acciones sin equivalente en el catálogo. */
+/** Se usan los íconos oficiales, Feather solo para acciones que no tienen ícono oficial. */
 export function AppIcon(props: Props) {
   const id = aliases[props.name];
   if (!id) return <Feather {...props} />;

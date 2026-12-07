@@ -111,7 +111,7 @@ export class DeviceClient {
     pushToken: string,
     metadata: { modelo?: string; version_app?: string; version_so?: string } = {},
   ): Promise<GatewaySesion> {
-    // Serialize token callbacks and manual registration to preserve the same client association UUID.
+    // Los cambios de token y los registros a mano se hacen de a uno, para mantener el mismo UUID del vínculo.
     const context = this.captureContext();
     const previous = this.pending;
     let release!: () => void;
@@ -184,7 +184,8 @@ export class DeviceClient {
     if (!entries.some((e) => e.id === id)) entries.push({ owner, id });
     await this.session.vault.write(pendingKey, JSON.stringify(entries));
     this.assert(owner);
-    // The durable owner-bound queue survives an offline logout; B never flushes A's entries.
+    // La cola guardada es de cada cuenta y sobrevive a un cierre de sesión sin red;
+    // la cuenta B nunca envía lo pendiente de la cuenta A.
     try {
       await this.reconcilePending();
       await this.session.vault.remove(key);

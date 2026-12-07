@@ -12,9 +12,9 @@ export interface Principal {
 }
 
 /**
- * En modo distribuido las claves vienen de qc-jwks, local y renovado cada dos horas: no se guardan
- * en memoria, para no seguir aceptando una clave retirada. En modo directo se consulta a Supabase
- * con una caché de 5 minutos.
+ * En modo distribuido las claves vienen de qc-jwks, un servicio local que se renueva cada dos horas.
+ * No se guardan en memoria, para no seguir aceptando una clave que ya se retiró.
+ * En modo directo se le piden a Supabase y se guardan 5 minutos.
  */
 export function jwksCacheOptions(mode: GatewayConfig['authJwksMode']) {
   return mode === 'distributed'
@@ -68,16 +68,16 @@ export function authenticator(config: GatewayConfig, log: Logger) {
       if (error instanceof GatewayError) throw error;
       if (error instanceof errors.JOSEError && !(error instanceof errors.JWKSTimeout))
         throw new GatewayError(401, 'NO_AUTORIZADO');
-      // An unavailable key authority is not proof of an invalid identity.
+      // Que no se puedan obtener las claves no significa que el token sea inválido: es un error del servicio.
       throw new GatewayError(503, 'SERVICIO_NO_DISPONIBLE');
     }
   }
   return {
     verify,
     /**
-     * Verifica el JWT y luego el perfil en el servicio clínico. `beforeProfile` se ejecuta con la
-     * cuenta ya verificada y antes de esa consulta (por ejemplo, para aplicar el límite de
-     * solicitudes sin cargar al servicio clínico).
+     * Verifica el JWT y después consulta el perfil en el servicio clínico. `beforeProfile` corre entre
+     * los dos pasos, con la cuenta ya verificada; sirve, por ejemplo, para aplicar el límite de
+     * peticiones sin molestar al servicio clínico.
      */
     async authorize(
       authorization: string | undefined,

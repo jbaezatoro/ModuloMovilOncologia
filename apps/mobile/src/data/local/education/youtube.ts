@@ -15,8 +15,8 @@ const defaultLinkingAdapter: LinkingAdapter = {
 const YOUTUBE_ID_REGEX = /^[a-zA-Z0-9_-]{11}$/;
 
 /**
- * Extrae y valida estrictamente el identificador de 11 caracteres de YouTube
- * a partir de un ID directo o de una URL completa (web, corta o embebida).
+ * Saca el id de 11 caracteres de un video de YouTube, ya sea que venga solo el id o una URL
+ * completa (normal, corta o incrustada). Si no es válido, devuelve null.
  */
 export function parseYouTubeVideoId(input: string): string | null {
   if (!input || typeof input !== 'string') return null;
@@ -26,7 +26,7 @@ export function parseYouTubeVideoId(input: string): string | null {
   }
 
   try {
-    // Si no contiene protocolo, intentar parsear con https://
+    // Si no trae https://, se le agrega para poder leerla
     const urlString =
       trimmed.startsWith('http://') || trimmed.startsWith('https://')
         ? trimmed
@@ -51,14 +51,14 @@ export function parseYouTubeVideoId(input: string): string | null {
       }
     }
   } catch {
-    // Ignorar fallo de parseo de URL
+    // URL no válida: se ignora
   }
 
   return null;
 }
 
 /**
- * Construye las URLs para apertura nativa (app de YouTube) y fallback web.
+ * Arma las dos URL del video, la que abre la app de YouTube y la web, por si la app no está.
  */
 export function buildYouTubeUrls(videoIdOrUrl: string): {
   videoId: string;
@@ -86,8 +86,8 @@ export interface LaunchYouTubeResult {
 }
 
 /**
- * Lanza el video externamente intentando primero la aplicación nativa de YouTube (vnd.youtube:...)
- * y degradando con gracia al navegador web si la app no está disponible.
+ * Abre el video fuera de QuimioCare, primero intenta con la app de YouTube (vnd.youtube:...)
+ * y, si no está, lo abre en el navegador.
  */
 export async function launchYouTubeVideo(
   videoIdOrUrl: string,
@@ -102,7 +102,7 @@ export async function launchYouTubeVideo(
         await linking.openURL(appUrl);
         return { success: true, openedVia: 'app' };
       } catch {
-        // Fallback a web si el intento nativo falló en el sistema operativo
+        // Si la app de YouTube no abrió, se usa el navegador
       }
     }
 

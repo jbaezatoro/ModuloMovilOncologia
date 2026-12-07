@@ -15,7 +15,7 @@ export function sharedReminderStatus(
     enabled = own.filter((r) => r.activo),
     first = own[0],
     window = upcomingAgendaOccurrences(enabled, now, completed);
-  // Inicio presenta el horario elegido, no la hora técnica del respaldo.
+  // Inicio muestra la hora que eligió el paciente, no la hora de la alarma de respaldo.
   const next = window.occurrences.find((o) => Date.parse(o.programado_en) > Date.parse(now));
   const confirmed =
     next &&

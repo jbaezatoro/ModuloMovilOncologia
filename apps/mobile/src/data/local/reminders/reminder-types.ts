@@ -30,7 +30,7 @@ export interface ReminderRuleRecord {
   paciente_id: string;
   tipo: ReminderType;
   medicamento_id: string | null;
-  dias_semana: string; // JSON array string e.g. "[1,2,3,4,5,6,7]"
+  dias_semana: string; // lista en JSON, por ejemplo "[1,2,3,4,5,6,7]"
   horas_minutos: string; // JSON array string e.g. "[\"09:00\"]"
   zona_horaria: string;
   fecha_inicio: string | null;
@@ -47,7 +47,7 @@ export interface ReminderRule {
   pacienteId: string;
   tipo: ReminderType;
   medicamentoId: string | null;
-  diasSemana: number[]; // 1=Lunes .. 7=Domingo
+  diasSemana: number[]; // 1 = lunes hasta 7 = domingo
   horasMinutos: string[]; // "HH:mm"
   zonaHoraria: string;
   fechaInicio: string | null;

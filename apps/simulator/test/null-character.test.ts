@@ -14,7 +14,7 @@ const config = readConfig({
 });
 let server: Server | undefined;
 
-// Como PostgreSQL: un texto con U+0000 falla con 22021 (o 22P05 dentro de JSON).
+// Imita a PostgreSQL: un texto con el carácter nulo (U+0000) falla con 22021 (o 22P05 dentro de JSON).
 async function start() {
   const nullReachedDb: unknown[] = [];
   const query = async (_sql: string, params: unknown[] = []) => {

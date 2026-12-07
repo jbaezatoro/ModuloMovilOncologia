@@ -1,5 +1,5 @@
 # Catálogos compartidos únicamente por los pacientes sintéticos firmados A/B.
-# Las condiciones auth.* provienen del JWT verificado, nunca de parámetros del cliente.
+# Las condiciones auth.* salen del JWT ya verificado, nunca de datos que mande la app.
 config:
   edition: 3
 

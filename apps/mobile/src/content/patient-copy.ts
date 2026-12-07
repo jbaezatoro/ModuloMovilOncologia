@@ -1,9 +1,9 @@
 /**
- * patient-copy.ts
+ * Textos para pacientes y cuidadores en lenguaje claro.
  *
- * Diccionario de Lenguaje Claro y Textos Amigables para Pacientes y Cuidadores de QuimioCare.
- * Prohíbe terminología técnica de ingeniería (OAuth, PowerSync, SQLite, SheetJS, FileCipher, lease, HTTP 403)
- * y proporciona frases comprensibles, empáticas y adaptadas a personas bajo fatiga por tratamiento.
+ * Aquí no puede aparecer jerga técnica (OAuth, PowerSync, SQLite, SheetJS, FileCipher, lease,
+ * HTTP 403). Las frases deben ser fáciles de entender y amables, pensando en alguien cansado
+ * por el tratamiento.
  */
 
 export const APP_IDENTITY = {
@@ -124,7 +124,7 @@ export const MULTIMEDIA_AND_EDUCATION_COPY = {
   youtubeExitFullscreen: 'Salir de pantalla completa',
   youtubeOffline:
     'Los videos educativos requieren conexión a internet. Puedes revisar las guías y podcasts que ya tienes descargados en este teléfono.',
-  // Etiquetas del botón principal: describen la acción que ocurre al tocarlo, como el mini reproductor.
+  // Textos del botón principal: dicen lo que pasa al tocarlo, igual que en el reproductor pequeño.
   audioPause: 'Pausar podcast',
   audioResume: 'Reanudar reproducción',
   audioSpeed: 'Velocidad de reproducción',
@@ -144,7 +144,7 @@ export const MULTIMEDIA_AND_EDUCATION_COPY = {
 } as const;
 
 /**
- * Lista de términos técnicos de ingeniería prohibidos en textos de cara al paciente.
+ * Palabras técnicas que nunca deben aparecer en un texto que vea el paciente.
  */
 export const PROHIBITED_TECHNICAL_TERMS = [
   'OAuth',
@@ -159,7 +159,7 @@ export const PROHIBITED_TECHNICAL_TERMS = [
 ] as const;
 
 /**
- * Validador que comprueba recursivamente que ningún texto expuesto contenga términos prohibidos.
+ * Revisa todos los textos (también los que están anidados) y avisa si alguno usa una palabra prohibida.
  */
 export function containsProhibitedTerm(text: string): string | null {
   for (const term of PROHIBITED_TECHNICAL_TERMS) {
@@ -172,7 +172,7 @@ export function containsProhibitedTerm(text: string): string | null {
 }
 
 /**
- * Resuelve el texto de estado de sincronización y entrega comprensible para el paciente.
+ * Elige el texto que explica al paciente si su registro ya se envió o está pendiente.
  */
 export function getPatientSyncStatusText(
   status: 'saved_locally' | 'pending_upload' | 'synced_server',
@@ -188,7 +188,7 @@ export function getPatientSyncStatusText(
 }
 
 /**
- * Resuelve el texto del período de reportes en lenguaje amigable.
+ * Devuelve el período del reporte en palabras simples.
  */
 export function getReportPeriodText(days: 7 | 30 | 90): string {
   switch (days) {

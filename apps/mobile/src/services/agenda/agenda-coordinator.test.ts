@@ -296,7 +296,7 @@ describe('Push y respaldo local de agenda (lógica; aceptación Android aparte)'
       expect(refreshed).toBe(1);
       const shown = [...s.native.pending.values()].find((v) => v.at === null)!;
       expect(shown.kind).toBe('medicacion');
-      // La ocurrencia ya presentada no recibe además una alarma de respaldo al conciliar.
+      // Un aviso que ya se mostró no recibe otra alarma de respaldo al ponerse al día.
       await s.coordinator.reconcile();
       const backup = 'qc06:' + binding.sessionId + ':' + pushFor(other).ocurrencia_id + ':backup';
       expect(s.native.alarms.has(backup)).toBe(false);

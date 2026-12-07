@@ -38,10 +38,10 @@ const emptyResult = (
 });
 
 /**
- * Reconcilia los avisos programados en el teléfono con las reglas del paciente activo: al
- * seleccionar paciente, al volver a primer plano y al recuperar la red. Con agenda compartida
- * usa el coordinador nativo; si no, el coordinador local de recordatorios. El estado solo se
- * publica si el paciente y la época siguen siendo los mismos al terminar.
+ * Ajusta los avisos programados en el teléfono a los recordatorios del paciente activo: al elegir
+ * paciente, al volver a la app y al recuperar la red. Con agenda compartida usa el coordinador de
+ * la agenda, si no, el de recordatorios locales. El resultado solo se muestra si al terminar el
+ * paciente sigue siendo el mismo.
  */
 export function useReminderReconciliation({
   manager,
@@ -106,7 +106,7 @@ export function useReminderReconciliation({
           await ensureAgendaRuntime();
           const reconcileCurrent = () =>
             reconcileActiveAgenda(activeAgendaCoordinator, assertAgendaContext);
-          // Retire this owner's legacy jobs even before registering a new push association.
+          // Se borran los avisos antiguos de este paciente antes incluso de registrar el push.
           const legacy = await coordinator.cancelPatientSchedule(currentId);
           if (!legacy.success || legacy.pendingCount) {
             result = {
@@ -116,9 +116,9 @@ export function useReminderReconciliation({
               motivoPendiente: 'cancelacion_regla_previa',
             };
           } else {
-            // Al conceder «Alarmas y recordatorios» se reemplazan las alarmas inexactas.
+            // Si se dio el permiso «Alarmas y recordatorios», se reprograman los avisos como exactos.
             if (options?.forceReschedule) activeAgendaCoordinator()?.requestNativeRefresh();
-            // Cancel locally completed occurrences before any potentially slow network request.
+            // Se cancelan los avisos ya completados antes de cualquier llamada a la red, que puede tardar.
             await reconcileCurrent();
             try {
               await sharedAgenda.refresh();
@@ -187,14 +187,14 @@ export function useReminderReconciliation({
     };
   }, [repository]);
 
-  // Reconciliación al seleccionar paciente
+  // Al elegir paciente
   useEffect(() => {
     if (patientId && coordinator) {
       void reconcileReminders().catch(() => undefined);
     }
   }, [patientId, coordinator, reconcileReminders]);
 
-  // Reconciliación y reintento de aperturas pendientes al volver a primer plano (AppState active)
+  // Al volver a la app: se ajustan los avisos y se reintentan los avisos tocados pendientes
   useEffect(() => {
     const subscription = AppState.addEventListener('change', (nextState) => {
       if (nextState !== 'active') return;
@@ -215,7 +215,7 @@ export function useReminderReconciliation({
     };
   }, [coordinator, reconcileReminders, manager, prepareAgenda]);
 
-  // Al recuperar la red se prepara la agenda y se reconcilia.
+  // Cuando vuelve internet, se prepara la agenda y se ponen al día los avisos.
   useEffect(() => {
     const sub = Network.addNetworkStateListener((state) => {
       const next = state.isConnected === true && state.isInternetReachable !== false;

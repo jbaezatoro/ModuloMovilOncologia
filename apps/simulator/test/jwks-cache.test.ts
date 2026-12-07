@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { jwksCacheOptions } from '../src/auth.js';
 import { DISTRIBUTED_JWKS_URL, readConfig } from '../src/config.js';
 
-// R.1: la caché de claves se decide por AUTH_JWKS_MODE y no comparando la URL en el código.
+// Si las claves se guardan en memoria o no lo decide AUTH_JWKS_MODE, no una comparación de la URL.
 describe('caché de claves JWKS según AUTH_JWKS_MODE', () => {
   const issuer = 'https://synthetic.supabase.co/auth/v1';
   const base = {

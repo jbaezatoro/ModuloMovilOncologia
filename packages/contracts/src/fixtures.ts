@@ -7,7 +7,7 @@ import conditions from '../fixtures/casos-condiciones-tecnicas.json' with { type
 import exclusivityExamples from '../fixtures/ejemplos-exclusividades-objetivo.json' with { type: 'json' };
 import imageMetadata from '../fixtures/imagen-prueba-metadatos-objetivo.json' with { type: 'json' };
 
-// Fixtures are synthetic provenance, not evidence of clinical approval of a new edition.
+// Estos datos de ejemplo son sintéticos ya que no prueban que una edición nueva tenga aprobación clínica.
 export const fixtures = {
   mobile,
   approvedTerms,

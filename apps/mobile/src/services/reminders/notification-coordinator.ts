@@ -26,7 +26,7 @@ export interface CoordinatorResult {
 }
 
 /**
- * Mutex para serializar operaciones sobre la agenda y evitar condiciones de carrera.
+ * Candado (mutex) para que las operaciones sobre la agenda corran de a una y no se pisen.
  */
 export class CoordinatorMutex {
   private queue = Promise.resolve();
@@ -57,9 +57,9 @@ export class NotificationCoordinator {
   }
 
   /**
-   * Resuelve la cancelación de una ocurrencia lógica cancelando todos sus trabajos nativos asociados.
-   * Si cualquiera falla, la fila permanece o pasa a 'cancelacion_pendiente'.
-   * Si todos se cancelan con éxito (o no existía ninguno en el SO), pasa a 'cancelada'.
+   * Cancela un aviso, incluidas todas sus copias programadas en Android.
+   * Si alguna no se puede cancelar, la fila queda en 'cancelacion_pendiente'.
+   * Si se cancelan todas (o no había ninguna en el teléfono), pasa a 'cancelada'.
    */
   private async cancelOccurrenceJobs(
     notifId: string,
@@ -101,8 +101,8 @@ export class NotificationCoordinator {
   }
 
   /**
-   * Intenta resolver cancelaciones pendientes en el sistema operativo.
-   * Retorna true si todas las cancelaciones fueron resueltas limpiamente.
+   * Reintenta las cancelaciones que quedaron pendientes en Android.
+   * Devuelve true si se pudieron cancelar todas.
    */
   async retryPendingCancellations(): Promise<{ resolved: boolean; remainingCount: number }> {
     const pendingJobs = await this.database.all<NotificationRecord>(
@@ -123,7 +123,7 @@ export class NotificationCoordinator {
     let remaining = 0;
 
     for (const job of pendingJobs) {
-      // Buscar todos los trabajos en el SO asociados a esta notificación
+      // Se buscan en Android todas las copias programadas de este aviso
       const matchingNative = scheduled.filter(
         (s) =>
           s.payload?.notificacionId === job.id ||
@@ -140,8 +140,8 @@ export class NotificationCoordinator {
   }
 
   /**
-   * Implementación interna para cancelar la agenda completa de un paciente.
-   * Agrupa los trabajos nativos por ocurrencia lógica y actualiza SQLite de forma consistente.
+   * Cancela todos los avisos de un paciente (uso interno).
+   * Agrupa las copias programadas en Android por aviso y deja SQLite al día con lo que pasó.
    */
   private async cancelPatientScheduleInternal(
     patientId: string,
@@ -196,7 +196,7 @@ export class NotificationCoordinator {
       }
     }
 
-    // Cerrar también en SQLite cualquier fila activa de este paciente que ya no existiese en el SO
+    // También se cierran en SQLite los avisos activos del paciente que ya no estaban en Android
     const notifIdsArray = Array.from(jobsByNotifId.keys());
     if (notifIdsArray.length > 0) {
       const placeholders = notifIdsArray.map(() => '?').join(',');
@@ -219,7 +219,7 @@ export class NotificationCoordinator {
   }
 
   /**
-   * Intenta cancelar todos los trabajos nativos de un paciente dado (ej. al cambiar de contexto A -> B).
+   * Cancela todos los avisos programados de un paciente (por ejemplo, al cambiar del paciente A al B).
    */
   async cancelPatientSchedule(
     patientId: string,
@@ -228,10 +228,10 @@ export class NotificationCoordinator {
   }
 
   /**
-   * Cancela y vuelve a programar todos los avisos del paciente. Se usa cuando el paciente concede
-   * «Alarmas y recordatorios»: los avisos ya programados quedaron inexactos y Android no los
-   * convierte solos. Conserva los UUID de las ocurrencias; si alguna cancelación falla, queda en
-   * 'cancelacion_pendiente' y la reconciliación la resuelve como siempre.
+   * Cancela y vuelve a programar todos los avisos del paciente. Se usa cuando el paciente da el
+   * permiso «Alarmas y recordatorios»: los avisos que ya estaban programados quedaron inexactos y
+   * Android no los cambia solo. Mantiene los mismos UUID; si alguna cancelación falla, queda en
+   * 'cancelacion_pendiente' y se resuelve en la próxima revisión, como siempre.
    */
   async rescheduleAll(
     patientId: string,
@@ -242,7 +242,8 @@ export class NotificationCoordinator {
   }
 
   /**
-   * Reconcilia la agenda de un paciente de manera determinista.
+   * Deja los avisos programados en el teléfono iguales a lo que dicen los recordatorios del paciente.
+   * Con los mismos datos, siempre llega al mismo resultado.
    */
   async reconcile(patientId: string, isContextActive?: () => boolean): Promise<CoordinatorResult> {
     return this.mutex.enqueue(async () => {
@@ -268,11 +269,11 @@ export class NotificationCoordinator {
       if (!isStillActive()) return abortResult;
 
       try {
-        // 1. Reintentar resolver cancelaciones pendientes conocidas en SQLite
+        // 1. Se reintentan las cancelaciones que quedaron pendientes en SQLite
         await this.retryPendingCancellations();
         if (!isStillActive()) return abortResult;
 
-        // 2. Inspeccionar agenda nativa del SO mediante el contrato real listScheduled()
+        // 2. Se pide a Android la lista de avisos programados (listScheduled)
         const scheduledNativeJobs: readonly ScheduledNotificationItem[] =
           await this.adapter.listScheduled();
         if (!isStillActive()) return abortResult;
@@ -281,7 +282,7 @@ export class NotificationCoordinator {
           (job) => job.payload && job.payload.pacienteId !== patientId,
         );
 
-        // 3. Consultar SQLite por filas pendientes o programadas de otros pacientes
+        // 3. Se buscan en SQLite avisos pendientes o programados de otros pacientes
         const foreignDbRows = await this.database.all<{ paciente_id: string }>(
           "SELECT DISTINCT paciente_id FROM notificacion_local WHERE estado IN ('cancelacion_pendiente', 'programada') AND paciente_id != ?",
           [patientId],
@@ -292,7 +293,7 @@ export class NotificationCoordinator {
           ...foreignDbRows.map((r) => r.paciente_id),
         ]);
 
-        // 4. Si existen avisos ajenos en SO o SQLite, resolver su cancelación antes de programar
+        // 4. Si hay avisos de otro paciente (en Android o en SQLite), se cancelan antes de programar
         if (foreignPatientIds.size > 0) {
           for (const foreignId of foreignPatientIds) {
             const cancelRes = await this.cancelPatientScheduleInternal(foreignId);
@@ -332,7 +333,7 @@ export class NotificationCoordinator {
 
       if (!isStillActive()) return abortResult;
 
-      // Si las preferencias del paciente están desactivadas
+      // Si el paciente apagó los avisos
       if (!prefs.enabled) {
         const cancelRes = await this.cancelPatientScheduleInternal(patientId);
         if (!cancelRes.success) {
@@ -361,7 +362,7 @@ export class NotificationCoordinator {
         };
       }
 
-      // Consultar permiso nativo y estado del canal
+      // Se revisa el permiso de notificaciones y si el canal está activo
       const permState = await this.adapter.getPermissionState();
       if (!isStillActive()) return abortResult;
 
@@ -390,7 +391,7 @@ export class NotificationCoordinator {
         };
       }
 
-      // 2. Transicionar ocurrencias pasadas no observadas a 'finalizada_sin_observacion'
+      // 2. Los avisos cuya hora ya pasó sin que se viera nada quedan como 'finalizada_sin_observacion'
       const nowIso = this.now();
       await this.database.run(
         `UPDATE notificacion_local
@@ -401,7 +402,7 @@ export class NotificationCoordinator {
 
       if (!isStillActive()) return abortResult;
 
-      // 3. Calcular ocurrencias deseadas
+      // 3. Se calcula qué avisos deberían estar programados
       const rules = await repo.listRules();
       const medRows = await this.database.all<{
         id: string;
@@ -429,7 +430,7 @@ export class NotificationCoordinator {
 
       if (!isStillActive()) return abortResult;
 
-      // 4. Obtener lista actual de trabajos nativos en el SO
+      // 4. Se obtiene la lista de avisos que Android tiene programados ahora
       let allNative: readonly ScheduledNotificationItem[];
       try {
         allNative = await this.adapter.listScheduled();
@@ -452,18 +453,18 @@ export class NotificationCoordinator {
 
       const patientNative = allNative.filter((s) => s.payload?.pacienteId === patientId);
 
-      // Mapa de candidatos deseados por clave lógica
-      // clave: `${recordatorioId}:${revision}:${fechaPrevistaUtc}`
+      // Avisos que deberían existir, por clave `${recordatorioId}:${revision}:${fechaPrevistaUtc}`
       const desiredMap = new Map<string, OccurrenceCandidate>();
       for (const cand of plan.seleccionadas) {
         desiredMap.set(`${cand.recordatorioId}:${cand.revision}:${cand.fechaPrevistaUtc}`, cand);
       }
 
-      // 5. Cancelar obsoletos, evaluar adopción condicionada, desempate de duplicados y detección de reglas bloqueadas
+      // 5. Se cancelan los que sobran, se reaprovechan los que ya están bien programados, se elige
+      // uno si hay duplicados y se detectan los recordatorios que no se pueden reprogramar aún
       const rulesWithFailedCancellation = new Set<string>();
       const incidencias: string[] = [];
 
-      // Chequear si ya existen cancelaciones pendientes para este paciente en SQLite
+      // ¿Hay cancelaciones pendientes de este paciente en SQLite?
       const priorPendingCancels = await this.database.all<{ recordatorio_id: string }>(
         "SELECT DISTINCT recordatorio_id FROM notificacion_local WHERE paciente_id = ? AND estado = 'cancelacion_pendiente'",
         [patientId],
@@ -560,7 +561,7 @@ export class NotificationCoordinator {
             }
           }
         } else {
-          // No es deseada o está en cancelacion_pendiente: se deben cancelar TODOS los trabajos nativos
+          // Si el aviso ya no se quiere o está en cancelacion_pendiente, se cancelan TODAS sus copias en Android
           const res = await this.cancelOccurrenceJobs(notifId, group);
           if (!res.success) {
             const ruleId = chosen.payload?.recordatorioId || dbJob?.recordatorio_id;
@@ -572,7 +573,7 @@ export class NotificationCoordinator {
         }
       }
 
-      // Cancelar en SQLite cualquier trabajo activo que ya no esté en desiredMap ni en nativeByNotifId
+      // Se cancelan en SQLite los avisos activos que ya no se quieren ni están en Android
       const nonDesiredDbJobs = await this.database.all<NotificationRecord>(
         "SELECT * FROM notificacion_local WHERE paciente_id = ? AND estado IN ('pendiente', 'programada')",
         [patientId],
@@ -594,7 +595,7 @@ export class NotificationCoordinator {
         }
       }
 
-      // 6. Programar las ocurrencias restantes que no tengan trabajo nativo adoptado
+      // 6. Se programan los avisos que faltan (los que no se reaprovecharon)
       let confirmadas = 0;
       const confirmedDates: string[] = [];
       let hasPostponedRules = false;
@@ -602,7 +603,7 @@ export class NotificationCoordinator {
       for (const cand of plan.seleccionadas) {
         if (!isStillActive()) return abortResult;
 
-        // Si la regla tiene cancelaciones pendientes o fallidas, posponer su programación sustitutiva
+        // Si el recordatorio tiene cancelaciones pendientes o fallidas, se espera antes de reprogramarlo
         if (rulesWithFailedCancellation.has(cand.recordatorioId)) {
           hasPostponedRules = true;
           continue;
@@ -613,7 +614,7 @@ export class NotificationCoordinator {
           [patientId, cand.recordatorioId, cand.revision, cand.fechaPrevistaUtc],
         );
 
-        // Verificación estricta: debe existir y su id_nativo debe haber sido adoptado efectivamente del SO
+        // Solo cuenta como reaprovechado si existe y su id_nativo de verdad vino de Android
         if (
           existing?.estado === 'programada' &&
           existing.id_nativo &&
@@ -626,7 +627,7 @@ export class NotificationCoordinator {
 
         const stableNotifId = existing?.id ?? cand.id;
 
-        // Paso A: Reservar en SQLite como 'pendiente'
+        // Paso A: se guarda en SQLite como 'pendiente'
         await repo.reserveOccurrence({
           id: stableNotifId,
           recordatorioId: cand.recordatorioId,
@@ -647,7 +648,7 @@ export class NotificationCoordinator {
 
         if (!isStillActive()) return abortResult;
 
-        // Paso B: Programar en el SO
+        // Paso B: se programa en Android
         let nativeId: string;
         try {
           const res = await this.adapter.schedule({
@@ -678,12 +679,12 @@ export class NotificationCoordinator {
           try {
             await this.adapter.cancel(nativeId);
           } catch {
-            // Ignorar fallo de cancelación de compensación al abortar por cambio de contexto
+            // Si cambió el paciente y falla deshacer el aviso recién programado, no se hace nada más
           }
           return abortResult;
         }
 
-        // Paso C: Persistir id_nativo en SQLite (con compensación inmediata si falla)
+        // Paso C: se guarda el id_nativo en SQLite (si falla, se deshace el aviso al tiro)
         try {
           await repo.markNotificationScheduled(stableNotifId, nativeId);
           confirmadas++;
@@ -708,7 +709,7 @@ export class NotificationCoordinator {
         }
       }
 
-      // Calcular cobertura desde los trabajos CONFIRMADOS
+      // Se calcula hasta cuándo hay avisos programados, contando solo los CONFIRMADOS
       let maxConfirmedUtc: string | null = null;
       if (confirmedDates.length > 0) {
         confirmedDates.sort();

@@ -53,21 +53,21 @@ describe('LocalDataProvider Notification Processing', () => {
     };
     expect(isValidNotificationPayload(validMedicacion)).toBe(true);
 
-    // Payload con el tipo antiguo incorrecto 'toma_medicamento' debe ser rechazado
+    // Aviso con el tipo antiguo incorrecto 'toma_medicamento' debe ser rechazado
     const invalidTipo = {
       ...validMedicacion,
       tipo: 'toma_medicamento',
     };
     expect(isValidNotificationPayload(invalidTipo)).toBe(false);
 
-    // Payload con destino no permitido
+    // Aviso con destino no permitido
     const invalidDestino = {
       ...validVitales,
       destino: '/ruta/desconocida',
     };
     expect(isValidNotificationPayload(invalidDestino)).toBe(false);
 
-    // Payload sin revision o no entera
+    // Aviso sin revision o no entera
     expect(isValidNotificationPayload({ ...validVitales, revision: 0 })).toBe(false);
     expect(isValidNotificationPayload({ ...validVitales, revision: 1.5 })).toBe(false);
     expect(isValidNotificationPayload({ ...validVitales, recordatorioId: '' })).toBe(false);
@@ -81,7 +81,7 @@ describe('LocalDataProvider Notification Processing', () => {
     const repo = createReminderRepository(db, patientA);
     await repo.setPreferences(true);
 
-    // 1. Regla de vitales
+    // 1. Recordatorio de signos vitales
     await repo.saveRule({
       tipo: 'registro_vitales',
       diasSemana: [1, 2, 3, 4, 5, 6, 7],
@@ -90,7 +90,7 @@ describe('LocalDataProvider Notification Processing', () => {
       habilitado: true,
     });
 
-    // 2. Regla de medicación vinculada
+    // 2. Recordatorio de un medicamento
     await repo.saveRule({
       tipo: 'medicacion',
       medicamentoId: 'med-a-1',
@@ -114,7 +114,7 @@ describe('LocalDataProvider Notification Processing', () => {
     expect(vitalesJobs.length).toBe(14);
     expect(medicacionJobs.length).toBe(14);
 
-    // Ambos grupos de payloads DEBEN pasar la validación rigurosa de isValidNotificationPayload
+    // Ambos grupos de avisos deben pasar la validación rigurosa de isValidNotificationPayload
     for (const job of vitalesJobs) {
       expect(isValidNotificationPayload(job.payload)).toBe(true);
       expect(job.payload?.destino).toBe('/vitales/registrar');
@@ -187,7 +187,7 @@ describe('LocalDataProvider Notification Processing', () => {
     const completed = new Set<string>();
     const dedupeKey = 'notif-1:listener-1';
 
-    // Función mock simulando el flujo de handleNotificationOpen con try/finally
+    // Función falsa que imita el flujo de handleNotificationOpen con try/finally
     let simulateDbError = true;
     let navigated = false;
 
@@ -215,7 +215,7 @@ describe('LocalDataProvider Notification Processing', () => {
     const firstRes = await handleOpenMock();
     expect(firstRes).toBe(false);
     expect(navigated).toBe(false);
-    // El conjunto in-flight DEBE quedar limpio
+    // La lista de avisos en curso debe quedar limpio
     expect(inFlight.has(dedupeKey)).toBe(false);
     // No debe estar marcado como completado
     expect(completed.has(dedupeKey)).toBe(false);
@@ -291,17 +291,17 @@ describe('LocalDataProvider Context Teardown and Operation Tracking', () => {
       router,
     });
 
-    // 1. Excepción síncrona: la función lanza inmediatamente antes de retornar una promesa
+    // 1. Error inmediato: la función falla antes de devolver una promesa
     await expect(
       manager.trackOperation(() => {
         throw new Error('Error síncrono inmediato');
       }),
     ).rejects.toThrow('Error síncrono inmediato');
 
-    // El contador DEBE quedar en 0
+    // El contador debe quedar en 0
     expect(manager.getActiveOperations()).toBe(0);
 
-    // 2. Excepción asíncrona: la promesa es rechazada
+    // 2. Error después: la promesa falla
     await expect(
       manager.trackOperation(async () => {
         throw new Error('Error asíncrono');
@@ -315,7 +315,7 @@ describe('LocalDataProvider Context Teardown and Operation Tracking', () => {
     expect(result).toBe(42);
     expect(manager.getActiveOperations()).toBe(0);
 
-    // 4. Rechazo durante proceso de cierre
+    // 4. Rechazo mientras se cierra la sesión
     const teardownPromise = manager.closeActiveContext('manual_close');
     await expect(manager.trackOperation(async () => 'bloqueado')).rejects.toThrow(
       'Operación rechazada: el contexto se encuentra en proceso de cierre.',
@@ -412,7 +412,7 @@ describe('LocalDataProvider Context Teardown and Operation Tracking', () => {
     await signInAs(manager, sessionAdapter, patientA);
     expect(manager.getPatientId()).toBe(patientA);
 
-    // Simular escritura asíncrona activa de Paciente A
+    // Simular que el Paciente A está guardando algo
     let finishWrite!: () => void;
     const writePromise = new Promise<void>((resolve) => {
       finishWrite = resolve;
@@ -425,17 +425,17 @@ describe('LocalDataProvider Context Teardown and Operation Tracking', () => {
 
     expect(manager.getActiveOperations()).toBe(1);
 
-    // Iniciar cierre de contexto: medir tiempo de Fase 1
+    // Empezar a cerrar la sesión del paciente y medir la Fase 1
     const t0 = Date.now();
     const teardown1 = manager.closeActiveContext('manual_close');
     const phase1Duration = Date.now() - t0;
 
-    // Fase 1 DEBE ejecutarse inmediatamente (< 100 ms << 1000 ms)
+    // Fase 1 debe ejecutarse inmediatamente (< 100 ms << 1000 ms)
     expect(phase1Duration).toBeLessThan(100);
     expect(manager.getPatientId()).toBeNull();
     expect(manager.getContextEpoch()).toBe(2);
 
-    // Llamadas concurrentes comparten la misma promesa
+    // Las llamadas al mismo tiempo comparten la misma promesa
     const teardown2 = manager.closeActiveContext('manual_close');
     expect(teardown1).toBe(teardown2);
 
@@ -444,7 +444,7 @@ describe('LocalDataProvider Context Teardown and Operation Tracking', () => {
     const writeResult = await writeTracker;
     expect(writeResult).toBe('guardado_completado');
 
-    // Esperar resultado del drenaje observable
+    // Esperar a que termine el cierre
     const result = await teardown1;
     expect(result.success).toBe(true);
     expect(result.cancelledPatientId).toBe(patientA);
@@ -539,17 +539,17 @@ describe('LocalDataProvider Context Teardown and Operation Tracking', () => {
       });
     });
 
-    // Esperar a que el primer archivo esté efectivamente en vuelo
+    // Esperar a que el primer archivo esté efectivamente en curso
     await firstStartedPromise;
     expect(manager.getActiveOperations()).toBe(1);
 
-    // Solicitar el cierre del contexto mientras el primer archivo se guarda
+    // Pedir cerrar la sesión del paciente mientras se guarda el primer archivo
     const teardownPromise = manager.closeActiveContext('change_patient');
 
     // Desbloquear el primer archivo para que termine su guardado
     resolveFirstDownload();
 
-    // Aguardar tanto la descarga como el drenaje de cierre
+    // Esperar tanto la descarga como el cierre
     const [downloadResult, teardownResult] = await Promise.all([downloadPromise, teardownPromise]);
 
     // El resultado de la descarga debe reportar cancelación y 1 archivo guardado
@@ -558,12 +558,12 @@ describe('LocalDataProvider Context Teardown and Operation Tracking', () => {
     expect(downloadResult.pendingResources).toHaveLength(1);
     expect(downloadResult.pendingResources[0].id).toBe('info-d2');
 
-    // El teardown concluyó limpiamente para el paciente saliente
+    // El cierre terminó bien para el paciente saliente
     expect(teardownResult.success).toBe(true);
     expect(teardownResult.cancelledPatientId).toBe(patientA);
     expect(manager.getActiveOperations()).toBe(0);
 
-    // Verificación crítica: el segundo archivo NUNCA comenzó
+    // Verificación crítica: el segundo archivo nunca comenzó
     expect(downloadSpy).toHaveBeenCalledTimes(1);
   });
 
@@ -598,10 +598,10 @@ describe('LocalDataProvider Context Teardown and Operation Tracking', () => {
       await activeOperationPromise;
     });
 
-    // Iniciar conmutación hacia Paciente B mientras Paciente A tiene una operación en curso
+    // Iniciar cambio hacia Paciente B mientras Paciente A tiene una operación en curso
     const selectPromise = signInAs(manager, sessionAdapter, patientB);
 
-    // Mientras la operación de A está en curso, Paciente B NO debe haber sido activado aún
+    // Mientras la operación de A está en curso, Paciente B no debe haber sido activado aún
     expect(manager.getPatientId()).toBeNull();
     expect(manager.getIsClosing()).toBe(true);
 
@@ -610,7 +610,7 @@ describe('LocalDataProvider Context Teardown and Operation Tracking', () => {
     await activeOp;
     await selectPromise;
 
-    // Ahora Paciente B debe ser el activo y el cierre de A completó limpiamente
+    // Ahora el activo debe ser el Paciente B y la sesión de A se cerró bien
     expect(manager.getIsClosing()).toBe(false);
     expect(manager.getPatientId()).toBe(patientB);
     expect(sessionAdapter.getCurrentUser()?.id).toBe(patientB);
@@ -627,7 +627,7 @@ describe('LocalDataProvider Context Teardown and Operation Tracking', () => {
       push: () => undefined,
     };
 
-    // 1. Inicialmente coordinator es null (simulando primer render de la app antes de abrir SQLite)
+    // 1. Al principio coordinator es null (como en el primer render, antes de abrir SQLite)
     const manager = new PatientContextManager({
       database: null,
       coordinator: null,
@@ -636,7 +636,7 @@ describe('LocalDataProvider Context Teardown and Operation Tracking', () => {
       router,
     });
 
-    // 2. Posteriormente abre SQLite y se configura el NotificationCoordinator
+    // 2. Después abre SQLite y se configura el NotificationCoordinator
     const db = open();
     await migrateDatabase(db);
     await seedPatientContextIfEmpty(db, patientA, patientB);
@@ -665,15 +665,15 @@ describe('LocalDataProvider Context Teardown and Operation Tracking', () => {
     // 4. El asistente recibe un mensaje cuyo adaptador responde con session_required
     await manager.assistantController.send('Consulta que expirará la sesión');
 
-    // Aguardar microtareas para que el callback de session_required complete el drenaje
+    // Esperar microtareas para que el callback de session_required termine el cierre
     await new Promise((r) => setTimeout(r, 60));
 
-    // 5. Verificar que el callback vigente invocó closeActiveContext con el coordinador activo:
-    // La agenda del paciente en el adaptador nativo DEBE quedar cancelada
+    // 5. Revisar que la función actual llamó a closeActiveContext con el coordinador activo:
+    // La agenda del paciente en el adaptador nativo debe quedar cancelada
     expect(adapter.scheduled.size).toBe(0);
-    // El router fue redirigido a la vista de sesión requerida
+    // El router se fue a la pantalla de «inicia sesión»
     expect(replacedRoute).toBe('/acceso?motivo=sesion_requerida');
-    // El contexto activo fue invalidado
+    // La sesión del paciente dejó de valer
     expect(manager.getPatientId()).toBeNull();
     // La sesión fue cerrada
     expect(sessionAdapter.getCurrentUser()).toBeNull();
@@ -708,10 +708,10 @@ describe('LocalDataProvider Context Teardown and Operation Tracking', () => {
       destino: '/vitales/registrar',
     };
 
-    // Interceptar temporalmente db.first para intercalar un cierre de contexto mientras la consulta SQLite está en vuelo
+    // Interceptar temporalmente db.first para intercalar un cierre de contexto mientras la consulta SQLite está en curso
     const originalFirst = db.first.bind(db);
     db.first = async <T>(sql: string, params?: SqlValue[]): Promise<T | null> => {
-      // Simular latencia y ejecutar closeActiveContext durante la consulta SQLite
+      // Simular demora y llamar a closeActiveContext mientras se consulta SQLite
       await manager.closeActiveContext('manual_close');
       return originalFirst(sql, params);
     };
@@ -721,7 +721,7 @@ describe('LocalDataProvider Context Teardown and Operation Tracking', () => {
     // La apertura debió ser rechazada
     expect(result.navigated).toBe(false);
     expect(result.status).toBe('discarded');
-    // Y NO debe haber recreado ninguna intención pendiente
+    // Y no debe haber recreado ninguna intención pendiente
     expect(manager.getPendingNotificationIntent()).toBeNull();
   });
 
@@ -773,7 +773,7 @@ describe('LocalDataProvider Context Teardown and Operation Tracking', () => {
       manager.handleNotificationOpen(payload, dedupeKey),
     ]);
 
-    // Exactamente una debió navegar, la otra debió ser detectada como duplicado
+    // Solo una debe abrir la pantalla; la otra se debe detectar como repetida
     const navigatedCount = [res1, res2].filter((r) => r.status === 'navigated').length;
     const duplicateCount = [res1, res2].filter((r) => r.status === 'duplicate').length;
     expect(navigatedCount).toBe(1);
@@ -828,7 +828,7 @@ describe('LocalDataProvider Context Teardown and Operation Tracking', () => {
 
     const dedupeKey = `${payload.notificacionId}:test-channel`;
 
-    // 1. Llega notificación antes de seleccionar paciente -> guardada como intención pendiente
+    // 1. Llega un aviso antes de elegir paciente: se guarda para abrirlo después
     const initialRes = await manager.handleNotificationOpen(payload, dedupeKey);
     expect(initialRes.status).toBe('pending_saved');
     expect(manager.getPendingNotificationIntent()).not.toBeNull();
@@ -843,27 +843,27 @@ describe('LocalDataProvider Context Teardown and Operation Tracking', () => {
       return originalFirst(sql, params);
     };
 
-    // 3. Seleccionar paciente activa el contexto
+    // 3. Al elegir paciente, se abre su sesión
     await signInAs(manager, sessionAdapter, patientA);
 
-    // 4. Intentar procesar la intención pendiente durante el fallo transitorio
+    // 4. Intentar procesar la intención pendiente durante el error pasajero
     const failedAttempt = await manager.processPendingNotificationIntent();
     expect(failedAttempt.status).toBe('transient_failure');
     expect(failedAttempt.navigated).toBe(false);
-    // CRÍTICO: La intención pendiente NO debe haber sido eliminada ante error transitorio
+    // Clave: la intención pendiente no debe haber sido eliminada ante error pasajero
     expect(manager.getPendingNotificationIntent()).not.toBeNull();
     expect(pushedRoutes).toHaveLength(0);
 
-    // 5. Se resuelve el problema transitorio
+    // 5. Se resuelve el problema pasajero
     simulateFailure = false;
 
-    // 6. El reintento procesa con éxito la intención conservada
+    // 6. El reintento abre bien el aviso guardado
     const retryAttempt = await manager.processPendingNotificationIntent();
     expect(retryAttempt.status).toBe('navigated');
     expect(retryAttempt.navigated).toBe(true);
     expect(pushedRoutes).toHaveLength(1);
     expect(pushedRoutes[0]).toBe('/vitales/registrar');
-    // Ahora que navegó con éxito, la intención pendiente sí queda eliminada
+    // Como ya abrió la pantalla, el aviso guardado se borra
     expect(manager.getPendingNotificationIntent()).toBeNull();
   });
 
@@ -908,7 +908,7 @@ describe('LocalDataProvider Context Teardown and Operation Tracking', () => {
 
     await signInAs(manager, sessionAdapter, patientA);
 
-    // 1. Simular fallo transitorio en SQLite mientras el paciente A está activo
+    // 1. Simular error pasajero en SQLite mientras el paciente A está activo
     let simulateFailure = true;
     const originalFirst = db.first.bind(db);
     db.first = async <T>(sql: string, params?: SqlValue[]): Promise<T | null> => {
@@ -923,17 +923,17 @@ describe('LocalDataProvider Context Teardown and Operation Tracking', () => {
     expect(failureRes.status).toBe('transient_failure');
     expect(failureRes.navigated).toBe(false);
 
-    // CRÍTICO: La intención DEBE haber quedado guardada como pendiente a pesar de que el paciente ya estaba activo
+    // Clave: la intención debe haber quedado guardada como pendiente a pesar de que el paciente ya estaba activo
     const pending = manager.getPendingNotificationIntent();
     expect(pending).not.toBeNull();
     expect(pending?.payload.notificacionId).toBe(payloadA.notificacionId);
     expect(pending?.dedupeKey).toBe(dedupeKey);
     expect(pushedRoutes).toHaveLength(0);
 
-    // 2. Se resuelve el fallo transitorio
+    // 2. Se resuelve el error pasajero
     simulateFailure = false;
 
-    // 3. El reintento procesa la intención guardada y navega con éxito
+    // 3. El reintento abre bien el aviso guardado
     const retryRes = await manager.processPendingNotificationIntent();
     expect(retryRes.status).toBe('navigated');
     expect(retryRes.navigated).toBe(true);
@@ -982,7 +982,7 @@ describe('LocalDataProvider Context Teardown and Operation Tracking', () => {
 
     await signInAs(manager, sessionAdapter, patientA);
 
-    // Coordinar la pausa de ambas consultas
+    // Controlar la pausa de las dos consultas
     let resolveFirstQuery!: () => void;
     const firstQueryPromise = new Promise<void>((r) => {
       resolveFirstQuery = r;
@@ -1010,7 +1010,7 @@ describe('LocalDataProvider Context Teardown and Operation Tracking', () => {
     // 1. Iniciar intento 1 con paciente A activo
     const promiseAttempt1 = manager.handleNotificationOpen(payloadA, dedupeKey);
 
-    // 2. Cambiar de contexto: cerrar A, seleccionar B, cerrar B y volver a A
+    // 2. Cambiar de paciente: cerrar A, elegir B, cerrar B y volver a A
     await manager.closeActiveContext('change_patient');
     await signInAs(manager, sessionAdapter, patientB);
     await manager.closeActiveContext('change_patient');
@@ -1019,7 +1019,7 @@ describe('LocalDataProvider Context Teardown and Operation Tracking', () => {
     // 3. Iniciar intento 2 con la misma dedupeKey
     const promiseAttempt2 = manager.handleNotificationOpen(payloadA, dedupeKey);
 
-    // Comprobar que la reserva del intento 2 está registrada en vuelo
+    // Comprobar que la reserva del intento 2 está registrada en curso
     expect(manager.getInFlightNotifications().has(dedupeKey)).toBe(true);
 
     // 4. Terminar intento 1 antiguo
@@ -1028,10 +1028,10 @@ describe('LocalDataProvider Context Teardown and Operation Tracking', () => {
     expect(result1.status).toBe('discarded');
     expect(result1.navigated).toBe(false);
 
-    // CRÍTICO: La finalización del intento 1 NO debe haber liberado la reserva del intento 2
+    // Clave: la finalización del intento 1 no debe haber liberado la reserva del intento 2
     expect(manager.getInFlightNotifications().has(dedupeKey)).toBe(true);
 
-    // 5. Un evento repetido llega mientras intento 2 sigue en vuelo -> debe detectarse como duplicado
+    // 5. Un evento repetido llega mientras intento 2 sigue en curso -> debe detectarse como duplicado
     const duplicateAttempt = await manager.handleNotificationOpen(payloadA, dedupeKey);
     expect(duplicateAttempt.status).toBe('duplicate');
     expect(duplicateAttempt.navigated).toBe(false);
@@ -1076,20 +1076,20 @@ describe('LocalDataProvider Context Teardown and Operation Tracking', () => {
     };
     const dedupeKey = `${payloadA.notificacionId}:channel-1`;
 
-    // 1. Llega notificación antes de seleccionar paciente -> guardada como pending_saved
+    // 1. Llega un aviso antes de elegir paciente: se guarda como pending_saved
     const resSave = await manager.handleNotificationOpen(payloadA, dedupeKey);
     expect(resSave.status).toBe('pending_saved');
     expect(manager.getPendingNotificationIntent()).not.toBeNull();
 
-    // 2. Seleccionar paciente activa el contexto
+    // 2. Al elegir paciente, se abre su sesión
     await signInAs(manager, sessionAdapter, patientA);
 
-    // 3. Procesar la intención guardada: en SQLite la notificación no existe
+    // 3. Abrir el aviso guardado: en SQLite ese aviso no existe
     const resProcess = await manager.processPendingNotificationIntent();
     expect(resProcess.status).toBe('discarded');
     expect(resProcess.navigated).toBe(false);
 
-    // CRÍTICO: La intención DEBE haber sido retirada tras el descarte definitivo
+    // Clave: la intención debe haber sido retirada tras el descarte definitivo
     expect(manager.getPendingNotificationIntent()).toBeNull();
   });
 
@@ -1128,7 +1128,7 @@ describe('LocalDataProvider Context Teardown and Operation Tracking', () => {
 
     await signInAs(manager, sessionAdapter, patientA);
 
-    // 1. Simular fallo transitorio en primer intento
+    // 1. Simular error pasajero en primer intento
     let simulateFailure = true;
     const originalFirst = db.first.bind(db);
     db.first = async <T>(sql: string, params?: SqlValue[]): Promise<T | null> => {
@@ -1142,18 +1142,18 @@ describe('LocalDataProvider Context Teardown and Operation Tracking', () => {
     expect(firstRes.status).toBe('transient_failure');
     expect(manager.getPendingNotificationIntent()).not.toBeNull();
 
-    // 2. Se recupera SQLite, pero la revisión de la notificación en BD cambió a una incompatible (ej: regla editada)
+    // 2. SQLite vuelve a funcionar, pero el aviso cambió de versión (por ejemplo, se editó el recordatorio)
     simulateFailure = false;
     await db.run('UPDATE notificacion_local SET revision = 99 WHERE id = ?', [
       payloadA.notificacionId,
     ]);
 
-    // 3. Reintento procesa la intención guardada: detecta revisión incompatible -> discarded
+    // 3. El reintento ve que la versión ya no coincide y descarta el aviso (discarded)
     const retryRes = await manager.processPendingNotificationIntent();
     expect(retryRes.status).toBe('discarded');
     expect(retryRes.navigated).toBe(false);
 
-    // CRÍTICO: La intención DEBE haber sido retirada tras el descarte definitivo
+    // Clave: la intención debe haber sido retirada tras el descarte definitivo
     expect(manager.getPendingNotificationIntent()).toBeNull();
   });
 
@@ -1215,16 +1215,16 @@ describe('LocalDataProvider Context Teardown and Operation Tracking', () => {
       return originalFirst(sql, params);
     };
 
-    // 1. Intento 1 inicia en contexto A (epoch 1) y queda pausado
+    // 1. El intento 1 parte con el paciente A (sesión número 1) y queda en pausa
     const promiseAttempt1 = manager.handleNotificationOpen(payloadA, dedupeKeyOld);
 
-    // 2. Conmutar contexto: cerrar A (epoch 2), abrir B (epoch 3), cerrar B (epoch 4), volver a A (epoch 5)
+    // 2. Cambiar contexto: cerrar A (epoch 2), abrir B (epoch 3), cerrar B (epoch 4), volver a A (epoch 5)
     await manager.closeActiveContext('change_patient');
     await signInAs(manager, sessionAdapter, patientB);
     await manager.closeActiveContext('change_patient');
     await signInAs(manager, sessionAdapter, patientA);
 
-    // 3. En contexto nuevo (epoch 5), simular fallo transitorio que guarda una nueva intención
+    // 3. En contexto nuevo (epoch 5), simular error pasajero que guarda una nueva intención
     let simulateTransientFailure = true;
     db.first = async <T>(sql: string, params?: SqlValue[]): Promise<T | null> => {
       if (simulateTransientFailure) {
@@ -1239,16 +1239,16 @@ describe('LocalDataProvider Context Teardown and Operation Tracking', () => {
     expect(newPendingIntent).not.toBeNull();
     expect(newPendingIntent?.dedupeKey).toBe(dedupeKeyNew);
 
-    // 4. Despausar intento 1 antiguo: termina con discarded debido al cambio de época
+    // 4. Reanudar intento 1 antiguo: termina con discarded debido al cambio de época
     resolveFirstQuery();
     const oldRes = await promiseAttempt1;
     expect(oldRes.status).toBe('discarded');
 
-    // CRÍTICO: El descarte del intento 1 antiguo NO debe haber borrado la intención nueva guardada en epoch 5
+    // Clave: el descarte del intento 1 antiguo no debe haber borrado la intención nueva guardada en epoch 5
     expect(manager.getPendingNotificationIntent()).not.toBeNull();
     expect(manager.getPendingNotificationIntent()?.dedupeKey).toBe(dedupeKeyNew);
 
-    // 5. Se resuelve el fallo transitorio en epoch 5 y el reintento navega exitosamente
+    // 5. Se resuelve el error pasajero en epoch 5 y el reintento navega exitosamente
     simulateTransientFailure = false;
     const retryRes = await manager.processPendingNotificationIntent();
     expect(retryRes.status).toBe('navigated');

@@ -124,7 +124,7 @@ export function completeDefinition(
   };
 }
 
-/** Called only after a complete SDK checkpoint, never for a partially downloaded row set. */
+/** Se llama solo cuando PowerSync terminó de bajar todo (checkpoint completo), nunca a medias. */
 export async function publishCatalog(
   db: CommonPowerSyncDatabase,
   local: SqlConnection,

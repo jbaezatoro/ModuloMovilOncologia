@@ -214,7 +214,7 @@ describe('Swagger UI Offline y Documentación Interactiva', () => {
     expect(res.status).toBe(200);
     const json = (await res.json()) as { paths: Record<string, unknown> };
 
-    // 16 operaciones clínicas + 1 IA = 17 operaciones
+    // 16 operaciones clínicas más 1 de IA: 17 en total
     expect(json.paths['/api/v1/auth/me']).toBeDefined();
     expect(json.paths['/api/v1/pacientes/me/perfil-clinico']).toBeDefined();
     expect(json.paths['/api/v1/pacientes/me/tratamiento-activo']).toBeDefined();

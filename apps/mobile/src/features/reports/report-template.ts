@@ -22,7 +22,7 @@ export type GenerateReportParams =
       linkingCode?: Readonly<ReportLinkingCodeInfo>;
       summary: {
         vitalsCount?: number;
-        total?: number; // compatibilidad
+        total?: number; // por compatibilidad con datos antiguos
         symptomsCount?: number;
         avgTemperature?: number | null;
         avgPulse?: number | null;

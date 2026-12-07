@@ -106,7 +106,7 @@ describe('form-conditions service', () => {
 
       expect(afterChange.has('Q1')).toBe(true);
       expect(afterChange.has('Q2')).toBe(false);
-      // Q3 DEBE estar oculta porque Q2 está oculta, impidiendo que su respuesta residual active a Q3
+      // Q3 debe estar oculta porque Q2 está oculta, impidiendo que su respuesta residual active a Q3
       expect(afterChange.has('Q3')).toBe(false);
     });
   });
@@ -182,7 +182,7 @@ describe('form-conditions service', () => {
             texto: 'Pregunta 1',
             tipo: 'single_choice',
             orden: 1,
-            // Referencia ilegal hacia una pregunta posterior P_SEGUNDA
+            // Depende de una pregunta que viene después (P_SEGUNDA), lo que no está permitido
             configuracion: {
               visibleWhen: { op: 'eq', questionId: 'P_SEGUNDA', value: 'si' },
             },

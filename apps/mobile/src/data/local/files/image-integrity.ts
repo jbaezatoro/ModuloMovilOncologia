@@ -6,7 +6,7 @@ import {
   parseImageHeader,
 } from './educational-storage';
 
-/** Availability requires actual bytes, not just a filename or a previous SQLite flag. */
+/** Una imagen cuenta como disponible solo si sus bytes están de verdad, no basta el nombre ni una marca en SQLite. */
 export async function verifyStoredImage(
   bytes: Uint8Array,
   copy: EducationalLocalCopy,

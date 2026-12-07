@@ -10,7 +10,7 @@ import { DailyFormReviewScreen } from '../features/medical-forms/DailyFormReview
 import { MedicalFormSubmissionDetailScreen } from '../features/medical-forms/MedicalFormsScreens';
 import { SAMPLE_DECOUPLED_FORM } from '../features/medical-forms/fixtures/sample-decoupled-form';
 
-// Mock expo-router
+// expo-router falso
 const mockRouterPush = jest.fn();
 const mockRouterReplace = jest.fn();
 const mockRouterBack = jest.fn();
@@ -39,7 +39,7 @@ jest.mock('expo-router/react-navigation', () => ({
   useNavigationState: (selector: (state: { index: number }) => unknown) => selector({ index: 0 }),
 }));
 
-// Mock theme
+// Tema falso
 const mockTheme = {
   colors: {
     background: '#FFFFFF',
@@ -67,7 +67,7 @@ jest.mock('../providers/ThemeProvider', () => ({
   useAppTheme: () => ({ theme: mockTheme }),
 }));
 
-// Mock repository
+// Repositorio falso
 const mockRepository = {
   listAssignedForms: jest.fn(),
   getDailyFormStatus: jest.fn(),
@@ -155,7 +155,7 @@ describe('Pruebas de UI: Componentes y Pantallas de Formularios Médicos', () =>
       const optionNinguna = screen.getByLabelText('Ninguna de las anteriores');
       await fireEvent.press(optionNinguna);
 
-      // Debe retornar solo ['ninguna'], desmarcando 'nauseas'
+      // Debe quedar solo ['ninguna'] y desmarcarse 'nauseas'
       expect(onChange).toHaveBeenCalledWith(['ninguna']);
     });
 
@@ -257,7 +257,7 @@ describe('Pruebas de UI: Componentes y Pantallas de Formularios Médicos', () =>
 
       const { unmount } = await render(<FormSectionScreen />);
 
-      // Debe calcular dinámicamente "Sección 1 de 2" (no 11)
+      // Debe calcular "Sección 1 de 2" según las preguntas visibles (no 11)
       await waitFor(() => {
         expect(screen.getByText('Sección 1 de 2')).toBeTruthy();
         expect(screen.getByText('Estado de ánimo')).toBeTruthy();
@@ -273,7 +273,7 @@ describe('Pruebas de UI: Componentes y Pantallas de Formularios Médicos', () =>
       const optionSi = screen.getByLabelText('Sí');
       await fireEvent.press(optionSi);
 
-      // Ahora Q_DETALLE_ANIMO debe aparecer dinámicamente
+      // Ahora debe aparecer Q_DETALLE_ANIMO
       await waitFor(() => {
         expect(screen.getByText('¿Qué actividad te ayudó a sentirte mejor?')).toBeTruthy();
       });
@@ -349,11 +349,11 @@ describe('Pruebas de UI: Componentes y Pantallas de Formularios Médicos', () =>
       expect(screen.getByText(/¿Te has sentido con buen ánimo hoy\?/)).toBeTruthy();
       expect(screen.getByText('¿Qué actividad te ayudó a sentirte mejor?')).toBeTruthy();
 
-      // Cambiar la madre a "no"
+      // Cambiar la pregunta de la que depende a "no"
       const optionNo = screen.getByLabelText('No');
       await fireEvent.press(optionNo);
 
-      // Debe haber invocado Alert.alert solicitando confirmación
+      // Debe haber llamado a Alert.alert para pedir confirmación
       expect(alertSpy).toHaveBeenCalledWith(
         'Cambiar respuesta',
         expect.stringContaining('Al cambiar esta respuesta se quitarán las respuestas'),
@@ -407,7 +407,7 @@ describe('Pruebas de UI: Componentes y Pantallas de Formularios Médicos', () =>
         guardadoEn: '2026-10-18T10:00:00Z',
       });
 
-      // Simular fallo en saveDailyDraft únicamente en este intento
+      // Simular fallo en saveDailyDraft solo en este intento
       mockRepository.saveDailyDraft.mockRejectedValueOnce(new Error('Fallo simulado de disco'));
 
       const { unmount } = await render(<FormSectionScreen />);
@@ -424,7 +424,7 @@ describe('Pruebas de UI: Componentes y Pantallas de Formularios Médicos', () =>
       const btnGuardarSalir = screen.getByRole('button', { name: 'Pausar y seguir más tarde' });
       await fireEvent.press(btnGuardarSalir);
 
-      // Esperar a que se procese el flush fallido
+      // Esperar a que falle el guardado
       await waitFor(() => {
         expect(alertSpy).toHaveBeenCalledWith(
           'Error al guardar',
@@ -493,7 +493,7 @@ describe('Pruebas de UI: Componentes y Pantallas de Formularios Médicos', () =>
       expect(screen.getByText('¿Te has sentido con buen ánimo hoy?')).toBeTruthy();
       expect(screen.getByText('No')).toBeTruthy();
 
-      // Q_DETALLE_ANIMO estaba oculta (porque Q_ANIMO = 'no'), por lo que NO debe aparecer en la revisión
+      // Q_DETALLE_ANIMO estaba oculta (porque Q_ANIMO = 'no'), por lo que no debe aparecer en la revisión
       expect(screen.queryByText('¿Qué actividad te ayudó a sentirte mejor?')).toBeNull();
 
       // Q_COMENTARIO sí aparece
@@ -557,25 +557,25 @@ describe('Pruebas de UI: Componentes y Pantallas de Formularios Médicos', () =>
 
       const { unmount } = await render(<MedicalFormSubmissionDetailScreen />);
 
-      // Esperar a que pase el estado de carga y renderice el detalle
+      // Esperar a que termine de cargar y se muestre el detalle
       await waitFor(() => {
         expect(screen.getByText(`Entrega: ${SAMPLE_DECOUPLED_FORM.titulo}`)).toBeTruthy();
       });
 
       expect(screen.getByText('Respuestas registradas')).toBeTruthy();
       expect(screen.getByText('¿Te has sentido con buen ánimo hoy?')).toBeTruthy();
-      // Debe mostrar la etiqueta humana de la opción, no el valor slug 'si'
+      // Debe mostrar el texto de la opción, no el valor interno 'si'
       expect(screen.getByText('Sí')).toBeTruthy();
 
       expect(screen.getByText('¿Qué actividad te ayudó a sentirte mejor?')).toBeTruthy();
-      // Debe mostrar la etiqueta humana 'Caminar o tomar aire fresco' en vez de 'paseo'
+      // Debe mostrar el texto 'Caminar o tomar aire fresco' en vez del valor interno 'paseo'
       expect(screen.getByText('Caminar o tomar aire fresco')).toBeTruthy();
 
-      // No debe exponer el UUID técnico ni el rótulo de Identificador local
+      // No debe mostrar el UUID ni el título «Identificador local»
       expect(screen.queryByText('sub-test-123')).toBeNull();
       expect(screen.queryByText('Identificador local')).toBeNull();
 
-      // Versión en bloque informativo secundario
+      // La versión aparece en un recuadro aparte, más discreto
       expect(screen.getByText('Versión del cuestionario: 1.0.0')).toBeTruthy();
 
       await unmount();

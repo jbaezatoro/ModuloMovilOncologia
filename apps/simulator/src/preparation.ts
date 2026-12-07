@@ -74,7 +74,7 @@ export async function categoryName(client: SqlClient, value: unknown) {
   return row.nombre;
 }
 
-/** Private evaluation interface; its DTOs never extend the external contract. */
+/** API privada para preparar la evaluación; sus datos nunca se agregan al contrato externo. */
 export async function prepare(
   db: Database,
   config: SimulatorConfig,

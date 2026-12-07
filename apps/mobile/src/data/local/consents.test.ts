@@ -12,7 +12,7 @@ afterEach(() => {
   harness.cleanup();
 });
 
-// El consentimiento lo gestiona la sesión en línea; aquí solo se prueba la ingesta local de términos.
+// El consentimiento lo maneja la sesión en línea; aquí solo se prueba la carga local de los términos.
 describe('términos en SQLite', () => {
   it('inmutabilidad de términos: re-incorporar mismo contenido es idempotente, contenido modificado bajo misma versión es rechazado', async () => {
     const database = open();
@@ -30,7 +30,7 @@ describe('términos en SQLite', () => {
       ],
     };
 
-    // 1. Ingesta inicial
+    // 1. Primera carga
     await ingestTermDefinitions(database, termBundle);
     const term = await database.first<{ titulo: string; contenido_markdown: string }>(
       'SELECT titulo, contenido_markdown FROM definicion_terminos_cache WHERE termino_id = ? AND version = ?',
@@ -38,10 +38,10 @@ describe('términos en SQLite', () => {
     );
     expect(term?.contenido_markdown).toBe('# Texto Original Inmutable');
 
-    // 2. Re-ingesta con exactamente el mismo contenido (idempotente)
+    // 2. Volver a cargar exactamente lo mismo (no cambia nada)
     await expect(ingestTermDefinitions(database, termBundle)).resolves.not.toThrow();
 
-    // 3. Intento de re-ingesta con contenido modificado bajo la misma versión (1.0)
+    // 3. Intentar cargar otro contenido con la misma versión (1.0)
     const alteredBundle = {
       terminos: [
         {
@@ -101,7 +101,7 @@ describe('términos en SQLite', () => {
       }),
     ).rejects.toThrow('Vigencia inválida');
 
-    // 3. Normalización con timezone offsets:
+    // 3. Fechas con zona horaria distinta se pasan a UTC:
     // vigenteHasta con offset -04:00 (2026-10-08T20:00:00-04:00 equivale exactamente a 2026-10-09T00:00:00.000Z)
     await ingestTermDefinitions(database, {
       terminos: [

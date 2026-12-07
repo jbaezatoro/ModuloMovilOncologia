@@ -103,7 +103,7 @@ export function DateTimePickerField(props: DateTimePickerFieldProps) {
       setShowPicker(false);
     }
 
-    // Si el usuario cancela el diálogo nativo, conservar intacto el valor previo
+    // Si el usuario cancela el selector, se deja el valor que tenía
     if (event.type === 'dismissed' || !selectedDate) {
       return;
     }
@@ -354,7 +354,7 @@ function useStyles() {
       fontSize: 17,
       fontWeight: '700',
       color: colors.text,
-      // Sin flexShrink, con letra grande el texto no salta de línea y se monta sobre «Cambiar».
+      // Sin flexShrink, con letra grande el texto no baja de línea y queda encima de «Cambiar».
       flexShrink: 1,
     },
     changeActionText: {

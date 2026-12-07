@@ -11,7 +11,7 @@ export interface PushProvider {
 const object = (v: unknown): v is Record<string, unknown> =>
   !!v && typeof v === 'object' && !Array.isArray(v);
 const temporary = new Set(['MessageRateExceeded', 'ExpoServerError', 'ProviderTimeout']);
-// Keep only known error codes. Provider messages may contain the destination token.
+// Solo se guardan códigos de error conocidos, los mensajes del proveedor pueden traer el token del teléfono.
 const known = new Set([
   ...temporary,
   'DeviceNotRegistered',
@@ -82,7 +82,7 @@ export class ExpoPushProvider implements PushProvider {
         0,
         Math.min(600, Math.floor((Date.parse(data.vence_en) - Date.now()) / 1000)),
       );
-      // Data only: no title/body/sound, so client validation precedes presentation.
+      // Se mandan solo datos, sin título, texto ni sonido, ya que la app los revisa antes de mostrar el aviso.
       const { status, json } = await this.request(
         'send',
         { to: token, data, priority: 'high', ttl },
@@ -118,7 +118,7 @@ export class ExpoPushProvider implements PushProvider {
       if (object(receipt) && receipt.status === 'error')
         return { state: 'error', code: code(receipt) };
     } catch {
-      /* A missing/failed provider receipt is not evidence of delivery. */
+      // Si el recibo no llega o falla, no se puede asumir que el aviso se entregó.
     }
     return { state: 'unknown' };
   }

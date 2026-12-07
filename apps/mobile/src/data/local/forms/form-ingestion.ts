@@ -23,12 +23,12 @@ export async function ingestMedicalFormBundle(
   const forms = bundle.formularios ?? [];
   const assignments = bundle.asignaciones ?? [];
 
-  // 1. Validación previa de integridad estructural, tipos y condiciones
+  // 1. Primero se revisa que los formularios estén bien armados
   for (const form of forms) {
     validateConditionIntegrity(form);
   }
 
-  // 2. Ingestión y verificación de inmutabilidad de formularios y preguntas
+  // 2. Se guardan los formularios y preguntas; uno que ya existe no puede cambiar
   for (const form of forms) {
     const existing = await connection.first<FormDefinitionRecord>(
       'SELECT * FROM formulario_cache WHERE formulario_id = ? AND version = ?',
@@ -36,7 +36,7 @@ export async function ingestMedicalFormBundle(
     );
 
     if (existing) {
-      // Verificar inmutabilidad de la definición
+      // El formulario guardado debe ser igual al que llega
       const sameTitle = existing.titulo === form.titulo;
       const sameDesc = existing.descripcion === form.descripcion;
       const sameDuration = existing.duracion_estimada_min === form.duracionEstimadaMin;
@@ -48,7 +48,7 @@ export async function ingestMedicalFormBundle(
         );
       }
 
-      // Verificar inmutabilidad de las preguntas
+      // Las preguntas guardadas deben ser iguales a las que llegan
       const existingQuestions = await connection.all<FormQuestionRecord>(
         'SELECT * FROM pregunta_cache WHERE formulario_id = ? AND version = ? ORDER BY orden ASC',
         [form.formularioId, form.version],
@@ -80,7 +80,7 @@ export async function ingestMedicalFormBundle(
         }
       }
     } else {
-      // Inserción de formulario nuevo
+      // Formulario nuevo
       await connection.run(
         `INSERT INTO formulario_cache (
           formulario_id, version, titulo, descripcion, duracion_estimada_min, configuracion_json, retirado, obtenido_en
@@ -96,7 +96,7 @@ export async function ingestMedicalFormBundle(
         ],
       );
 
-      // Inserción de sus preguntas
+      // Sus preguntas
       for (const q of form.preguntas) {
         await connection.run(
           `INSERT INTO pregunta_cache (
@@ -118,7 +118,7 @@ export async function ingestMedicalFormBundle(
     }
   }
 
-  // 3. Procesamiento de asignaciones
+  // 3. Asignaciones de formularios al paciente
   for (const a of assignments) {
     const existingAssign = await connection.first<{ estado_conocido: string }>(
       'SELECT estado_conocido FROM formulario_asignacion_cache WHERE paciente_id = ? AND formulario_id = ? AND version = ?',
@@ -126,7 +126,7 @@ export async function ingestMedicalFormBundle(
     );
 
     if (existingAssign) {
-      // Si se especificó explícitamente un cambio de estado en el lote, actualizarlo
+      // Si el lote trae un estado nuevo, se actualiza
       if (a.estado && a.estado !== existingAssign.estado_conocido) {
         await connection.run(
           `UPDATE formulario_asignacion_cache
@@ -136,7 +136,7 @@ export async function ingestMedicalFormBundle(
         );
       }
     } else {
-      // Inserción de nueva asignación (por defecto 'activa' si no se especifica)
+      // Asignación nueva (queda 'activa' si no se indica otra cosa)
       await connection.run(
         `INSERT INTO formulario_asignacion_cache (
           paciente_id, formulario_id, version, estado_conocido, asignacion_origen_id, obtenido_en

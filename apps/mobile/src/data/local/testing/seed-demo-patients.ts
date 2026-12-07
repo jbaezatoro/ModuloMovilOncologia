@@ -68,7 +68,7 @@ export async function seedPatientContextIfEmpty(
       ],
     );
 
-    // Seed de cuestionarios médicos de demostración (si la migración 004 ya está aplicada)
+    // Cuestionarios de ejemplo (si la migración 004 ya se aplicó)
     const hasForms = await tx.first<{ name: string }>(
       "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'formulario_asignacion_cache'",
     );
@@ -76,7 +76,7 @@ export async function seedPatientContextIfEmpty(
       await seedMedicalFormsDemo(tx, patientAId, patientBId, now);
     }
 
-    // Seed de contexto clínico y consentimientos (si la migración 005 ya está aplicada)
+    // Datos clínicos y consentimientos de ejemplo (si la migración 005 ya se aplicó)
     const hasClinicalContext = await tx.first<{ name: string }>(
       "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'ficha_clinica_cache'",
     );
@@ -84,12 +84,12 @@ export async function seedPatientContextIfEmpty(
       await seedClinicalContextDemoInTransaction(tx, patientAId, patientBId, now);
     }
 
-    // Seed de recordatorios y preferencias (si la migración 008 ya está aplicada)
+    // Recordatorios y preferencias de ejemplo (si la migración 008 ya se aplicó)
     const hasReminders = await tx.first<{ name: string }>(
       "SELECT name FROM sqlite_master WHERE type = 'table' AND name = 'preferencia_avisos'",
     );
     if (hasReminders) {
-      // Iniciar con preferencias estrictamente deshabilitadas (habilitado = 0)
+      // Los avisos parten apagados (habilitado = 0)
       await tx.run(
         `INSERT OR IGNORE INTO preferencia_avisos (paciente_id, habilitado, actualizado_el)
          VALUES (?, 0, ?)`,
@@ -101,7 +101,7 @@ export async function seedPatientContextIfEmpty(
         [patientBId, timestamp],
       );
 
-      // Regla de plantilla de ejemplo para Paciente A (estrictamente deshabilitada: habilitado = 0)
+      // Recordatorio de ejemplo para el Paciente A (apagado: habilitado = 0)
       await tx.run(
         `INSERT OR IGNORE INTO recordatorio_local (
            id, paciente_id, tipo, medicamento_id, dias_semana, horas_minutos, zona_horaria,

@@ -156,7 +156,7 @@ describe('Weekly Vitals Chart UI (Etapa 8)', () => {
       expect(screen.getByText('Ocultar tabla de valores')).toBeTruthy();
     });
 
-    // Muestra valores exactos en texto estructurado
+    // Muestra los valores exactos en forma de tabla
     expect(screen.getByText('120 / 80 mmHg')).toBeTruthy();
     expect(screen.getByText('128 / 84 mmHg')).toBeTruthy();
   });

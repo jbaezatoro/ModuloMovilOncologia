@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Read-only host checks. No installation, sudo, deletion or credential output.
+# Revisiones previas del servidor, solo de lectura: no instala, no usa sudo,
+# no borra nada ni muestra credenciales.
 set -euo pipefail
 for command in podman python3 systemctl loginctl curl sha256sum flock timeout tar; do command -v "$command" >/dev/null || { echo "Required command missing: $command" >&2; exit 1; }; done
 [[ "$(id -u)" != 0 ]] || { echo 'Run as the rootless deployment user' >&2; exit 1; }

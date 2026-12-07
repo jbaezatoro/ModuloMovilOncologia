@@ -1,6 +1,7 @@
 name: CD Universidad
 
-# Called only after the CI gate on main. No dispatch/tag workflow can bypass CI.
+# Es el despliegue en el servidor de la universidad. Solo se llama cuando el CI de main pasó;
+# no hay forma manual ni por etiqueta de saltarse el CI.
 on:
   workflow_call:
 
@@ -53,7 +54,8 @@ jobs:
           load: true
           push: false
           tags: ${{ steps.image.outputs.tag }}
-          # A new date invalidates the cached apt-get upgrade layer once a day (CVE-2026-85091).
+          # Al cambiar la fecha se rehace una vez al día la capa con apt-get upgrade,
+          # para recibir los parches de seguridad (CVE-2026-85091).
           build-args: |
             DEBIAN_UPDATES_DATE=${{ steps.updates.outputs.date }}
           labels: |

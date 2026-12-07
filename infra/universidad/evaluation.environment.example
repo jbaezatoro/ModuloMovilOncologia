@@ -1,5 +1,5 @@
-# Copiar a .local_storage/evaluation.env y sustituir TODOS los placeholders.
-# Local Windows/Docker Desktop; no usar estas direcciones entre contenedores universitarios.
+# Copiar a .local_storage/evaluation.env y reemplazar TODOS los valores de ejemplo.
+# Para Windows con Docker Desktop en local; estas direcciones no sirven entre los contenedores del servidor.
 APP_ENV=universidad-demo
 SIMULATOR_HOST=127.0.0.1
 SIMULATOR_PORT=3102

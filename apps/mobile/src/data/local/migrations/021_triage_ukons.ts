@@ -1,8 +1,8 @@
 /**
- * El triage anterior (A1–D) se descartó el 30-11-2026 y el enfermero guía aprobó la herramienta UKONS v3
- * el 01-12-2026: se eliminan las evaluaciones guardadas con la definición anterior, que eran solo
- * de prueba, y la vía de plan paliativo individual. La tabla de evaluaciones se conserva para las
- * de UKONS, que siguen siendo inmutables.
+ * El triage anterior que se descartó y el enfermero guía aprobó la herramienta
+ * UKONS v3. Esta migración borra las evaluaciones hechas con el triage anterior
+ * (eran solo de prueba) y la opción de plan paliativo individual. La tabla de evaluaciones se
+ * mantiene para las de UKONS, que una vez guardadas no se pueden cambiar.
  */
 export const TRIAGE_UKONS_SQL = `
 DELETE FROM qc_orientation_snapshot;

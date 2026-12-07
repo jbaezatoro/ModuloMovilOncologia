@@ -42,8 +42,8 @@ export function SharedAgendaScreen() {
   const [rules, setRules] = useState<GatewayRecordatorio[]>([]),
     [pending, setPending] = useState<AgendaIntent[]>([]),
     [coverage, setCoverage] = useState<AgendaCoverage | null>(null),
-    // Permiso leído directamente de Android: no depende de que el teléfono ya esté asociado al
-    // servidor, que es cuando existe la cobertura de la agenda.
+    // El permiso se pregunta directo a Android, sin esperar a que el teléfono quede registrado en
+    // el servidor (recién ahí existe la información de la agenda).
     [deviceBlocked, setDeviceBlocked] = useState(false),
     [lastSync, setLastSync] = useState<string | null>(null),
     [error, setError] = useState<string | null>(null),
@@ -123,7 +123,7 @@ export function SharedAgendaScreen() {
       };
     }, [load, reconcileReminders]),
   );
-  // Una sola actualización a la vez: consulta el servidor, reprograma y vuelve a leer la copia local.
+  // Solo una actualización a la vez: pide la agenda al servidor, reprograma los avisos y vuelve a leer lo guardado.
   const syncing = useRef<Promise<void> | null>(null);
   const syncNow = useCallback(
     () =>
@@ -205,7 +205,7 @@ export function SharedAgendaScreen() {
         disabled={busy || !agenda}
         onPress={() => router.push('/recordatorios/editar')}
       />
-      {/* Auditoría ff82035, hallazgo #11: antes de la lista, para que se vea con muchos horarios. */}
+      {/* Auditoría ff82035, hallazgo #11: va antes de la lista para que se vea aunque haya muchos horarios. */}
       {rules.some((rule) => rule.activo) && !deviceBlocked ? <ExactAlarmCard /> : null}
       {!rules.length && <BodyText>No tienes horarios confirmados.</BodyText>}
       {rules.map((rule) => {
@@ -263,7 +263,7 @@ export function SharedAgendaScreen() {
               </Pressable>
             </View>
 
-            {/* Días activos estilo alarma */}
+            {/* Días activos, como en la app de alarmas */}
             <View style={alarmStyles.daysRow}>
               {[1, 2, 3, 4, 5, 6, 7].map((d) => {
                 const isActiveDay = rule.dias_semana.includes(d);
@@ -432,7 +432,7 @@ const alarmStyles = StyleSheet.create({
   },
   daysRow: {
     flexDirection: 'row',
-    // Con letra grande los 7 días no caben en una línea; sin wrap el último quedaba cortado.
+    // Con letra grande los 7 días no caben en una línea; si no se dejan bajar de línea, el último queda cortado.
     flexWrap: 'wrap',
     gap: 6,
     marginTop: 4,

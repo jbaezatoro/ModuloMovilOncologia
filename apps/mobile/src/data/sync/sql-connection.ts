@@ -1,7 +1,7 @@
 import type { CommonPowerSyncDatabase, LockContext } from '@powersync/common';
 import type { SqlConnection, SqlValue } from '../local/core/sql';
 
-/** Split migrations, respecting quoted text, comments and SQLite trigger bodies. */
+/** Separa una migración en sentencias, sin cortar textos entre comillas, comentarios ni triggers. */
 export function sqlStatements(script: string): string[] {
   const result: string[] = [];
   let start = 0,

@@ -5,9 +5,9 @@ import { BodyText, VisualButton } from '../../components/Visual';
 import { useIdentity } from '../../features/access/SessionScreens';
 
 /**
- * Estados en que el acceso falló. Cualquier otro (por ejemplo, la sesión ya lista mientras la app abre
- * la base) sigue mostrando «Comprobando acceso»: antes, en ese instante aparecía «No se pudo completar
- * el acceso» aunque el ingreso hubiera funcionado (regresión del 26-11-2026).
+ * Estados en que el acceso falló. En cualquier otro (por ejemplo, con la sesión lista mientras la app
+ * abre la base de datos) se sigue mostrando «Comprobando acceso». Antes, en ese momento aparecía
+ * «No se pudo completar el acceso» aunque el ingreso hubiera funcionado.
  */
 const FAILED_STATES: ReadonlySet<string> = new Set([
   'service_unavailable',
@@ -23,13 +23,13 @@ export default function OAuthReturn() {
   const checking = !FAILED_STATES.has(snapshot.state);
 
   useEffect(() => {
-    // Si la sesión requiere completar datos personales o términos:
+    // Si falta completar datos personales o aceptar términos:
     const identity = (
       snapshot as { identity?: { profile?: { rut?: string }; clinicalStatus?: string } }
     ).identity;
     const consent = (snapshot as { consent?: { requiere_aceptacion?: boolean } }).consent;
 
-    // Solo redirigir a completar si faltan datos personales esenciales del paciente (RUT)
+    // Solo se manda a completar datos si falta el RUT del paciente
     if (identity && (!identity.profile?.rut || identity.profile.rut.trim().length === 0)) {
       router.replace('/acceso/completar');
       return;

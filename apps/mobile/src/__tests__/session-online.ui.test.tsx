@@ -187,7 +187,7 @@ describe('Online consent in the actual screen and session adapter', () => {
     expect(screen.queryByText('2026-10-26T12:00:00Z')).toBeNull();
     expect(screen.getByText(formatDate('2026-10-26T12:00:00Z'))).toBeTruthy();
   });
-  // A.5: una revocación hecha desde la app prevalece sobre la aceptación que conserva el servidor.
+  // Si el consentimiento se retiró en la app, eso manda sobre la aceptación que tiene el servidor.
   it('after revoking from the app, does not show the acceptance as confirmed and offers to accept again', async () => {
     const { session } = await setup();
     await session.acceptTerms();

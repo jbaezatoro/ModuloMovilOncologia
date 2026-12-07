@@ -33,14 +33,13 @@ export const DEFAULT_EVALUATION_SERVERS: ServerConfig[] = [
 ];
 
 /**
- * Genera el documento de ejecución unificado para la interfaz de documentación
- * de las operaciones contractuales (16 clínicas, la enmienda propia C-17 y 1 IA).
- * Adapta exclusivamente los servidores y fusiona esquemas sin mutar los contratos originales.
+ * Arma el documento OpenAPI que muestra Swagger con todas las operaciones del contrato:
+ * las 16 clínicas, y la de IA.
+ * Solo cambia las direcciones de los servidores y junta los esquemas, sin modificar los contratos originales.
  */
 export function getClinicalAiExecutionDoc(
   servers: ServerConfig[] = DEFAULT_CLINICAL_SERVERS,
 ): ContractDocument {
-  // Copia de ejecución con la enmienda propia C-17; el OpenAPI original no cambia.
   const clinicalDoc = documents.clinical;
   const aiDoc = ai as unknown as ContractDocument;
 
@@ -82,8 +81,8 @@ export function getClinicalAiExecutionDoc(
 }
 
 /**
- * Genera el documento de ejecución para las operaciones auxiliares de evaluación del simulador:
- * Vinculación sintética y publicación multipart educativa.
+ * Arma el documento de Swagger para las operaciones de apoyo del simulador:
+ * la vinculación de pacientes sintéticos y la publicación de contenido educativo (multipart).
  */
 export function getEvaluationExecutionDoc(
   servers: ServerConfig[] = DEFAULT_EVALUATION_SERVERS,
@@ -94,12 +93,12 @@ export function getEvaluationExecutionDoc(
 }
 
 /**
- * Genera el documento de ejecución para el contrato del Gateway de QuimioCare.
+ * Arma el documento de Swagger para el contrato del gateway de QuimioCare.
  */
 export function getGatewayExecutionDoc(
   servers: ServerConfig[] = DEFAULT_GATEWAY_SERVERS,
 ): ContractDocument {
-  // El mismo documento con el que el gateway valida las solicitudes, con sus enmiendas propias.
+  // Es el mismo documento con el que el gateway valida las peticiones, incluidas nuestras enmiendas.
   const gwDoc = structuredClone(documents.gateway);
   gwDoc.servers = servers;
   return gwDoc;

@@ -6,15 +6,15 @@ const IMPORTS = [
   'import com.facebook.react.modules.network.OkHttpClientProvider',
   'import java.util.concurrent.TimeUnit',
 ];
-// Segundos entre pings en conexiones HTTP/2 inactivas. Si el servidor no responde, OkHttp descarta la
-// conexión y la siguiente petición abre una nueva en lugar de esperar en un socket muerto.
+// Cada cuántos segundos se revisa (ping) una conexión HTTP/2 sin uso. Si el servidor no responde,
+// OkHttp la descarta y la siguiente petición abre otra, en vez de esperar en una conexión muerta.
 const PING_SECONDS = 15;
 
 /**
- * El cliente HTTP que comparten `fetch` de Expo y el de React Native no tiene ping ni tiempos de espera.
- * Una conexión HTTP/2 que la red corta sin avisar queda en el pool como sana y la siguiente petición
- * nunca llega (regresión del 26-11-2026: `POST /token` a Supabase sin registro y G-ESPERA en el ingreso).
- * Se registra una fábrica igual a la de React Native (caché y cookies incluidas) más el ping.
+ * El cliente HTTP que usan `fetch` de Expo y el de React Native no revisa las conexiones ni tiene
+ * tiempos de espera. Si la red corta una conexión HTTP/2 sin avisar, queda guardada como si estuviera
+ * bien y la siguiente petición nunca llega. Este plugin crea el cliente igual que React Native
+ * (con caché y cookies), pero agregando el ping.
  */
 function applyOkHttpKeepalive(contents) {
   if (contents.includes(MARKER)) return contents;

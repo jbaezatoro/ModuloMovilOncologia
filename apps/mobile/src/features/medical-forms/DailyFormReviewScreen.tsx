@@ -107,7 +107,7 @@ export function DailyFormReviewScreen() {
     };
   }, [repository, patientId, formStorageReady, params.id, params.version, params.periodoClave]);
 
-  // Preguntas visibles según respuestas dadas
+  // Preguntas que se ven según lo que se respondió
   const visibleQuestions = useMemo(() => {
     if (!formDef) return [];
     const visibleIds = computeVisibleQuestions(

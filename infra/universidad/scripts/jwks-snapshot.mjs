@@ -38,7 +38,7 @@ export async function readSnapshot(path, issuer, algorithm, now = Date.now()) {
   return validateSnapshot(JSON.parse(await readFile(path, 'utf8')), issuer, algorithm, now);
 }
 export async function fetchSnapshot(issuer, algorithm, fetcher = fetch) {
-  // Timestamp before the request: a slow transfer never extends trust.
+  // La hora se toma antes de pedir las claves, para que una descarga lenta no alargue su validez.
   const fetchedAt = Date.now();
   const source = new URL(issuer + '/.well-known/jwks.json');
   if (

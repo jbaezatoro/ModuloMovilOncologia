@@ -25,7 +25,7 @@ function run(env) {
     try {
       written = readFileSync(output, 'utf8');
     } catch {
-      /* El script no escribió nada. */
+      /* El script no escribió nada, así que no hay archivo que borrar. */
     }
     return { status: result.status, stderr: result.stderr, written };
   } finally {

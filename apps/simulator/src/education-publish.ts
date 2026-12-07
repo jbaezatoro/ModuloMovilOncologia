@@ -52,8 +52,8 @@ async function parseMultipartBody(req: IncomingMessage, tempDir: string): Promis
   const fail = (error: Error) => {
     if (failure) return;
     failure = error;
-    // Busboy emits limits while updating its current file stream. Destroying it
-    // synchronously clears that stream before the parser finishes the write.
+    // Busboy avisa que se pasó el límite mientras todavía escribe el archivo. Si se destruye
+    // el flujo en ese mismo momento, se descarta antes de que termine de escribirse.
     queueMicrotask(() => bb.destroy(error));
   };
   const abort = () => fail(new ApiError(400, 'CLIENTE_DESCONECTADO', 'Carga interrumpida.'));
@@ -136,7 +136,7 @@ function validateAndDecodeImage(bytes: Buffer): { format: 'png' | 'jpeg'; mime: 
     );
   }
 
-  // Comprobar PNG: 89 50 4E 47 0D 0A 1A 0A
+  // Un PNG siempre empieza con estos bytes: 89 50 4E 47 0D 0A 1A 0A
   const isPng =
     bytes[0] === 0x89 &&
     bytes[1] === 0x50 &&
@@ -167,7 +167,7 @@ function validateAndDecodeImage(bytes: Buffer): { format: 'png' | 'jpeg'; mime: 
       );
     }
 
-    // Decodificación real con pngjs para validar deflate, CRCs y chunk IEND
+    // Se decodifica de verdad con pngjs para confirmar que la imagen está completa y no dañada
     try {
       PNG.sync.read(bytes);
     } catch (err) {
@@ -182,7 +182,7 @@ function validateAndDecodeImage(bytes: Buffer): { format: 'png' | 'jpeg'; mime: 
     return { format: 'png', mime: 'image/png' };
   }
 
-  // Comprobar JPEG: FF D8 FF
+  // Un JPEG siempre empieza con FF D8 FF
   const isJpeg = bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
   if (isJpeg) {
     try {
@@ -360,7 +360,7 @@ export async function handlePublishEducation(
         await client.query('COMMIT');
         mayDelete = false;
       } catch {
-        // Destroy the uncertain connection before waiting for its transaction lock elsewhere.
+        // Se cierra la conexión dudosa antes de esperar su bloqueo desde otra conexión.
         mayDelete = false;
         client.release(true);
         released = true;

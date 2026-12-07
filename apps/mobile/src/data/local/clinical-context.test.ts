@@ -40,7 +40,7 @@ describe('contexto clínico en SQLite', () => {
     const teamB = await repoB.assignedMedicalTeam();
     expect(teamB.map((t) => t.nombre)).toEqual(['Dr. Martín Vega']);
 
-    // Términos sembrados en la tabla local (el consentimiento lo gestiona la sesión en línea)
+    // Términos de ejemplo cargados en la tabla local (el consentimiento lo maneja la sesión en línea)
     const terms = await database.all<{ termino_id: string }>(
       'SELECT termino_id FROM definicion_terminos_cache',
     );
@@ -78,7 +78,7 @@ describe('contexto clínico en SQLite', () => {
     await seedPatientContextIfEmpty(database, patientA, patientB);
 
     // 1. Intentar asociar un medicamento para paciente A con la ficha_id de paciente B ('FICHA-B-202')
-    // viola la FK compuesta (paciente_id, ficha_id)
+    // no cumple la llave foránea de dos columnas (paciente_id, ficha_id)
     await expect(
       database.run(
         `INSERT INTO medicamento_activo_cache (
@@ -98,7 +98,7 @@ describe('contexto clínico en SQLite', () => {
     );
 
     // Intentar asociar un evento_consentimiento para paciente B con el consentimiento de paciente A
-    // viola la FK compuesta (consentimiento_id, paciente_id, termino_id, version)
+    // no cumple la llave foránea de varias columnas (consentimiento_id, paciente_id, termino_id, version)
     await expect(
       database.run(
         `INSERT INTO evento_consentimiento (
@@ -114,7 +114,7 @@ describe('contexto clínico en SQLite', () => {
     await migrateDatabase(database);
     await seedPatientContextIfEmpty(database, patientA, patientB);
 
-    // Simular que una ingesta autorizada suspendió un medicamento y revocó un vínculo de Paciente A
+    // Simular que una carga autorizada de datos suspendió un medicamento y terminó un vínculo del Paciente A
     await database.run(
       "UPDATE medicamento_activo_cache SET estado_activo = 0 WHERE id = 'med-a-1'",
     );
@@ -122,7 +122,7 @@ describe('contexto clínico en SQLite', () => {
       "UPDATE paciente_clinico_cache SET estado_conocido = 'revocado' WHERE id = 'vinc-a-1'",
     );
 
-    // Re-ejecutar seedPatientContextIfEmpty (simulando reapertura de la app)
+    // Volver a ejecutar seedPatientContextIfEmpty (como si se abriera la app de nuevo)
     await seedPatientContextIfEmpty(database, patientA, patientB);
 
     const repoA = createPatientRepository(database, patientA, ids());
@@ -164,7 +164,7 @@ describe('contexto clínico en SQLite', () => {
       }),
     ).rejects.toThrow(ConflictoIdentidadError);
 
-    // Verificar atomicidad y conservación: med-a-1 sigue perteneciendo a Paciente A y med-b-nuevo no se insertó
+    // Revisar que se deshizo todo junto: med-a-1 sigue siendo del Paciente A y med-b-nuevo no se guardó
     const medA = await database.first<{ paciente_id: string; nombre: string }>(
       'SELECT paciente_id, nombre FROM medicamento_activo_cache WHERE id = ?',
       ['med-a-1'],

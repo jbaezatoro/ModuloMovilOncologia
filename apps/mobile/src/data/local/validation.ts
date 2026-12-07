@@ -1,4 +1,4 @@
-/** Technical capture domains from RC3.2; never clinical urgency thresholds. */
+/** Rangos técnicos de ingreso que fija el contrato RC3.2. NO son umbrales clínicos de urgencia. */
 export const VITAL_DOMAINS = {
   temperature: { min: 30, max: 45, integer: false },
   systolic: { min: 40, max: 300, integer: true },
@@ -23,7 +23,7 @@ export type VitalValues = {
   presion_diastolica: number | null;
   pulso: number | null;
   saturacion_o2: number | null;
-  /** Missing/null is historical; required when recording a new capture. */
+  /** Puede faltar en registros antiguos; en uno nuevo es obligatorio. */
   dolor_ena?: number | null;
 };
 
@@ -67,7 +67,7 @@ export function validateVitalInput(input: VitalInput): VitalValidationResult {
     return parsed;
   }
 
-  // Input limits come from SignoVitalRegistroInput (RC3.2), not triage thresholds.
+  // Los límites salen de SignoVitalRegistroInput (RC3.2), no del triage.
   const rawTemperature = parseField(input.temperature, 'temperature', 'Temperatura');
   const temperatura = rawTemperature === null ? null : Number(rawTemperature.toFixed(1));
   const presion_sistolica = parseField(input.systolic, 'systolic', 'Presión sistólica');
@@ -142,7 +142,7 @@ export function parseVitalInput(input: VitalInput): VitalValues {
   return result.values;
 }
 
-/** Apply the same contractual limits at the durable repository boundary. */
+/** Aplica los mismos límites del contrato justo antes de guardar. */
 export function normalizeVitalValues(values: VitalValues): VitalValues {
   if (Object.values(values).some((value) => value != null && typeof value !== 'number')) {
     throw new InputError('Las mediciones deben ser números.');
@@ -158,7 +158,7 @@ export function normalizeVitalValues(values: VitalValues): VitalValues {
   });
 }
 
-/** A queued capture keeps its original timestamp; retries never replace it with upload time. */
+/** Un registro en cola mantiene su hora original, reintentar nunca la cambia por la hora del envío. */
 export function validateCaptureTimestamp(value: string, referenceNow = Date.now()): void {
   const captured = Date.parse(value);
   const calendar = value.match(/^(\d{4})-(\d{2})-(\d{2})T/);

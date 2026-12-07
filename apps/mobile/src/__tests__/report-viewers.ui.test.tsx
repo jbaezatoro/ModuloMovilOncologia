@@ -580,7 +580,7 @@ describe('Document Viewers UI (Etapa 5)', () => {
       const retryBtn = screen.getByRole('button', { name: 'Reintentar lectura' });
       expect(retryBtn).toBeTruthy();
 
-      // Al corregir el fallo transitorio y pulsar Reintentar lectura, carga todas las celdas (incluyendo 0 y vacías)
+      // Al corregir el error pasajero y pulsar Reintentar lectura, carga todas las celdas (incluyendo 0 y vacías)
       shouldFail = false;
       await fireEvent.press(retryBtn);
 

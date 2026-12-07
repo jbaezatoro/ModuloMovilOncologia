@@ -37,16 +37,16 @@ export interface SessionSnapshot {
   terms: Terms | null;
   uploadAllowed: boolean;
   /**
-   * Instante en que el paciente revocó su consentimiento desde esta app (A.5, Ley 21.719), o null.
-   * Mientras exista, los envíos clínicos quedan detenidos aunque el servidor conserve la aceptación.
+   * Momento en que el paciente retiró su consentimiento desde esta app (A.5, Ley 21.719), o null.
+   * Mientras tenga valor, los envíos clínicos quedan detenidos aunque el servidor siga con la aceptación.
    */
   consentRevokedAt?: string | null;
   message: string | null;
-  /** Código corto de la última falla «no disponible» (ver `failureCode`); sin datos personales. */
+  /** Código corto del último error «no disponible» (ver `failureCode`); sin datos personales. */
   failureCode?: string | null;
   revision: number;
 }
-/** Dónde ocurrió la falla: el intercambio con Google/Supabase (`auth`) o QuimioCare (`clinical`). */
+/** Dónde ocurrió el error: al iniciar sesión con Google/Supabase (`auth`) o en QuimioCare (`clinical`). */
 export type FailureOrigin = 'auth' | 'clinical';
 /** Por qué no hubo respuesta útil, cuando no hay un estado HTTP que lo diga. */
 export type FailureReason = 'timeout' | 'network' | 'throttled';
@@ -70,9 +70,9 @@ export class SessionFailure extends Error {
   }
 }
 /**
- * Código de diagnóstico para la pantalla «Estado del acceso», por ejemplo `Q-ESPERA` o `G-502`.
- * Prefijo: `G` (Google/Supabase) o `Q` (QuimioCare). Nunca incluye textos de error, correos,
- * tokens ni identificadores; de un error inesperado solo se muestra su tipo (`INTERNO-TypeError`).
+ * Código que se muestra en la pantalla «Estado del acceso», por ejemplo `Q-ESPERA` o `G-502`.
+ * Empieza con `G` (Google/Supabase) o `Q` (QuimioCare). Nunca trae textos de error, correos,
+ * tokens ni ids; de un error inesperado solo se muestra el tipo (`INTERNO-TypeError`).
  */
 export function failureCode(error: unknown): string {
   if (!(error instanceof SessionFailure)) {

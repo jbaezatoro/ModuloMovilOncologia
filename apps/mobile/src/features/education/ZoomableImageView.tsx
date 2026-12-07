@@ -61,7 +61,7 @@ export const ZoomableImageView = forwardRef<ZoomableImageViewRef, ZoomableImageV
     const [containerSize, setContainerSize] = useState({ width: 0, height: 0 });
     const [imageSize, setImageSize] = useState<{ width: number; height: number } | null>(null);
 
-    // Referencias mutables para evitar cierres obsoletos en PanResponder
+    // Se usan refs para que PanResponder siempre lea los valores actuales
     const containerSizeRef = useRef({ width: 0, height: 0 });
     const containerOffsetRef = useRef({ x: 0, y: 0 });
     const imageSizeRef = useRef<{ width: number; height: number } | null>(null);
@@ -75,7 +75,7 @@ export const ZoomableImageView = forwardRef<ZoomableImageViewRef, ZoomableImageV
     const currentTranslateX = useRef(0);
     const currentTranslateY = useRef(0);
 
-    // Estado del gesto de pinza (2 dedos)
+    // Datos del gesto de pellizco (2 dedos)
     const isPinchingRef = useRef(false);
     const initialDistanceRef = useRef(0);
     const baseScaleRef = useRef(1);
@@ -83,18 +83,18 @@ export const ZoomableImageView = forwardRef<ZoomableImageViewRef, ZoomableImageV
     const baseTranslateYRef = useRef(0);
     const focalPoint0Ref = useRef({ x: 0, y: 0 });
 
-    // Estado del gesto de arrastre (1 dedo)
+    // Datos del gesto de arrastre (1 dedo)
     const basePanXRef = useRef(0);
     const basePanYRef = useRef(0);
     const panStartPosRef = useRef({ x: 0, y: 0 });
 
-    // Detección de toque / descarte de arrastres rápidos
+    // Para distinguir un toque de un arrastre rápido
     const touchStartTimeRef = useRef(0);
     const touchStartPosRef = useRef({ x: 0, y: 0 });
     const touchCountMaxRef = useRef(0);
     const hasMovedBeyondSlopRef = useRef(false);
 
-    // Registro de toque anterior para doble toque
+    // Último toque, para detectar el doble toque
     const lastTapTimeRef = useRef(0);
     const lastTapXRef = useRef(0);
     const lastTapYRef = useRef(0);
@@ -297,7 +297,7 @@ export const ZoomableImageView = forwardRef<ZoomableImageViewRef, ZoomableImageV
           const { cW, cH, fitted, center } = getActiveDimensions();
 
           if (touches.length >= 2) {
-            // Transición de 1 a 2 dedos o continuidad de pinza
+            // Se pasó de 1 a 2 dedos, o se sigue pellizcando
             if (!isPinchingRef.current) {
               isPinchingRef.current = true;
               initialDistanceRef.current = Math.hypot(
@@ -315,7 +315,7 @@ export const ZoomableImageView = forwardRef<ZoomableImageViewRef, ZoomableImageV
               return;
             }
 
-            // Gesto de pinza con punto focal
+            // Pellizco: se hace zoom alrededor del punto entre los dedos
             if (initialDistanceRef.current > 5) {
               const { newScale, targetX, targetY } = computePinchTransform(
                 [touches[0], touches[1]],
@@ -348,7 +348,7 @@ export const ZoomableImageView = forwardRef<ZoomableImageViewRef, ZoomableImageV
             }
           } else if (touches.length === 1) {
             if (isPinchingRef.current) {
-              // El usuario retiró un dedo: transicionar limpiamente a arrastre de 1 dedo
+              // Se levantó un dedo: se sigue como arrastre con uno
               isPinchingRef.current = false;
               basePanXRef.current = currentTranslateX.current;
               basePanYRef.current = currentTranslateY.current;
@@ -395,8 +395,8 @@ export const ZoomableImageView = forwardRef<ZoomableImageViewRef, ZoomableImageV
           );
           const duration = Date.now() - touchStartTimeRef.current;
 
-          // Se clasifica como toque únicamente si fue un único dedo, movimiento menor al límite
-          // y duración breve, descartando cualquier interacción que fue arrastre o pinza
+          // Cuenta como toque solo si fue con un dedo, casi sin moverse y breve;
+          // un arrastre o un pellizco no cuentan
           const isTap =
             touchCountMaxRef.current === 1 &&
             !hasMovedBeyondSlopRef.current &&
@@ -406,7 +406,7 @@ export const ZoomableImageView = forwardRef<ZoomableImageViewRef, ZoomableImageV
           isPinchingRef.current = false;
 
           if (!isTap) {
-            // Fue un arrastre o pinza: invalidar el toque anterior para evitar falsos dobles toques
+            // Fue arrastre o pellizco: se olvida el toque anterior para no confundirlo con doble toque
             lastTapTimeRef.current = 0;
           } else {
             const now = Date.now();
@@ -418,7 +418,7 @@ export const ZoomableImageView = forwardRef<ZoomableImageViewRef, ZoomableImageV
               Math.hypot(tapX - lastTapXRef.current, tapY - lastTapYRef.current) <
                 DOUBLE_TAP_SLOP_PX
             ) {
-              // Doble toque rápido verificado
+              // Doble toque
               lastTapTimeRef.current = 0;
               toggleZoomAt(tapX, tapY);
               return;
@@ -429,7 +429,7 @@ export const ZoomableImageView = forwardRef<ZoomableImageViewRef, ZoomableImageV
             lastTapYRef.current = tapY;
           }
 
-          // Reajustar límites de escala mínima y máxima (1.0x a 4.0x)
+          // El zoom se mantiene entre 1x y 4x
           let finalScale = currentScale.current;
           if (finalScale < MIN_SCALE) finalScale = MIN_SCALE;
           if (finalScale > MAX_SCALE) finalScale = MAX_SCALE;

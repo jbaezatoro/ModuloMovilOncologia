@@ -24,7 +24,7 @@ def inspect_target(host, port, public_origin, resolve=socket.getaddrinfo,
                    connect=socket.create_connection, tcp_timeout=5, banner_timeout=3):
     result = {"authenticationAttempted": False, "remoteCommandsExecuted": False,
               "attempts": [], "dns": "NOT_ATTEMPTED"}
-    # Never copy raw configuration or exception messages into diagnostics.
+    # El diagnóstico nunca copia la configuración ni los mensajes de error tal cual.
     if (not isinstance(host, str) or not re.fullmatch(r"[a-zA-Z0-9][a-zA-Z0-9.-]*", host)
             or not isinstance(port, str) or not re.fullmatch(r"[0-9]{1,5}", port)
             or not 1 <= int(port) <= 65535):
@@ -43,7 +43,7 @@ def inspect_target(host, port, public_origin, resolve=socket.getaddrinfo,
         return {**result, "dns": "FAILED", "verdict": "DNS_RESOLUTION_FAILED"}
     result["dns"] = "RESOLVED"
     result["resolvedAddressCount"] = len(addresses)
-    # Bound traffic to one address per family, on the configured SSH port only.
+    # Se prueba una dirección por tipo (IPv4/IPv6), solo en el puerto SSH configurado.
     selected = {}
     for family, _kind, _proto, _canon, address in addresses:
         if family in (socket.AF_INET, socket.AF_INET6) and family not in selected:
@@ -52,12 +52,12 @@ def inspect_target(host, port, public_origin, resolve=socket.getaddrinfo,
         attempt = {"family": "IPv6" if family == socket.AF_INET6 else "IPv4",
                    "tcpConnected": False}
         if matches:
-            attempt["address"] = address  # Only addresses of the already-public origin.
+            attempt["address"] = address  # Solo direcciones del servidor, que ya son públicas.
         try:
             with connect((address, int(port)), timeout=tcp_timeout) as client:
                 attempt["tcpConnected"] = True
                 deadline = time.monotonic() + banner_timeout
-                # SSH sends identification before authentication. Send zero bytes.
+                # El servidor SSH se presenta antes de pedir credenciales: basta escuchar, sin enviar nada.
                 banner = bytearray()
                 try:
                     while len(banner) < 2048:
@@ -74,7 +74,7 @@ def inspect_target(host, port, public_origin, resolve=socket.getaddrinfo,
                             attempt["sshIdentification"] = match[1].decode("ascii")
                             break
                 except OSError:
-                    pass  # A delayed banner does not prove that TCP is blocked.
+                    pass  # Que el saludo tarde no significa que la conexión esté bloqueada.
         except OSError as error:
             attempt["error"] = error_code(error)
         result["attempts"].append(attempt)

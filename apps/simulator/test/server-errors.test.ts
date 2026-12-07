@@ -15,7 +15,7 @@ const config = readConfig({
   DEMO_CONTROL_KEY: 'synthetic-unit-test-control-key-not-production',
   SIMULATOR_PUBLIC_BASE_URL: 'http://synthetic.invalid/',
 });
-// Un error de PostgreSQL trae en su mensaje los valores que chocaron: nunca debe llegar al registro.
+// Un error de PostgreSQL trae en su mensaje los valores que causaron el problema, nunca debe llegar al log.
 const leak = Object.assign(new Error('duplicate key value (rut)=(12.345.678-5) paciente Ana'), {
   code: '23505',
 });

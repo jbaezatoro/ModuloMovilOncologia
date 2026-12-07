@@ -19,7 +19,7 @@ import { enterMutation, getActivePublishes } from '../src/mutation-gate.js';
 import { requireOperator } from '../src/preparation.js';
 
 async function powershell(script: string, args: string[]) {
-  // The recovery scripts use .NET APIs from PowerShell 7; Windows PowerShell 5 is not sufficient.
+  // Los scripts de recuperación usan funciones de .NET que trae PowerShell 7; PowerShell 5 de Windows no sirve.
   const binary = process.env.POWERSHELL_BIN ?? 'pwsh';
   const child = spawn(
     binary,
@@ -37,7 +37,7 @@ async function powershell(script: string, args: string[]) {
     output += String(chunk);
   });
   const [code] = await once(child, 'exit');
-  // Never include credentials or command arguments in a failed assertion.
+  // Si la prueba falla, el mensaje nunca muestra credenciales ni los argumentos del comando.
   return { code, output: output.replaceAll(token ?? '', '[token]') };
 }
 
@@ -569,7 +569,7 @@ describe('Preparation HTTP with real PostgreSQL', () => {
       [PATIENTS.A],
     );
     expect(audit.rows.every((r) => r.origen === 'simulacion')).toBe(true);
-    // Normal acceptance remains the actual contractual operation, not the preparation API.
+    // La aceptación normal sigue siendo la operación del contrato, no la API de preparación.
     const real = await call('/api/v1/pacientes/me/consentimientos', {
       definicion_terminos_id: id,
       operacion_id: randomUUID(),
@@ -680,7 +680,8 @@ describe('Preparation HTTP with real PostgreSQL', () => {
     );
     for (const chunkSize of [64 * 1024, 512 * 1024]) {
       const boundary = 'qc-regression-' + randomUUID();
-      // File first and fields afterwards exercise parser events in the same write after reaching the limit.
+      // Primero el archivo y luego los campos, para probar qué hace el lector cuando, en la misma
+      // escritura, se pasa del límite y todavía llegan más datos.
       const payload = Buffer.concat([
         Buffer.from(
           `--${boundary}\r\nContent-Disposition: form-data; name="archivo"; filename="oversized.png"\r\nContent-Type: image/png\r\n\r\n`,
@@ -724,7 +725,7 @@ describe('Preparation HTTP with real PostgreSQL', () => {
       ).toBe(before);
       expect((await fetch(base + '/health')).status).toBe(200);
     }
-    // A valid publication still works on this server after both rejected requests.
+    // Después de los dos rechazos, una publicación válida sigue funcionando.
     expect((await upload(imageForm())).status).toBe(201);
     expect(getActivePublishes()).toBe(0);
   });
@@ -999,7 +1000,7 @@ describe('Preparation HTTP with real PostgreSQL', () => {
           await readFile(join(backupRoot, dir, 'manifest.json'));
           snapshot = join(backupRoot, dir);
         } catch {
-          /* Failed snapshots deliberately have no manifest. */
+          /* Los respaldos fallidos no tienen manifest, a propósito. */
         }
       }
       expect(snapshot).not.toBe('');
@@ -1036,7 +1037,7 @@ describe('Preparation HTTP with real PostgreSQL', () => {
         } finally {
           await copy.end();
         }
-        // A working destination is never overwritten, even with valid backup files.
+        // Nunca se sobrescribe un destino en uso, aunque los archivos del respaldo sean válidos.
         expect((await powershell('scripts/restore-local.ps1', args)).code).not.toBe(0);
         await appendFile(join(snapshot, 'source.dump'), 'corrupted-test-only');
         const corruptArgs = [...args];

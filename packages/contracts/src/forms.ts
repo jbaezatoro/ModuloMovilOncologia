@@ -1,4 +1,7 @@
-/** Mobile-safe clinical form semantics. No filesystem, network, UI or Node dependencies. */
+/**
+ * Reglas de los formularios clínicos que comparten la app y los servidores.
+ * No usa archivos, red, interfaz ni nada propio de Node, para que funcione también en el teléfono.
+ */
 export interface FormQuestion {
   id: string;
   codigo: string;
@@ -55,7 +58,10 @@ export function questionConfiguration(q: FormQuestion): Record<string, unknown> 
     );
   return q.configuracion;
 }
-/** Derive persisted legacy editions by presence, never truthiness or coercion. */
+/**
+ * Deduce la edición de un formulario antiguo guardado según qué campos existen,
+ * sin fijarse en si sus valores son vacíos o falsos.
+ */
 export function deriveConditionsVersion(
   config: Record<string, unknown>,
   questions: FormQuestion[],

@@ -108,7 +108,7 @@ export function evaluateUkons(input: UkonsInput): UkonsResult {
       color = 'R';
       note = note ?? 'antidiarrheal';
     }
-    // Sin claves undefined: la fotografía guardada se serializa de forma canónica.
+    // Sin claves undefined: así lo que se guarda queda escrito siempre de la misma forma.
     findings.push({
       problem: id,
       grade,
@@ -129,7 +129,7 @@ export function evaluateUkons(input: UkonsInput): UkonsResult {
       : amberCount === 1
         ? 'amber'
         : 'green';
-  // Orden estable para mostrar y guardar: primero lo más grave, luego el orden del póster.
+  // Siempre el mismo orden al mostrar y guardar: primero lo más grave, después el orden del póster.
   const weight = (f: UkonsFinding) =>
     f.urgent ? 0 : f.color === 'R' ? 1 : f.color === 'A' ? 2 : 3;
   const row = (f: UkonsFinding) => UKONS_PROBLEMS.findIndex((p) => p.id === f.problem);

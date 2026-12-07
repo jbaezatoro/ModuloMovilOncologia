@@ -116,7 +116,7 @@ describe('Durable reminder dispatch', () => {
       if (action === 'revoke')
         await devices(db, 'synthetic-key-32-bytes-for-test-only').revoke(owner, session);
       await worker().tick();
-      // Editing creates a distinct civil occurrence with the new version; only the old one is cancelled.
+      // Al editar se crea una ocurrencia nueva con la versión nueva, solo se cancela la anterior.
       expect(provider.sent).toHaveLength(action === 'edit' ? 1 : 0);
       if (action === 'edit') expect(provider.sent[0]!.data.version_recordatorio).toBe(2);
       const old = (await rows()).find((v) => v.reminder_version === 1);

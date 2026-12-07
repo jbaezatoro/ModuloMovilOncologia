@@ -10,21 +10,21 @@ import { canUpload } from '../../services/session/response-checks';
 import { useIdentity } from '../access/SessionScreens';
 
 /**
- * Derechos del titular de los datos (observación A.5, Ley 21.719). Revocar el consentimiento detiene
- * los envíos desde este teléfono; el contrato clínico no tiene una operación de revocación, así que
- * la pantalla pide avisar al equipo de salud. Acceso, corrección y eliminación se ejercen con las
- * pantallas que ya existen o pidiéndolo al equipo de salud.
+ * Derechos del paciente sobre sus datos (Ley 21.719). Retirar el consentimiento
+ * detiene los envíos desde este teléfono. Como el servidor clínico no tiene una forma de recibir ese
+ * retiro, la pantalla pide avisar al equipo de salud. Para ver, corregir o borrar datos se usan las
+ * pantallas que ya existen o se le pide al equipo de salud.
  */
 export function PrivacyScreen() {
   const { session, snapshot } = useIdentity();
   const [busy, setBusy] = useState(false);
   const [feedback, setFeedback] = useState<string | null>(null);
   const revokedAt = snapshot.consentRevokedAt ?? null;
-  // Solo se puede revocar un consentimiento que el servidor confirmó como vigente (auditoría #6).
+  // Solo se puede retirar un consentimiento que el servidor confirmó como aceptado (auditoría #6).
   const consentInForce = canUpload(snapshot.consent ?? null, snapshot.terms ?? null);
 
-  // Hallazgo del 03-12: una confirmación dentro de la tarjeta permitía revocar con dos toques
-  // accidentales. Como «Cerrar sesión», se confirma en un diálogo aparte.
+  // Con la confirmación dentro de la tarjeta, dos toques sin querer bastaban
+  // para retirar el consentimiento. Ahora se confirma en una ventana aparte, como «Cerrar sesión».
   function confirmRevoke() {
     if (!session || busy) return;
     Alert.alert(

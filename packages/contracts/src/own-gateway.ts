@@ -1,7 +1,7 @@
-// Own, versioned addition. Generated upstream declarations remain unchanged.
+// Tipos de nuestras enmiendas al gateway. Los tipos generados del contrato original no se tocan.
 import type * as Upstream from './generated-gateway.js';
 type MedicationBinding = { medicamento_paciente_id?: string | null };
-// Enmienda del 01-12-2026: respaldo local a 30 s (el original fija 120).
+// La alarma local de respaldo suena a los 30 s.
 type FastBackup = { respaldo_segundos: 30 };
 export type GatewayConfiguracionRecordatorio = Upstream.GatewayConfiguracionRecordatorio &
   MedicationBinding;

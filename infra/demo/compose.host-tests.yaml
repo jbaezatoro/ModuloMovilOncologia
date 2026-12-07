@@ -1,4 +1,5 @@
-# Override optativo para pruebas HTTP desde el host. Nunca publicar PostgreSQL en 0.0.0.0.
+# Ajuste opcional para probar por HTTP desde el propio equipo.
+# PostgreSQL nunca debe quedar abierto en 0.0.0.0.
 services:
   postgres-origin:
     ports:

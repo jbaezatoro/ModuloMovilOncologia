@@ -89,7 +89,7 @@ describe('configuración Expo del APK universitario', () => {
     expect(once).toContain('import java.util.concurrent.TimeUnit');
     expect(once).toContain(`.pingInterval(${PING_SECONDS}, TimeUnit.SECONDS)`);
     expect(once).toContain('OkHttpClientProvider.createClientBuilder(applicationContext)');
-    // La fábrica debe existir antes de que React Native o Expo creen su cliente.
+    // La fábrica de conexiones debe existir antes de que React Native o Expo creen su cliente HTTP.
     expect(once.indexOf('setOkHttpClientFactory')).toBeGreaterThan(
       once.indexOf('super.onCreate()'),
     );

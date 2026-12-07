@@ -189,7 +189,7 @@ describe('exportador de reportes Excel (.xlsx) con SheetJS', () => {
     expect(html).toContain('36,6 °C');
     expect(html).toContain('72 lpm');
 
-    // 2. Verificar XLSX generado y re-leído
+    // 2. Revisar el XLSX creado, leyéndolo de nuevo
     const bytes = generateReportXlsxBytes(data);
     const reReadWb = XLSX.read(bytes, { type: 'array' });
 
@@ -241,7 +241,7 @@ describe('exportador de reportes Excel (.xlsx) con SheetJS', () => {
     expect(summaryJson).toContain(dataWithMissing.profile!.rut!);
     expect(summaryJson).toContain('America/Santiago');
 
-    // 2. Signos vitales: encabezados locales
+    // 2. Signos vitales: encabezados en español
     const vitalsSheet = reReadWb.Sheets['Signos vitales'];
     expect(vitalsSheet['A1'].v).toBe('Fecha y hora local (America/Santiago)');
     expect(vitalsSheet['B1'].v).toBe('Presión sistólica (mmHg)');
@@ -249,7 +249,7 @@ describe('exportador de reportes Excel (.xlsx) con SheetJS', () => {
     // Fila 2: Fecha
     expect(vitalsSheet['A2'].v).toContain('2026');
 
-    // Mediciones ausentes: las celdas B2 (sistólica), C2 (diastólica) y F2 (sat O2) NO deben tener texto '—'
+    // Mediciones ausentes: las celdas B2 (sistólica), C2 (diastólica) y F2 (sat O2) no deben tener texto '—'
     expect(vitalsSheet['B2']).toBeUndefined();
     expect(vitalsSheet['C2']).toBeUndefined();
     expect(vitalsSheet['F2']).toBeUndefined();

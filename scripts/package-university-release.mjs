@@ -36,7 +36,8 @@ export async function packageRelease({
       throw new Error('Missing verified digest: ' + name);
     manifest.images[name] = { reference: namespace + '/quimiocare-' + name + '@' + digests[name] };
   }
-  // Explicit source allowlist. Private env, dumps, build products and local artifacts never enter a release.
+  // Lista explícita de lo que entra al paquete. Nunca entran archivos .env privados, respaldos,
+  // resultados de compilación ni otros archivos locales.
   async function copy(directory) {
     for (const entry of await readdir(directory, { withFileTypes: true })) {
       const path = join(directory, entry.name);

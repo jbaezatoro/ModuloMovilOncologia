@@ -20,7 +20,7 @@ export function useFocusedValue<T>(
   const extraRevision = options?.extraRevision ?? 0;
   const effectiveRevision = dataRevision + extraRevision;
   const queryKey = options?.queryKey;
-  // Al cambiar el día con la pantalla abierta, lo que depende de «hoy» se vuelve a cargar.
+  // Si cambia el día con la pantalla abierta, lo que depende de «hoy» se vuelve a cargar.
   const day = useCivilDay();
 
   const [value, setValue] = useState<T>(initial);
@@ -80,7 +80,7 @@ export function useFocusedList<T>(
   const extraRevision = options?.extraRevision ?? 0;
   const effectiveRevision = dataRevision + extraRevision;
   const queryKey = options?.queryKey;
-  // Al cambiar el día con la pantalla abierta, lo que depende de «hoy» se vuelve a cargar.
+  // Si cambia el día con la pantalla abierta, lo que depende de «hoy» se vuelve a cargar.
   const day = useCivilDay();
   const pageSize = options?.pageSize ?? 30;
 

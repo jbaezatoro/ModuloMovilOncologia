@@ -16,14 +16,14 @@ import {
 describe('ZoomableImageView - Geometría, límites y cálculo de transformaciones', () => {
   describe('computeFittedDimensions', () => {
     it('ajusta la imagen al ancho cuando es proporcionalmente más ancha que el contenedor', () => {
-      // Contenedor 400 x 800 (ratio 0.5), imagen 400 x 200 (ratio 2.0)
+      // Contenedor de 400 x 800 (proporción 0.5), imagen de 400 x 200 (proporción 2.0)
       const fitted = computeFittedDimensions(400, 800, { width: 400, height: 200 });
       expect(fitted.width).toBe(400);
       expect(fitted.height).toBe(200);
     });
 
     it('ajusta la imagen al alto cuando es proporcionalmente más alta que el contenedor', () => {
-      // Contenedor 400 x 800 (ratio 0.5), imagen 200 x 800 (ratio 0.25)
+      // Contenedor de 400 x 800 (proporción 0.5), imagen de 200 x 800 (proporción 0.25)
       const fitted = computeFittedDimensions(400, 800, { width: 200, height: 800 });
       expect(fitted.height).toBe(800);
       expect(fitted.width).toBe(200);
@@ -38,7 +38,7 @@ describe('ZoomableImageView - Geometría, límites y cálculo de transformacione
 
   describe('clampTranslation - Límites dinámicos con dimensiones vigentes', () => {
     it('con imagen de 400x200 en contenedor de 400x800 ampliada al 250%, acota el desplazamiento vertical estrictamente a 0', () => {
-      // Caso reproducido: contenedor 400x800, imagen ajustada 400x200, escala 2.5x
+      // Caso que se reprodujo: contenedor 400x800, imagen de 400x200, zoom 2.5x
       // scaledW = 1000 -> maxX = (1000 - 400) / 2 = 300
       // scaledH = 500  -> maxY = max(0, (500 - 800) / 2) = 0
       const { clampedX, clampedY, maxX, maxY } = clampTranslation(
@@ -54,7 +54,7 @@ describe('ZoomableImageView - Geometría, límites y cálculo de transformacione
       expect(maxX).toBe(300);
       expect(maxY).toBe(0);
       expect(clampedX).toBe(150);
-      // El límite vertical correcto es 0: no se permite desplazamiento hacia el vacío
+      // El límite vertical correcto es 0: no se puede mover la imagen hacia el espacio vacío
       expect(clampedY).toBe(0);
     });
 
@@ -88,7 +88,7 @@ describe('ZoomableImageView - Geometría, límites y cálculo de transformacione
       const containerCenter = { x: 200, y: 400 };
       const focalPoint0 = { x: 200, y: 400 };
 
-      // Dedos se separan de distancia 100 a 200 simétricamente respecto al centro
+      // Los dedos se separan de 100 a 200, parejo desde el centro
       const touches: [{ pageX: number; pageY: number }, { pageX: number; pageY: number }] = [
         { pageX: 100, pageY: 400 },
         { pageX: 300, pageY: 400 },
@@ -111,10 +111,10 @@ describe('ZoomableImageView - Geometría, límites y cálculo de transformacione
 
     it('al pellizcar en una zona lateral (desplazada del centro), traslada la imagen para que el punto bajo los dedos permanezca en su lugar', () => {
       const containerCenter = { x: 200, y: 400 };
-      // Punto focal inicial desplazado 100 px a la derecha del centro (x = 300, y = 400)
+      // El punto entre los dedos parte 100 px a la derecha del centro (x = 300, y = 400)
       const focalPoint0 = { x: 300, y: 400 };
 
-      // Dedos duplican la distancia (de 100 a 200 px) manteniendo el mismo punto focal
+      // Los dedos se separan al doble (de 100 a 200 px) sobre el mismo punto
       const touches: [{ pageX: number; pageY: number }, { pageX: number; pageY: number }] = [
         { pageX: 200, pageY: 400 },
         { pageX: 400, pageY: 400 },
@@ -131,7 +131,7 @@ describe('ZoomableImageView - Geometría, límites y cálculo de transformacione
       );
 
       expect(newScale).toBe(2.0);
-      // El desplazamiento compensatorio debe ser -100 px para que el punto x=300 siga bajo los dedos
+      // La imagen debe correrse -100 px para que el punto x=300 siga bajo los dedos
       expect(targetX).toBe(-100);
       expect(targetY).toBe(0);
     });

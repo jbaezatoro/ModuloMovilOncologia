@@ -1,4 +1,5 @@
-// Scan the prospective Git delivery, including untracked files but excluding ignored local artifacts.
+// Revisa lo que se entregaría por Git (incluidos los archivos nuevos aún sin agregar,
+// pero no los ignorados) en busca de secretos o archivos que no deben subirse.
 import { execFileSync } from 'node:child_process';
 import { readFileSync, statSync } from 'node:fs';
 const files = [
@@ -15,7 +16,7 @@ for (const file of files) {
     stat = statSync(file);
   } catch {
     continue;
-  } // deleted tracked files
+  } // archivo versionado que se borró localmente
   if (!stat.isFile()) continue;
   if (
     /(^|\/)\.env($|\.(?!example$|template$))|\.(env|apk|aab|ipa|dump|backup|tar|tar\.gz|pem|p12|jks|keystore)$/i.test(
@@ -40,7 +41,7 @@ for (const file of files) {
       )
         problems.push(file + ': privileged JWT detected');
     } catch {
-      /* not a JWT */
+      /* no es un JWT */
     }
   }
 }

@@ -12,8 +12,8 @@ import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 
 /**
- * Permiso de alarmas exactas («Alarmas y recordatorios»). Desde Android 14 SCHEDULE_EXACT_ALARM
- * viene denegado al instalar; sin él expo-notifications programa alarmas inexactas.
+ * Permiso de alarmas exactas («Alarmas y recordatorios»). Desde Android 14, SCHEDULE_EXACT_ALARM
+ * viene negado al instalar la app, y sin él expo-notifications programa avisos que pueden atrasarse.
  */
 class ExactAlarmModule : Module() {
   private val context: Context
@@ -22,7 +22,7 @@ class ExactAlarmModule : Module() {
   override fun definition() = ModuleDefinition {
     Name("ExactAlarm")
 
-    // Antes de Android 12 las alarmas exactas no requieren permiso.
+    // Antes de Android 12 las alarmas exactas no necesitan permiso.
     Function("canScheduleExactAlarms") {
       if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
@@ -42,8 +42,8 @@ class ExactAlarmModule : Module() {
               .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
           )
         } catch (e: ActivityNotFoundException) {
-          // Algunas capas de fabricante no tienen «Alarmas y recordatorios»: se abren los ajustes
-          // de la app, desde donde el paciente puede concederlo (auditoría ff82035, hallazgo #11).
+          // Algunos fabricantes no tienen la pantalla «Alarmas y recordatorios»; en ese caso se abren
+          // los ajustes de la app, donde el paciente puede darlo.
           context.startActivity(
             Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS)
               .setData(packageUri)

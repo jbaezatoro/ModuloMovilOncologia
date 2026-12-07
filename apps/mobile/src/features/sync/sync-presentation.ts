@@ -2,13 +2,13 @@ import type { SessionSnapshot } from '../../services/session/http-session-types'
 import { isRecoverableSessionPause } from '../../data/sync/session-pause';
 export interface SyncSummary {
   pending: number;
-  /** Pausados por la sesión: detienen la cola hasta que la sesión vuelva a permitir envíos. */
+  /** Pausados por la sesión: frenan toda la cola hasta que la sesión vuelva a permitir envíos. */
   paused: number;
-  /** Apartados por un error técnico: no detienen la cola y esperan la decisión del paciente. */
+  /** Aparte por un error técnico: no frenan la cola y esperan que el paciente decida. */
   setAside?: number;
-  /** Rechazados por el servidor (excluye los que el paciente decidió conservar en el teléfono). */
+  /** Rechazados por el servidor (sin contar los que el paciente decidió dejar en el teléfono). */
   rejected: number;
-  /** Conservados solo en el teléfono por decisión del paciente. */
+  /** Guardados solo en el teléfono porque el paciente así lo decidió. */
   kept?: number;
   runtimePaused: boolean;
   pauseCode?: string | null;

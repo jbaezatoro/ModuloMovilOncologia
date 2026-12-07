@@ -18,7 +18,7 @@ export function createReportRepository(
   return {
     async getReportData(periodDays: 7 | 30 | 90, customNow?: string): Promise<ReportData> {
       if (![7, 30, 90].includes(periodDays)) throw new Error('Período de reporte no admitido.');
-      // 1. VALIDACIÓN Y NORMALIZACIÓN ESTRICTA DE NOW A ISO UTC CANÓNICO
+      // 1. Se revisa la fecha de «ahora» y se pasa a UTC (ISO)
       const parsedNow = new Date(customNow ?? nowProvider());
       if (!Number.isFinite(parsedNow.getTime())) {
         throw new Error('Instante de generación inválido.');
@@ -41,7 +41,7 @@ export function createReportRepository(
         obtainedAt: null,
       };
 
-      // 2. LECTURA EXCLUSIVA SOBRE TX
+      // 2. Se leen los datos dentro de una sola transacción
       await database.transaction(async (tx) => {
         rawProfile = await tx.first<PatientProfileRecord>(
           'SELECT * FROM paciente_cache WHERE paciente_id = ?',
@@ -55,7 +55,7 @@ export function createReportRepository(
           [patientId],
         );
 
-        // Desempate determinista para vínculo activo con código reportable
+        // Si hay más de un vínculo activo con código, se elige siempre el mismo
         const activeLink = await tx.first<{
           codigo_origen: string;
           fecha_vinculacion: string;
@@ -77,7 +77,7 @@ export function createReportRepository(
             obtainedAt: activeLink.obtenido_en,
           };
         } else {
-          // Consultar código temporal en caché
+          // Se busca el código temporal guardado
           const cachedCode = await tx.first<{
             codigo: string;
             expira_en: string;
@@ -143,7 +143,7 @@ export function createReportRepository(
           }
         }
 
-        // Signos vitales del período exacto [periodStart, now], cronológico ascendente
+        // Signos vitales del período (desde periodStart hasta ahora), del más antiguo al más nuevo
         rawVitals = await tx.all<VitalRecord>(
           `SELECT * FROM signos_vitales
            WHERE paciente_id = ? AND fecha_registro >= ? AND fecha_registro <= ?
@@ -151,7 +151,7 @@ export function createReportRepository(
           [patientId, periodStart, now],
         );
 
-        // Síntomas del período exacto [periodStart, now], cronológico ascendente
+        // Síntomas del período (desde periodStart hasta ahora), del más antiguo al más nuevo
         rawSymptoms = await tx.all<SymptomRecord>(
           `SELECT * FROM sintomas
            WHERE paciente_id = ? AND fecha_registro >= ? AND fecha_registro <= ?
@@ -204,7 +204,7 @@ export function createReportRepository(
                       if (Array.isArray(cfg.opciones)) opciones = cfg.opciones;
                     }
                   } catch {
-                    // Ignora error de parseo
+                    // JSON no válido: se ignora
                   }
                   return {
                     id: p.pregunta_id,
@@ -222,10 +222,10 @@ export function createReportRepository(
         epro = rows.map((r) => reportEpro(r, questionsMap.get(`${r.formulario_id}:${r.version}`)));
       });
 
-      // 3. CÁLCULO ESTADÍSTICO TRAS LIBERAR LA TRANSACCIÓN
+      // 3. Las estadísticas se calculan después de cerrar la transacción
       const summary = computeReportSummary(rawVitals, rawSymptoms.length);
 
-      // Inmutabilidad profunda con Object.freeze en cada registro
+      // Cada registro se congela (Object.freeze) para que nadie lo modifique después
       const frozenProfile = rawProfile ? Object.freeze(rawProfile) : null;
       const frozenTreatment = rawTreatment ? Object.freeze(rawTreatment) : null;
 
@@ -236,7 +236,8 @@ export function createReportRepository(
         pacienteId: patientId,
         periodDays,
         generatedAt: now,
-        // Misma zona que la agenda, el historial y los formularios: el reporte no depende de la zona del teléfono.
+        // Se usa la hora de Chile, igual que en la agenda, el historial y los formularios, aunque el
+        // teléfono tenga otra zona horaria.
         timeZone: 'America/Santiago',
         periodStart,
         periodEnd: now,

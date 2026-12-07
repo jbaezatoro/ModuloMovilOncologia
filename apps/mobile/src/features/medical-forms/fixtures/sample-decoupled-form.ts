@@ -4,8 +4,8 @@ import type {
 } from '../../../data/local/forms/form-types';
 
 /**
- * Segundo formulario de prueba desacoplado para verificar que el motor y la UI
- * no dependen de códigos P1–P10 ni de 11 secciones fijas.
+ * Segundo formulario de prueba, distinto del real, para comprobar que la lógica y las pantallas
+ * no dependen de los códigos P1–P10 ni de tener 11 secciones fijas.
  */
 export const SAMPLE_DECOUPLED_FORM_ID = 'evaluacion-rapida-bienestar';
 export const SAMPLE_DECOUPLED_FORM_VERSION = '1.0.0';

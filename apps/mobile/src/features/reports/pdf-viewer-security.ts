@@ -1,8 +1,8 @@
 /**
- * Política de contenido del visor PDF. pdf.js y su worker se cargan solo desde los recursos de la
- * app (`file:///android_asset/pdfjs/`); el PDF llega como texto base64, así que la página no
- * necesita conectarse a ningún servidor. Aunque un PDF lograra ejecutar código, no podría enviar
- * datos del paciente hacia afuera (`connect-src`, `img-src` y `form-action` cerrados).
+ * Reglas de seguridad del visor PDF. pdf.js y su worker se cargan solo desde los archivos de la
+ * app (`file:///android_asset/pdfjs/`), y el PDF llega como texto base64, así que la página no
+ * necesita internet. Aunque un PDF lograra ejecutar código, no podría mandar datos del paciente
+ * hacia afuera (`connect-src`, `img-src` y `form-action` están cerrados).
  */
 export const PDF_VIEWER_CSP = [
   "default-src 'none'",
@@ -18,7 +18,7 @@ export const PDF_VIEWER_CSP = [
 
 const ASSETS = 'file:///android_asset/';
 
-/** Orígenes que la WebView del visor puede abrir: solo su propia página. */
+/** Direcciones que el visor puede abrir: solo su propia página. */
 export const PDF_VIEWER_ORIGINS = [ASSETS + '*', 'about:blank'];
 
 /** Solo se permite el visor; cualquier otra dirección (web, archivos del paciente, intents) se bloquea. */

@@ -25,7 +25,8 @@ foreach ($entry in $manifest.files) {
     if (-not $path.StartsWith($backup + [IO.Path]::DirectorySeparatorChar, [StringComparison]::OrdinalIgnoreCase)) { throw 'Invalid manifest path.' }
     if ((Get-FileHash -LiteralPath $path -Algorithm SHA256).Hash -ne $entry.sha256) { throw 'Backup checksum mismatch.' }
 }
-# CREATE fails if either destination already exists. Never clean, drop or infer a working target.
+# Si alguna base de destino ya existe, CREATE falla a propósito. El script nunca limpia
+# ni borra una base, ni adivina sobre cuál restaurar.
 Invoke-Native docker @('exec', $DatabaseContainer, 'createdb', '-U', $DatabaseUser, $NewDatabase)
 Invoke-Native docker @('exec', $DatabaseContainer, 'createdb', '-U', $DatabaseUser, $NewPowerSyncStorageDatabase)
 $remote = '/tmp/qc_restore_' + [guid]::NewGuid().ToString('N') + '.dump'

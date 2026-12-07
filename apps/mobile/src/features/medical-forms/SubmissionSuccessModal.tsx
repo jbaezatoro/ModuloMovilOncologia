@@ -6,8 +6,8 @@ import { AppIcon as Feather } from '../../components/AppIcon';
 export const SUBMISSION_SUCCESS_MS = 4000;
 
 /**
- * Confirmación del cuestionario enviado. Se cierra sola tras unos segundos o al tocarla;
- * `onDone` se llama una sola vez aunque coincidan el toque, el botón atrás y el tiempo.
+ * Mensaje de «cuestionario enviado». Se cierra solo después de unos segundos o al tocarlo.
+ * `onDone` se llama una sola vez, aunque el toque, el botón atrás y el tiempo ocurran juntos.
  */
 export function SubmissionSuccessModal({
   visible,

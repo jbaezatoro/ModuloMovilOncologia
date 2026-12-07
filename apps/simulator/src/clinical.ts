@@ -122,8 +122,9 @@ export async function recordSign(db: Database, patientId: string, input: SignsIn
 }
 
 /**
- * C-17 (enmienda del 01-12-2026): signos ya recibidos del propio paciente, del más reciente al más
- * antiguo, para que el historial sea el mismo en todos sus teléfonos. Solo filas de este paciente.
+ * Devuelve los signos vitales que ya recibió el servidor, del más
+ * nuevo al más antiguo, para que el paciente vea el mismo historial en todos sus teléfonos.
+ * Solo entrega filas de ese paciente.
  */
 export async function listOwnSigns(db: Database, patientId: string, query: ObjectValue) {
   const limit = typeof query.limit === 'number' ? query.limit : VITALS_HISTORY_DEFAULT_LIMIT;
@@ -329,7 +330,7 @@ export async function createLinkCode(db: Database, patientId: string) {
     if (row && !row.consumido && row.vence_en.getTime() > Date.now())
       throw new ApiError(409, 'CONFLICTO_ESTADO', 'Ya existe un codigo vigente.');
 
-    // Código alfanumérico limpio de 8 caracteres
+    // El código debe tener 8 letras o números, sin otros caracteres
     const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789';
     const code = Array.from({ length: 8 }, () => alphabet[randomInt(alphabet.length)]).join('');
     const expires = new Date(Date.now() + 86400000);
@@ -365,8 +366,8 @@ export async function consumeLinkCode(
   const codeHash = createHash('sha256').update(normalizedCode).digest('hex');
 
   return transaction(db, async (client) => {
-    // 1. Verificar operador autorizado. `operatorId` es el id del operador (no su usuario de
-    // Supabase): los operadores dados de alta por correo tienen un id distinto de su auth_subject.
+    // 1. El operador debe estar autorizado. `operatorId` es su id de operador, no su usuario de
+    // Supabase ya que a los operadores dados de alta por correo les corresponde un id distinto de su auth_subject.
     const operator = await one<{ id: string; nombre: string }>(
       client,
       'SELECT id, nombre FROM qc_demo_operador WHERE id=$1 AND activo=true AND ($2::text IS NULL OR auth_issuer=$2)',
@@ -375,7 +376,7 @@ export async function consumeLinkCode(
     if (!operator)
       throw new ApiError(403, 'ACCESO_DENEGADO', 'Operador no autorizado en el sistema.');
 
-    // 2. Buscar código con bloqueo de fila
+    // 2. Se busca el código y se bloquea su fila
     const row = await one<{
       paciente_id: string;
       consumido: boolean;
@@ -390,7 +391,7 @@ export async function consumeLinkCode(
     if (!row)
       throw new ApiError(404, 'RECURSO_NO_ENCONTRADO', 'Código de vinculación inexistente.');
 
-    // 3. Manejo de reintento idempotente (caso de ACK perdido)
+    // 3. Si es un reintento de algo que ya se hizo (la respuesta anterior se perdió), se devuelve lo mismo
     if (row.consumido) {
       if (row.consumido_por === operatorId && requestToken && row.request_token === requestToken) {
         const existingRel = await one<{ id: string }>(
@@ -418,7 +419,7 @@ export async function consumeLinkCode(
       throw new ApiError(410, 'RECURSO_NO_DISPONIBLE', 'El código de vinculación ha expirado.');
     }
 
-    // 4. Buscar plantilla clínica sintética aprobada
+    // 4. Se busca la plantilla clínica sintética aprobada
     const template = await one<{
       perfil_clinico_template: ObjectValue;
       tratamiento_template: ObjectValue;
@@ -451,6 +452,7 @@ export async function consumeLinkCode(
       )
     )
       throw new ApiError(409, 'CONFLICTO_ESTADO', 'El paciente ya está vinculado.');
+    // 5. Se asegura el perfil profesional ficticio y se copia la plantilla al paciente
     const now = new Date();
     await client.query(
       `INSERT INTO qc_demo_profesional(operador_id,nombre,especialidad)
@@ -489,7 +491,7 @@ export async function consumeLinkCode(
       },
     });
 
-    // 6. Registrar relación clínica activa
+    // 6. Se registra la relación clínica activa
     const rel = await one<{ id: string }>(
       client,
       `INSERT INTO qc_demo_relacion_clinica (paciente_id, operador_id, plantilla_id, estado, vinculado_en)
@@ -499,13 +501,13 @@ export async function consumeLinkCode(
       [row.paciente_id, operatorId, templateId, now],
     );
 
-    // 7. Marcar código consumido
+    // 7. El código queda marcado como usado
     await client.query(
       'UPDATE qc_demo_vinculacion SET consumido=true, consumido_en=$2, consumido_por=$3, request_token=$4 WHERE paciente_id=$1',
       [row.paciente_id, now, operatorId, requestToken ?? null],
     );
 
-    // 8. Auditoría con hash criptográfico del código
+    // 8. Se audita guardando el hash del código, nunca el código mismo
     await client.query(
       `INSERT INTO qc_demo_auditoria_vinculacion (operador_id, paciente_id, relacion_id, codigo_sha256, plantilla_id, fecha)
        VALUES ($1, $2, $3, $4, $5, $6)`,

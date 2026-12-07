@@ -226,7 +226,7 @@ describe('Device HTTP with real PostgreSQL and authoritative C-01', () => {
   it('si A cerró sesión sin conexión, B registra el push en el mismo teléfono y el de A se revoca', async () => {
     const a = body();
     expect((await request('push-token', 'POST', a)).status).toBe(201);
-    // A cerró sesión sin conexión: su revocación quedó pendiente en el teléfono y su registro sigue activo.
+    // A cerró sesión sin conexión, su baja quedó pendiente en el teléfono y su registro sigue activo.
     const aOwner = (
       await db.query<{ owner_id: string }>('SELECT owner_id FROM gw_device WHERE id=$1', [
         a.sesion_id,
@@ -258,7 +258,7 @@ describe('Device HTTP with real PostgreSQL and authoritative C-01', () => {
         ])
       ).rows[0]?.status,
     ).toBe('cancelled');
-    // La revocación pendiente de A, enviada después, no afecta a B.
+    // Cuando la baja pendiente de A llega después, no afecta a B.
     expect((await request('sesiones/' + a.sesion_id, 'DELETE')).status).toBe(204);
     expect((await request('sesiones/' + b.sesion_id, 'GET', undefined, other)).body).toMatchObject({
       sesion: { activa: true, version: 1, token_registrado: true },

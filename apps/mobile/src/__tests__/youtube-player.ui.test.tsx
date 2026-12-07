@@ -138,14 +138,14 @@ describe('YouTube Player Screen UI (Etapa 6)', () => {
     expect(screen.getByText('Audio coordinado')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Pantalla completa' })).toBeTruthy();
 
-    // Verifica que se registre la interacción analítica en SQLite
+    // Revisa que quede anotado en SQLite que se vio el video
     expect(mockRecordYouTubeInteraction).toHaveBeenCalledWith({
       contentId: 'dQw4w9WgXcQ',
       youtubeVideoId: 'dQw4w9WgXcQ',
       versionOrigen: '1.0',
     });
 
-    // Verifica la identificación de cliente baseUrl y Referer verificable institucional
+    // Revisa que el reproductor se identifique ante YouTube con baseUrl y un Referer de la universidad
     expect(lastWebViewProps.source).toMatchObject({
       baseUrl: 'https://parra.chillan.ubiobio.cl',
       headers: { Referer: 'https://parra.chillan.ubiobio.cl' },
@@ -223,7 +223,7 @@ describe('YouTube Player Screen UI (Etapa 6)', () => {
     // Estado inicial: Conectando
     expect(screen.getByText('Conectando…')).toBeTruthy();
 
-    // 1. Simular reproducción efectiva (YT_STATE: 1)
+    // 1. Simular que el video empieza a reproducirse (YT_STATE: 1)
     await fireEvent(screen.getByTestId('mock-youtube-webview'), 'message', {
       nativeEvent: { data: JSON.stringify({ type: 'YT_STATE', state: 1 }) },
     });
@@ -232,7 +232,7 @@ describe('YouTube Player Screen UI (Etapa 6)', () => {
       expect(screen.getByText('Reproduciendo')).toBeTruthy();
     });
 
-    // 2. Simular error de restricción de inserción (YT_ERROR: 101)
+    // 2. Simular que el dueño no deja ver el video fuera de YouTube (YT_ERROR: 101)
     await fireEvent(screen.getByTestId('mock-youtube-webview'), 'message', {
       nativeEvent: { data: JSON.stringify({ type: 'YT_ERROR', code: 101 }) },
     });

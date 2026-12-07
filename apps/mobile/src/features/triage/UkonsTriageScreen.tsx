@@ -111,13 +111,13 @@ function UkonsTriage() {
   const identityRef = useRef(Crypto.randomUUID());
   const previous = useRef<string | null>(null);
 
-  // D3: «recibe tratamiento» viene marcado si la ficha tiene un tratamiento activo (se puede corregir).
+  // «recibe tratamiento» viene marcado si la ficha tiene un tratamiento activo (se puede corregir).
   const hasTreatment = Boolean(identity?.treatment);
   useEffect(() => {
     if (hasTreatment) setTsac((old) => old ?? 'yes');
   }, [hasTreatment]);
-  // D3: si hay una temperatura registrada hace menos de 1 hora, se propone; D4: las demás
-  // constantes solo se muestran como contexto en el resultado.
+  // Si hay una temperatura anotada hace menos de 1 hora, se sugiere; D4: los demás signos
+  // vitales solo se muestran como referencia en el resultado.
   useEffect(() => {
     let live = true;
     void records
@@ -172,8 +172,8 @@ function UkonsTriage() {
     diarrheaPersists,
   ]);
   const live = useMemo(() => (input ? evaluateUkons(input) : null), [input]);
-  // Auditoría ff82035, hallazgo #4: todos los pasos comparten el mismo ScrollView. Al cambiar de
-  // paso se vuelve arriba (título y aviso primero), y si aparece una urgencia se sube al aviso.
+  // Todos los pasos usan el mismo ScrollView. Al cambiar de paso
+  // se vuelve arriba (primero el título y el aviso), y si aparece una urgencia se sube hasta ella.
   const scrollRef = useRef<ScrollView | null>(null);
   useEffect(() => {
     scrollRef.current?.scrollTo({ y: 0, animated: false });

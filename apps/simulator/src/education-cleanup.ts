@@ -7,9 +7,9 @@ import { isMaintenanceActive, setMaintenanceActive, drainPublishes } from './mut
 const ONE_HOUR_MS = 60 * 60 * 1000;
 
 /**
- * Reconciliador seguro de archivos educativos huérfanos.
- * Comprueba todas las referencias existentes en la base de datos (activas e inactivas).
- * Si la consulta a PostgreSQL falla, se abstiene de realizar cualquier eliminación.
+ * Borra los archivos educativos que ya no tienen registro en la base de datos (huérfanos).
+ * Antes revisa todas las referencias, activas e inactivas.
+ * Si la consulta a PostgreSQL falla, no borra nada.
  */
 async function reconcileFiles(
   config: SimulatorConfig,
@@ -23,7 +23,7 @@ async function reconcileFiles(
     );
     rows = result.rows;
   } catch (error) {
-    // Salvaguarda: Si falla la consulta a la base de datos, abortar inmediatamente sin tocar ningún archivo
+    // Si falla la consulta a la base, se detiene sin tocar ningún archivo
     console.error(
       '[Reconciliador] Error al consultar PostgreSQL. Abortando limpieza de huérfanos.',
       error,
@@ -75,7 +75,8 @@ async function reconcileFiles(
           continue;
         }
 
-        // El archivo no tiene registro en PostgreSQL. Verificar antigüedad mínima
+        // El archivo no está en PostgreSQL. Solo se borra si es lo bastante antiguo
+        // (uno recién subido podría estar a punto de registrarse)
         try {
           const fileStat = await lstat(filePath);
           if (!fileStat.isFile() || fileStat.isSymbolicLink()) continue;
@@ -95,22 +96,22 @@ async function reconcileFiles(
             preserved++;
           }
         } catch {
-          // Ignorar errores al acceder a archivo individual
+          // Si un archivo no se puede revisar, se salta y se sigue con el resto
         }
       }
 
-      // Si el directorio de contenido quedó vacío, limpiarlo
+      // Si la carpeta del contenido quedó vacía, se borra
       try {
         const remaining = await readdir(contentDirPath);
         if (remaining.length === 0) {
           await rmdir(contentDirPath);
         }
       } catch {
-        // Ignorar
+        // Si no se puede borrar, no importa
       }
     }
   } catch {
-    // Si la carpeta raíz no existe aún, no hay nada que reconciliar
+    // Si la carpeta principal aún no existe, no hay nada que limpiar
   }
 
   return { scanned, removed, preserved };

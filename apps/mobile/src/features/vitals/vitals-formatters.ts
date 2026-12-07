@@ -86,7 +86,7 @@ export function getDaySectionTitle(
   const todayParts = getCivilPartsInTimeZone(nowIso, timeZone);
   const todayDate = todayParts.civilDate;
 
-  // Calcular el día civil anterior mediante aritmética de calendario en UTC (inmune a DST y transiciones horarias)
+  // El día anterior se calcula en UTC, para que los cambios de horario no lo corran
   const [yearStr, monthStr, dayStr] = todayDate.split('-');
   const y = Number(yearStr);
   const m = Number(monthStr);
@@ -135,7 +135,7 @@ export function groupVitalsByDay(
   nowIso: string,
   timeZone: string = DEFAULT_TIMEZONE,
 ): VitalDaySection[] {
-  // Deduplicar registros por ID preservando el primero observado
+  // Si un registro aparece dos veces (mismo id), se deja el primero
   const seenIds = new Set<string>();
   const uniqueRecords: VitalWithSyncRecord[] = [];
   for (const r of records) {
@@ -145,7 +145,7 @@ export function groupVitalsByDay(
     }
   }
 
-  // Agrupar por civilDate
+  // Se agrupan por día
   const map = new Map<string, VitalWithSyncRecord[]>();
   for (const record of uniqueRecords) {
     const cDate = getRecordCivilDate(record.fecha_registro, timeZone);
@@ -157,13 +157,13 @@ export function groupVitalsByDay(
     }
   }
 
-  // Ordenar fechas civiles descendente (más recientes primero)
+  // Días del más reciente al más antiguo
   const sortedDates = Array.from(map.keys()).sort((a, b) => b.localeCompare(a));
 
   const sections: VitalDaySection[] = [];
   for (const date of sortedDates) {
     const items = map.get(date) ?? [];
-    // Ordenar elementos del día: más reciente primero, con desempate estable por ID
+    // Dentro del día, el más reciente primero, si empatan, por id
     items.sort((a, b) => {
       const cmp = b.fecha_registro.localeCompare(a.fecha_registro);
       if (cmp !== 0) return cmp;

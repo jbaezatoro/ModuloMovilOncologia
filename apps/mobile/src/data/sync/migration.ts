@@ -21,7 +21,7 @@ const identifier = (value: string) => {
   return '"' + value + '"';
 };
 
-/** Inventory is private. Shared evidence contains counts/digests, never clinical rows. */
+/** El inventario es privado. Lo que se comparte como evidencia son conteos y hashes, nunca filas clínicas. */
 export async function inventoryLegacy(
   source: SqlConnection,
   scope: ClinicalScope | null,
@@ -70,7 +70,8 @@ export async function copyLegacyInventory(inventory: LegacyInventory, target: Sq
     return priority(a.name) - priority(b.name) || a.name.localeCompare(b.name);
   });
   await target.transaction(async (tx) => {
-    // Constraints are checked at commit, allowing the historical FK graph to be copied intact.
+    // Las restricciones se revisan al final (en el COMMIT), para poder copiar las tablas
+    // relacionadas en cualquier orden sin romper sus vínculos.
     await tx.exec('PRAGMA defer_foreign_keys = ON');
     for (const table of ordered) {
       const names = table.columns.map(identifier).join(',');
@@ -92,7 +93,7 @@ export async function copyLegacyInventory(inventory: LegacyInventory, target: Sq
 
 export async function verifyLegacyInventory(inventory: LegacyInventory, target: SqlConnection) {
   for (const table of inventory.tables) {
-    // Compare the complete original snapshot; do not silently accept an ID collision.
+    // Se compara la copia original completa: si dos filas chocan por id, se avisa en vez de seguir callado.
     const pk = await target.all<{ name: string; pk: number }>(
       'PRAGMA table_info(' + identifier(table.name) + ')',
     );

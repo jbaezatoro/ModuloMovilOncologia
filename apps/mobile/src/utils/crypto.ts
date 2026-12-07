@@ -9,7 +9,7 @@ export async function computeSha256(content: BinaryOrTextContent): Promise<strin
     try {
       return await Crypto.digestStringAsync(Crypto.CryptoDigestAlgorithm.SHA256, content);
     } catch {
-      // Fallback
+      // Si falla, se prueba con el siguiente método
     }
   }
 
@@ -22,7 +22,7 @@ export async function computeSha256(content: BinaryOrTextContent): Promise<strin
       const hashArray = Array.from(new Uint8Array(buffer));
       return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
     } catch {
-      // Fallback
+      // Si falla, se prueba con el siguiente método
     }
   }
 
@@ -37,7 +37,7 @@ export async function computeSha256(content: BinaryOrTextContent): Promise<strin
       const hashArray = Array.from(new Uint8Array(hashBuffer));
       return hashArray.map((b) => b.toString(16).padStart(2, '0')).join('');
     } catch {
-      // Fallback
+      // Si falla, se prueba con el de Node (solo existe en las pruebas)
     }
   }
 

@@ -80,7 +80,8 @@ async function handle(data: unknown, opened = false) {
     file = new File(directory, binding.filename);
   if (!file.exists) return null;
   const key = await protectedKey('database:' + binding.environment + ':' + binding.owner, true);
-  // No migrations, catalog writes, connect() or clinical uploader in this headless path.
+  // Con la app cerrada (sin pantalla) no se migra, no se escriben catálogos, no se conecta
+  // PowerSync ni se suben datos clínicos.
   const database = new PowerSyncDatabase({
     schema: clinicalSyncSchema,
     logger: privateSyncLogger,
@@ -103,7 +104,8 @@ async function handle(data: unknown, opened = false) {
     );
     if (pref && pref.habilitado === 0) return null;
     let valid = true;
-    // Recheck the durable active identity before each native side effect, including a concurrent logout.
+    // Antes de cada acción en el teléfono se vuelve a revisar quién es el paciente activo,
+    // por si cerró sesión justo en ese momento.
     const adapter = new ExpoAgendaNotifications();
     const guarded = {
       permission: () => adapter.permission(),
@@ -143,7 +145,8 @@ export function handleAgendaNotification(data: unknown, opened = false) {
 if (!TaskManager.isTaskDefined(TASK))
   TaskManager.defineTask<Notifications.NotificationTaskPayload>(TASK, async ({ data, error }) => {
     if (error || !data) return;
-    // Android data-only tasks expose the JSON string as data.dataString; foreground listeners expose content.data.
+    // Con la app cerrada, Android entrega los datos como texto JSON en data.dataString;
+    // con la app abierta llegan en content.data.
     let payload: unknown = data;
     if (object(data) && object(data.data) && typeof data.data.dataString === 'string') {
       try {
@@ -254,7 +257,7 @@ export async function activateNativeAgenda(session: HttpSessionAdapter, store: C
       taskRegistered = true;
     }
   } catch {
-    /* Local backup remains active; UI exposes missing background capability. */
+    /* La alarma local sigue activa; la pantalla avisa que no se pudo activar en segundo plano. */
   }
   return {
     coordinator,

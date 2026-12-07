@@ -148,8 +148,8 @@ describe('saveReminderWithActivation (reminder-actions)', () => {
         }),
         requestPermission: vi.fn(),
       },
-      // Aunque el coordinador global diga 'programada' (por ej. con 0 deseadas o por otra regla),
-      // la regla recién guardada no tiene ocurrencias próximas en la ventana de 14 días.
+      // Aunque el coordinador diga 'programada' (por ejemplo, sin avisos pedidos o por otro recordatorio),
+      // el recordatorio recién guardado no tiene avisos en los próximos 14 días.
       reconcileReminders: vi.fn().mockResolvedValue({
         status: 'programada',
         totalDeseadas: 0,
@@ -410,17 +410,17 @@ describe('saveReminderWithActivation (reminder-actions)', () => {
         expect(outcome.rule.horasMinutos).toEqual(['08:00']);
       }
 
-      // Verificación en SQLite real: preferencia general continúa desactivada
+      // En el SQLite real: los avisos siguen apagados
       const prefsAfter = await realRepo.getPreferences();
       expect(prefsAfter.enabled).toBe(false);
 
-      // Verificación en SQLite real: la regla está guardada con habilitado = 1
+      // En el SQLite real: el recordatorio quedó guardado con habilitado = 1
       const rulesInDb = await realRepo.listRules();
       const savedInDb = rulesInDb.find((r) => r.horasMinutos.includes('08:00'));
       expect(savedInDb).toBeDefined();
       expect(savedInDb?.habilitado).toBe(true);
 
-      // No se ejecuta la reconciliación cuando los permisos fueron denegados
+      // Si se negaron los permisos, no se ponen al día los avisos
       expect(reconcileSpy).not.toHaveBeenCalled();
     } finally {
       harness.cleanup();
@@ -523,7 +523,7 @@ describe('saveReminderWithActivation (reminder-actions)', () => {
         incidencias: [],
       });
 
-      // Paso 1: El usuario cambia únicamente la hora (09:00) y guarda con keep_existing
+      // Paso 1: El usuario cambia solo la hora (09:00) y guarda con keep_existing
       const editOutcome = await saveReminderWithActivation({
         patientId: patientA,
         contextEpoch: 1,
@@ -550,11 +550,11 @@ describe('saveReminderWithActivation (reminder-actions)', () => {
       // Resultado: indica que la pausa general sigue activa
       expect(editOutcome.kind).toBe('saved_preferences_paused');
 
-      // Verificación en SQLite real: la preferencia general NO fue levantada automáticamente
+      // Verificación en SQLite real: la preferencia general no fue levantada automáticamente
       const prefsAfterEdit = await realRepo.getPreferences();
       expect(prefsAfterEdit.enabled).toBe(false);
 
-      // Verificación en SQLite real: la regla conservó su estado habilitado: true y la nueva hora
+      // En el SQLite real: el recordatorio sigue activo y con la hora nueva
       const ruleAfterEdit = await realRepo.getRule(initialRule.id);
       expect(ruleAfterEdit?.horasMinutos).toEqual(['09:00']);
       expect(ruleAfterEdit?.habilitado).toBe(true);
@@ -585,11 +585,11 @@ describe('saveReminderWithActivation (reminder-actions)', () => {
 
       expect(disableOutcome.kind).toBe('saved_disabled');
 
-      // Verificación en SQLite real: la regla ahora tiene habilitado = 0
+      // En el SQLite real: el recordatorio ahora tiene habilitado = 0
       const ruleAfterDisable = await realRepo.getRule(initialRule.id);
       expect(ruleAfterDisable?.habilitado).toBe(false);
 
-      // Verificación en SQLite real: la preferencia general sigue en pausa
+      // En el SQLite real: los avisos siguen en pausa
       const prefsAfterDisable = await realRepo.getPreferences();
       expect(prefsAfterDisable.enabled).toBe(false);
 
@@ -617,7 +617,7 @@ describe('saveReminderWithActivation (reminder-actions)', () => {
         reconcileReminders: reconcileSpy,
       });
 
-      // Ahora sí se levantó la preferencia general de forma explícita
+      // Ahora sí se encendieron los avisos, porque el paciente lo pidió
       const prefsAfterExplicit = await realRepo.getPreferences();
       expect(prefsAfterExplicit.enabled).toBe(true);
     } finally {

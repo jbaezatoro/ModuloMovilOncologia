@@ -146,12 +146,12 @@ export async function publishEducationMaterials(db: Database, publicBaseUrl: str
         ],
       );
     }
-    // A revised inventory names its withdrawals explicitly; unrelated publishers are preserved.
+    // El catálogo nuevo dice qué contenidos se retiran; lo publicado por otros no se toca.
     await client.query(
       'UPDATE contenido_educativo SET activo=false WHERE id=ANY($1::uuid[]) AND profesional_id=$2',
       [catalog.retiredIds, catalog.syntheticPublisherId],
     );
-    // Preserve all clinical tables and accepted acts.
+    // Se desactiva el contenido educativo antiguo sin tocar tablas clínicas ni aceptaciones.
     await client.query('UPDATE contenido_educativo SET activo=false WHERE id=$1', [EDUCATION_ID]);
   });
   return {
@@ -162,7 +162,9 @@ export async function publishEducationMaterials(db: Database, publicBaseUrl: str
   };
 }
 
-/** Only licensed or published educational bytes are served here; this endpoint never accepts patient files. */
+/**
+ * Entrega archivos educativos con licencia o ya publicados. Esta ruta nunca recibe archivos de pacientes.
+ */
 export async function serveEducationMaterial(
   config: SimulatorConfig,
   db: Database,
@@ -197,12 +199,12 @@ export async function serveEducationMaterial(
   const ext = row.archivo_mime === 'image/png' ? 'png' : 'jpg';
 
   let bytes: Buffer | undefined;
-  // 1. Try reading from educationMediaRoot first
+  // 1. Primero se busca en la carpeta de archivos publicados (educationMediaRoot)
   const mediaRootPath = resolve(config.educationMediaRoot, id, `${revision}.${ext}`);
   try {
     bytes = await readFile(mediaRootPath);
   } catch {
-    // 2. Fall back to seed assets if not in mediaRoot
+    // 2. Si no está ahí, se usan los archivos de ejemplo incluidos
     try {
       bytes =
         row.archivo_sha256 === '3928618d567aa706302b2f1a7278e3758fee6d69637a075813c3ee5a565d747a'

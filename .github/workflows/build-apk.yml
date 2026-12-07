@@ -1,10 +1,10 @@
 name: Compilar APK Android (Universidad)
 
 on:
-  # Todo APK es universidad-demo: Google OAuth y HTTPS institucional, el mismo que se entrega.
-  # Se compila automáticamente al integrar en main. Los pull
-  # requests no compilan APK para no consumir minutos de Actions; la compilación manual
-  # (workflow_dispatch) sigue disponible.
+  # Todos los APK son los oficiales ya que cuentan con el inicio con Google y
+  # estan conectados con el servidor HTTPS de la universidad.
+  # Se compila solo al fusionar en main, ya que los pull requests no lo
+  # compilan para no gastar minutos de Actions. También se puede lanzar a mano.
   push:
     branches:
       - main
@@ -86,8 +86,8 @@ jobs:
           NODE
 
       - name: Verificar tipos y dependencias nativas
-        # La comparación con el último parche publicado depende de la hora; los parches de Expo se
-        # actualizan en su propio PR. Los demás chequeos, incluidos los duplicados, siguen activos.
+        # Se salta la revisión de versiones porque se compara contra lo último que publicó Expo y cambia según la hora
+        # El resto de las revisiones, incluida la de paquetes duplicados, sí se hace.
         env:
           EXPO_DOCTOR_SKIP_DEPENDENCY_VERSION_CHECK: '1'
         run: |
@@ -119,8 +119,7 @@ jobs:
               -x test 2>&1 | tee gradle-build.log
             return "${PIPESTATUS[0]}"
           }
-          # Una falla de red al bajar dependencias o plugins (03-12-2026: foojay-resolver-convention)
-          # se reintenta una vez; un error de compilación real falla de inmediato.
+          # Si falla la red al bajar dependencias o plugins, se reintenta una vez. Un error real de compilación falla al tiro.
           if ! build; then
             if grep -qE 'Could not resolve|was not found in any of the following sources|Could not GET|Read timed out|Connection reset' gradle-build.log; then
               echo "::warning::Falla de red de Gradle al resolver dependencias; se reintenta una vez en 30 s."

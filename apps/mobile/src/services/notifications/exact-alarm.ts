@@ -1,11 +1,10 @@
 /**
  * Permiso de alarmas exactas de Android («Alarmas y recordatorios»).
  *
- * expo-notifications programa alarmas exactas solo si Android lo permite; si no, las deja
- * inexactas y el ahorro de energía (Doze) puede retrasarlas. Desde Android 14 ese permiso
- * (SCHEDULE_EXACT_ALARM) viene denegado al instalar y el paciente debe concederlo en los ajustes.
- * Este servicio no importa código nativo para poder probarse; la instancia real está en
- * `exact-alarm-native.ts`.
+ * expo-notifications solo programa alarmas exactas si Android lo permite; si no, quedan inexactas
+ * y el ahorro de batería (Doze) puede atrasarlas. Desde Android 14 ese permiso (SCHEDULE_EXACT_ALARM)
+ * viene negado al instalar y el paciente lo debe dar en los ajustes.
+ * Este archivo no usa código nativo, para poder probarlo; la versión real está en `exact-alarm-native.ts`.
  */
 export interface ExactAlarmNativeModule {
   canScheduleExactAlarms(): boolean;
@@ -18,8 +17,8 @@ export interface ExactAlarmService {
   /** Abre la pantalla «Alarmas y recordatorios» de QuimioCare. */
   openSettings(): Promise<void>;
   /**
-   * Devuelve true una sola vez cuando el permiso pasó de denegado a concedido desde la consulta
-   * anterior. La primera llamada solo fija la línea base.
+   * Devuelve true una sola vez, cuando el permiso pasó de negado a dado desde la consulta anterior.
+   * La primera llamada solo anota el estado inicial.
    */
   consumeGrant(): boolean;
 }

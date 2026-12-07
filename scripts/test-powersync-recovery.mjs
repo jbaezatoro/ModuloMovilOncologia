@@ -1,4 +1,5 @@
-// Disposable local recovery rehearsal. Never uses an active sync database or instance.
+// Ensayo de recuperación de PowerSync en un entorno desechable.
+// Nunca usa una base ni una instancia de sincronización que esté en uso.
 import pg from 'pg';
 import { randomUUID } from 'node:crypto';
 import { mkdtemp, writeFile, rm, readFile } from 'node:fs/promises';
@@ -33,7 +34,8 @@ const upstream = new URL(source.href);
 upstream.hostname = process.env.TEST_DATABASE_DOCKER_HOST ?? 'host.docker.internal';
 await admin.connect();
 try {
-  // Template must be idle. Fails explicitly rather than disconnecting another process.
+  // La base plantilla debe estar libre. Si alguien la usa, se falla con un error
+  // en vez de desconectar a otro proceso.
   await admin.query(`CREATE DATABASE ${sourceName} TEMPLATE ${source.pathname.slice(1)}`);
   createdSource = true;
   await admin.query(`CREATE DATABASE ${storageName}`);
@@ -93,7 +95,8 @@ system:
     await readFile(new URL('../infra/universidad/versions.json', import.meta.url), 'utf8'),
   );
   const image = `${versions.powersync.image}:${versions.powersync.tag}@${versions.powersync.digest}`;
-  // Credentials only in this process and Docker's private test container environment; never in logs/config files.
+  // Las credenciales viven solo en este proceso y en el contenedor de prueba,
+  // nunca se escriben en logs ni en archivos de configuración.
   docker(
     'run',
     '-d',
@@ -134,7 +137,7 @@ system:
           break;
         }
       } catch {
-        /* Fresh instance may still be migrating or taking its first snapshot. */
+        /* La instancia nueva puede estar migrando o tomando su primera copia; se reintenta. */
       }
     }
     if (!verified)
@@ -149,7 +152,8 @@ system:
   }
 } finally {
   if (createdContainer) docker('rm', '-f', container);
-  // A new source can leave a logical slot on the shared test PostgreSQL; only its own database slots are removed.
+  // Cada fuente nueva puede dejar un slot de replicación en el PostgreSQL de pruebas compartido.
+  // Solo se borran los slots de la base de esta prueba.
   if (createdSource) {
     const slots = await admin.query(
       'SELECT slot_name FROM pg_replication_slots WHERE database=$1',

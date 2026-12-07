@@ -3,7 +3,7 @@ import * as Crypto from 'expo-crypto';
 import type { FileCipher } from './file-protection';
 import type { SqlConnection } from '../local/core/sql';
 
-/** Copy only DB-referenced legacy images into this environment; never remove the source. */
+/** Copia a este entorno solo las imágenes antiguas que la base nombra, el original nunca se borra. */
 export async function scopeEducationalCopies(
   patientId: string,
   cipher: FileCipher,
@@ -45,7 +45,7 @@ export async function scopeEducationalCopies(
           throw new Error('La copia educativa no coincide con el original.');
         await temp.move(destination, { overwrite: false });
       } finally {
-        // File.move mutates the source object's URI on Android. Clean only its original path.
+        // En Android, File.move cambia la ruta del objeto original; se limpia solo la ruta de antes.
         const originalTemporary = new File(temporaryUri);
         if (originalTemporary.exists) await originalTemporary.delete();
       }

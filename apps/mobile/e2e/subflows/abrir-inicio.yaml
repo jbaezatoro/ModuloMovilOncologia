@@ -1,7 +1,6 @@
-# Subflujo: reinicia la app sin borrar datos (la sesión se conserva) y deja Inicio visible.
-# Se abre con el enlace profundo y no con launchApp porque HyperOS (Xiaomi) bloquea que el
-# controlador de Maestro inicie actividades desde segundo plano; openLink usa «am start» por adb.
-# Así tampoco se cambian los permisos de la app.
+# Paso compartido: reinicia la app sin borrar datos (la sesión sigue abierta) y deja Inicio a la vista.
+# Se abre con un enlace directo y no con launchApp, porque HyperOS (Xiaomi) no deja que Maestro abra
+# pantallas desde segundo plano yopenLink usa «am start» por adb. Así tampoco cambian los permisos.
 appId: cl.ubiobio.quimiocare
 ---
 - stopApp

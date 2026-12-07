@@ -14,7 +14,7 @@ export const validVitals = {
   presion_diastolica: 80,
   pulso: 72,
   saturacion_o2: 98,
-  dolor_ena: 0, // Explicit synthetic answer for newly created test captures.
+  dolor_ena: 0, // respuesta sintética explícita para los registros de prueba nuevos
 };
 
 export function nodeConnection(database: DatabaseSync): SqlConnection {
@@ -88,14 +88,14 @@ export function createSqliteTestHarness() {
       try {
         database.close();
       } catch {
-        // Ignorar si ya fue cerrada
+        // Si ya estaba cerrada, no importa
       }
     }
     for (const directory of temporary.splice(0)) {
       try {
         rmSync(directory, { recursive: true, force: true });
       } catch {
-        // Ignorar si ya fue removida
+        // Si ya estaba borrada, no importa
       }
     }
   }
@@ -108,7 +108,7 @@ export function createSqliteTestHarness() {
   };
 }
 
-/** Historical fixture, deliberately predates the ENA column and never infers pain. */
+/** Datos antiguos de prueba: a propósito no tienen la columna ENA y nunca se adivina el dolor. */
 export async function seedLegacyVital(
   db: SqlConnection,
   patient: string,

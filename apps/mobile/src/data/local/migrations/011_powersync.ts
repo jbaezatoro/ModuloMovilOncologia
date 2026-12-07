@@ -1,6 +1,7 @@
 export const POWERSYNC_VERSION = 11;
 
-// Older builds reject user_version > 10 instead of restarting the old queue.
+// Las versiones antiguas de la app rechazan una base con user_version mayor que 10, en vez de
+// volver a enviar la cola antigua.
 export const POWERSYNC_SQL = `
 CREATE TABLE qc_storage_control (
   id TEXT PRIMARY KEY NOT NULL,

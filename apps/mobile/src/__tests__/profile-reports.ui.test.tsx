@@ -234,7 +234,7 @@ describe('Profile y Reports UI (Bloque 5)', () => {
         expect(screen.getByText('María González')).toBeTruthy();
       });
 
-      // Three destinations from the mockup, plus the patient's own editable data.
+      // Los tres destinos del diseño, más los datos del paciente que se pueden editar.
       expect(screen.getByRole('button', { name: 'Actualizar mis datos' })).toBeTruthy();
       const treatment = screen.getByRole('button', { name: 'Tratamiento, equipo y medicamentos' });
       expect(treatment).toBeTruthy();
@@ -261,7 +261,7 @@ describe('Profile y Reports UI (Bloque 5)', () => {
       expect(screen.getByText('Cada 12 horas')).toBeTruthy();
       expect(screen.getByText('Fecha de inicio')).toBeTruthy();
       expect(screen.getByText('Fecha de término')).toBeTruthy();
-      // Fechas civiles en formato DD/MM/AAAA
+      // Fechas en formato DD/MM/AAAA
       expect(screen.getByText('01/10/2026')).toBeTruthy();
       expect(screen.getByText('20/10/2026')).toBeTruthy();
 
@@ -295,7 +295,7 @@ describe('Profile y Reports UI (Bloque 5)', () => {
       expect(screen.getByText('Dolor ENA prom.')).toBeTruthy();
       expect(screen.getByText('3,5 / 10')).toBeTruthy();
 
-      // Acción principal para generar o actualizar y abrir visor (sin compartir automáticamente)
+      // Botón principal para crear o actualizar el reporte y abrirlo (no se comparte solo)
       expect(screen.getByText('Actualizar y abrir PDF')).toBeTruthy();
 
       // Tarjeta simplificada de reporte guardado: título claro, fecha y acciones visibles
@@ -307,7 +307,7 @@ describe('Profile y Reports UI (Bloque 5)', () => {
       // El nombre técnico del archivo está oculto por defecto
       expect(screen.queryByText('reporte_paciente-a_30d_2026-10-16T12-00-00.pdf')).toBeNull();
 
-      // Desplegable accesible para ver detalles del archivo con minHeight 48
+      // Sección que se abre para ver los detalles del archivo (48 de alto como mínimo)
       const toggleDetailsBtn = screen.getByRole('button', { name: 'Ver detalles del archivo' });
       expect(toggleDetailsBtn).toBeTruthy();
       await fireEvent.press(toggleDetailsBtn);
@@ -318,7 +318,7 @@ describe('Profile y Reports UI (Bloque 5)', () => {
         expect(screen.getByText('reporte_paciente-a_30d_2026-10-16T12-00-00.pdf')).toBeTruthy();
       });
 
-      // Al colapsar, se anuncia nuevamente
+      // Al cerrarla, TalkBack lo anuncia de nuevo
       await fireEvent.press(screen.getByRole('button', { name: 'Ocultar detalles del archivo' }));
       await waitFor(() => {
         expect(announceSpy).toHaveBeenCalledWith('Detalles del archivo ocultos');
@@ -432,11 +432,11 @@ describe('Profile y Reports UI (Bloque 5)', () => {
       const deleteBtn = alertButtons.find((b) => b.text === 'Eliminar reporte');
       expect(deleteBtn).toBeDefined();
 
-      // Simular cambio de paciente y época en el contexto antes de pulsar confirmar
+      // Simular que cambia el paciente (y la sesión) antes de tocar confirmar
       mockLocalDataContext.patientId = 'paciente-b';
       mockLocalDataContext.epoch = 1;
 
-      // Presionar confirmación tardía
+      // Tocar confirmar, ya tarde
       deleteBtn?.onPress?.();
 
       // No se debe ejecutar ninguna llamada a deletePatientReport
@@ -462,7 +462,7 @@ describe('Profile y Reports UI (Bloque 5)', () => {
 
       await fireEvent.press(screen.getByText('Excel (.xlsx)'));
 
-      // Al seleccionar Excel sin archivo previo de 30d xlsx, el CTA es "Generar y abrir XLSX"
+      // Al elegir Excel sin un reporte anterior de 30 días, el botón dice "Generar y abrir XLSX"
       expect(await screen.findByText('Generar y abrir XLSX')).toBeTruthy();
 
       await fireEvent.press(screen.getByText('Generar y abrir XLSX'));
@@ -471,7 +471,7 @@ describe('Profile y Reports UI (Bloque 5)', () => {
         expect(generateAndPersistReportXlsx).toHaveBeenCalledTimes(1);
       });
 
-      // Generar NO debe abrir automáticamente la hoja de compartir del sistema
+      // Generar no debe abrir automáticamente la hoja de compartir del sistema
       expect(shareReportFile).not.toHaveBeenCalled();
 
       // Debe navegar directamente al visor de planilla Excel
@@ -491,7 +491,7 @@ describe('Profile y Reports UI (Bloque 5)', () => {
         expect(generateAndPersistReportXlsx).toHaveBeenCalledTimes(2);
       });
 
-      // Probar fallo/cancelación de compartir sobre un reporte guardado: no borra el archivo ni afirma fallo de generación
+      // Si compartir falla o se cancela, el archivo no se borra ni se dice que falló la creación
       (shareReportFile as jest.Mock).mockResolvedValueOnce('sharing_unavailable');
       await fireEvent.press(screen.getByText('Compartir PDF'));
 

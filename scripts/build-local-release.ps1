@@ -1,4 +1,5 @@
-# Offline diagnostic archives only. NOT compatible with the schema-2 CI installer.
+# Arma un paquete local solo para diagnóstico sin conexión.
+# NO sirve para el instalador del CI (formato schema-2).
 param([Parameter(Mandatory)][ValidatePattern('^[a-z0-9][a-z0-9-]+$')][string]$Version)
 . "$PSScriptRoot/local-io.ps1"
 $root = Split-Path $PSScriptRoot -Parent
@@ -15,7 +16,8 @@ try {
         if ($LASTEXITCODE -ne 0 -or $imageId -notmatch '^sha256:[a-f0-9]{64}$') { throw 'Cannot verify built image.' }
         $archive = Join-Path $output "$service.tar"
         Invoke-Native docker @('save', '-o', $archive, $tag)
-        # Docker's containerd store reports a descriptor ID; Podman identifies loaded images by config digest.
+        # Docker (con containerd) informa un ID de descriptor, mientras que Podman identifica
+# las imágenes cargadas por el digest de su configuración, por eso se tratan distinto.
         $savedManifest = (& tar -xOf $archive manifest.json | ConvertFrom-Json)
         if ($LASTEXITCODE -ne 0 -or @($savedManifest).Count -ne 1 -or $savedManifest[0].Config -notmatch '(?:^|/)([a-f0-9]{64})(?:\.json)?$') { throw 'Cannot verify exported image config.' }
         $configId = 'sha256:' + $Matches[1]

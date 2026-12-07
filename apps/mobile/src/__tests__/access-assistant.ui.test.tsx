@@ -21,7 +21,7 @@ jest.mock('expo-network', () => ({
 }));
 configure({ asyncUtilTimeout: 8000 });
 
-// Router history simulation for Stack and navigation tests
+// Historial falso del router, para probar Stack y la navegación
 const mockRouteHistory: string[] = ['/'];
 const mockRouter = {
   push: jest.fn((to: string) => {
@@ -48,7 +48,7 @@ jest.mock('expo-crypto', () => ({
 
 jest.mock('../services/session/native-session', () => ({
   createMobileSession: () => {
-    // The historical context suite tests local teardown, not remote authentication.
+    // Estas pruebas antiguas revisan el cierre local de la sesión, no el inicio de sesión remoto.
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { HttpSessionAdapter } = require('../services/session/http-session-adapter');
     return new HttpSessionAdapter();
@@ -61,8 +61,8 @@ jest.mock('../services/agenda/native-agenda', () => ({
   handleAgendaNotification: jest.fn(async () => null),
 }));
 
-// The provider keeps real lifecycle/SQL behavior; only native transport and SDK opening
-// are replaced in this UI suite. Android tests verify their real implementations.
+// El proveedor funciona de verdad (ciclo de vida y SQL), en estas pruebas de pantalla solo se
+// reemplazan la red nativa y la apertura de PowerSync. Las versiones reales se prueban en Android.
 jest.mock('../services/session/http-session-adapter', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { FakeSessionAdapter } = require('../services/session/testing/fake-session-adapter');
@@ -90,7 +90,7 @@ jest.mock('../services/session/http-session-adapter', () => {
     },
   };
 });
-// This historical lifecycle suite injects a transport double; HTTP contracts are tested separately.
+// Estas pruebas usan una red falsa, los contratos HTTP se prueban en otro lado.
 jest.mock('../services/assistant/http-assistant-adapter', () => {
   // eslint-disable-next-line @typescript-eslint/no-require-imports
   const { FakeAssistantAdapter } = require('../services/assistant/fake-assistant-adapter');
@@ -196,7 +196,7 @@ jest.mock('expo-router/react-navigation', () => ({
     selector({ index: Math.max(0, mockRouteHistory.length - 1) }),
 }));
 
-// Mock expo-sqlite with in-memory DatabaseSync
+// expo-sqlite falso, con una base en memoria (DatabaseSync)
 type SqlParam = null | number | bigint | string | Uint8Array;
 type FakeTx = {
   execAsync: (s: string) => Promise<void>;
@@ -246,7 +246,7 @@ function mockCreateFakeNativeDatabase() {
       try {
         db.close();
       } catch {
-        // ignore
+        // si falla, no importa
       }
     },
   };
@@ -260,7 +260,7 @@ jest.mock('expo-sqlite', () => ({
   }),
 }));
 
-// Mock expo-notifications with in-memory store and real listener capture
+// expo-notifications falso, guarda los avisos en memoria y registra los oyentes de verdad
 const mockScheduledNotifications = new Map<string, unknown>();
 const mockNotificationResponseListeners: Array<
   (response: {
@@ -334,7 +334,7 @@ jest.mock('expo-notifications', () => ({
   clearLastNotificationResponse: jest.fn(),
 }));
 
-// Mock ThemeProvider
+// ThemeProvider falso
 const mockTheme = {
   colors: {
     background: '#FFFFFF',
@@ -371,7 +371,7 @@ import {
   type FakeSessionAdapter,
 } from '../services/session/testing/fake-session-adapter';
 
-/** Entra con la cuenta indicada por el flujo normal de acceso (Google simulado). */
+/** Inicia sesión con la cuenta indicada, igual que en la app (con un Google falso). */
 function signIn(
   ctx: { sessionAdapter: unknown; manager: { authenticate(): Promise<void> } } | null | undefined,
   id: string,
@@ -388,7 +388,7 @@ import { AssistantFailure, type AssistantMessage } from '../services/assistant/a
 
 type LocalDataContext = ReturnType<typeof useLocalData>;
 
-// Test consumer to access context methods during provider tests
+// Componente de prueba para llamar las funciones del contexto desde las pruebas
 function ContextConsumer({ onReady }: { onReady: (ctx: LocalDataContext) => void }) {
   const ctx = useLocalData();
   useEffect(() => {
@@ -519,8 +519,8 @@ describe('Incremento 6: UI de Acceso, Navegación Raíz, Sesión y Asistente', (
     });
   });
 
-  // Caso real del Redmi 13C (prueba 1b): sin asociación aceptada, activar la agenda devolvía null y la
-  // agenda quedaba vacía, porque el registro push corría sin esperar y terminaba después.
+  // Caso real del Redmi 13C: sin el teléfono registrado, activar la agenda devolvía null y
+  // quedaba vacía, porque el registro push no se esperaba y terminaba después.
   describe('Agenda sin asociación del teléfono', () => {
     const coverage = {
       permission: true,
@@ -645,12 +645,12 @@ describe('Incremento 6: UI de Acceso, Navegación Raíz, Sesión y Asistente', (
       // Esperar a que la base de datos abra
       expect(await screen.findByTestId('root-stack')).toBeTruthy();
 
-      // (tabs) DEBE estar excluido de la jerarquía protegida
+      // (tabs) debe estar excluido de la jerarquía protegida
       expect(screen.queryByTestId('screen-(tabs)')).toBeNull();
       // Las rutas públicas están disponibles
       expect(screen.getByTestId('screen-acceso')).toBeTruthy();
 
-      // AppNavigator detecta ausencia de paciente en (tabs) y redirige
+      // AppNavigator ve que no hay paciente en (tabs) y lo manda a otra pantalla
       await waitFor(() => {
         expect(mockRouter.replace).toHaveBeenCalledWith('/acceso');
       });
@@ -669,12 +669,12 @@ describe('Incremento 6: UI de Acceso, Navegación Raíz, Sesión y Asistente', (
       expect(await screen.findByTestId('root-stack')).toBeTruthy();
       expect(screen.queryByTestId('screen-(tabs)')).toBeNull();
 
-      // Seleccionar paciente A usando la función de producción
+      // Elegir al paciente A con la misma función que usa la app
       await act(async () => {
         await signIn(contextRef, TEST_USERS[0].id);
       });
 
-      // Ahora Stack.Protected DEBE incluir (tabs)
+      // Ahora Stack.Protected debe incluir (tabs)
       expect(await screen.findByTestId('screen-(tabs)')).toBeTruthy();
     });
 
@@ -696,12 +696,12 @@ describe('Incremento 6: UI de Acceso, Navegación Raíz, Sesión y Asistente', (
 
       expect(screen.getByTestId('screen-(tabs)')).toBeTruthy();
 
-      // Iniciar cierre de contexto manual
+      // Cerrar la sesión del paciente a mano
       await act(async () => {
         await contextRef?.closeActiveContext('manual_close');
       });
 
-      // La guarda cae inmediatamente: (tabs) ya no debe estar montado
+      // La protección actúa de inmediato: (tabs) ya no debe estar en pantalla
       expect(screen.queryByTestId('screen-(tabs)')).toBeNull();
       expect(mockRouter.replace).toHaveBeenCalledWith('/acceso');
     });
@@ -741,11 +741,11 @@ describe('Incremento 6: UI de Acceso, Navegación Raíz, Sesión y Asistente', (
       expect(contextHolder.current?.patientId).toBe(TEST_USERS[0].id);
       expect(contextHolder.current?.sessionAdapter.getCurrentUser()?.id).toBe(TEST_USERS[0].id);
 
-      // 2. Navegar a una ruta privada profunda de Paciente A
+      // 2. Ir a una pantalla interna del Paciente A
       mockRouter.navigate('/(tabs)/recordatorios');
       expect(mockRouteHistory).toContain('/(tabs)/recordatorios');
 
-      // 3. Conmutar a Paciente B
+      // 3. Cambiar a Paciente B
       await act(async () => {
         await signIn(contextHolder.current, TEST_USERS[1].id);
       });
@@ -755,7 +755,7 @@ describe('Incremento 6: UI de Acceso, Navegación Raíz, Sesión y Asistente', (
       expect(contextHolder.current?.sessionAdapter.getCurrentUser()?.id).toBe(TEST_USERS[1].id);
       expect(contextHolder.current?.sessionAdapter.getState()).toBe('context_ready');
 
-      // 5. Presionar botón Atrás: el historial de A fue purgado y no restaura pantallas privadas previas de A
+      // 5. Tocar Atrás, el historial de A se borró y no vuelve a mostrar sus pantallas
       mockRouter.back();
       expect(mockRouteHistory).not.toContain('/(tabs)/recordatorios');
     });
@@ -774,7 +774,7 @@ describe('Incremento 6: UI de Acceso, Navegación Raíz, Sesión y Asistente', (
         screen.getByTestId('mascot-avatar-saludo', { includeHiddenElements: true }),
       ).toBeTruthy();
 
-      // No expone campos falsos de correo o contraseña en la bienvenida rediseñada
+      // La bienvenida no muestra campos de correo ni contraseña que no sirven
       expect(
         screen.queryByLabelText('Correo electrónico (deshabilitado · sin servicio central)'),
       ).toBeNull();
@@ -931,7 +931,7 @@ describe('Incremento 6: UI de Acceso, Navegación Raíz, Sesión y Asistente', (
       // Desmontar el componente
       await screen.unmount();
 
-      // El intento en curso debe haber sido abortado
+      // Lo que estaba en curso debe haberse cancelado
       expect(controller?.getState()).not.toBe('sending');
       expect(controller?.getMessages()).toEqual([]);
       expect(controller?.getLastSubmittedText()).toBeNull();
@@ -956,7 +956,7 @@ describe('Incremento 6: UI de Acceso, Navegación Raíz, Sesión y Asistente', (
 
       await fireEvent.press(screen.getByText('Enviar consulta'));
 
-      // Esperar respuesta offline
+      // Esperar la respuesta sin conexión
       expect(await screen.findByText('Sin conexión')).toBeTruthy();
       expect(screen.getByText('Reintentar consulta')).toBeTruthy();
     });
@@ -975,7 +975,7 @@ describe('Incremento 6: UI de Acceso, Navegación Raíz, Sesión y Asistente', (
         expect(contextRef.assistantController).toBeTruthy();
       });
 
-      // Cambiar a adaptador no configurado
+      // Cambiar a un asistente sin configurar
       await act(async () => {
         contextRef.assistantController?.setAdapter(new UnconfiguredAssistantAdapter());
       });
@@ -1017,7 +1017,7 @@ describe('Incremento 6: UI de Acceso, Navegación Raíz, Sesión y Asistente', (
 
       const input = await screen.findByLabelText('Escribe tu consulta');
 
-      // Probar alerta de límite cercano (>1800 caracteres)
+      // Probar el aviso de que queda poco espacio (más de 1800 caracteres)
       const nearLimitText = 'a'.repeat(1850);
       await fireEvent.changeText(input, nearLimitText);
       expect(await screen.findByText(/1850 \/ 2000 \(límite cercano\)/)).toBeTruthy();
@@ -1026,13 +1026,13 @@ describe('Incremento 6: UI de Acceso, Navegación Raíz, Sesión y Asistente', (
       await fireEvent.changeText(input, '¿Cómo tomar mi medicamento?');
       await fireEvent.press(screen.getByText('Enviar consulta'));
 
-      // Verificar burbuja del usuario con etiqueta accesible identificando remitente
+      // Revisar que el globo del usuario diga a TalkBack quién lo escribió
       expect(await screen.findByLabelText('Tú: ¿Cómo tomar mi medicamento?')).toBeTruthy();
 
       // Esperar respuesta del asistente
       expect(await screen.findByLabelText('Asistente: Respuesta de prueba accesible')).toBeTruthy();
 
-      // Verificar anuncio en live region con identificador único y texto preview
+      // Revisar que TalkBack anuncie la respuesta nueva, con su id y el comienzo del texto
       expect(
         await screen.findByText(
           /Nueva respuesta del asistente \(#\d+\): Respuesta de prueba accesible/,
@@ -1062,7 +1062,7 @@ describe('Incremento 6: UI de Acceso, Navegación Raíz, Sesión y Asistente', (
         }),
       );
 
-      // Pre-cargar 50 mensajes en el controlador
+      // Cargar 50 mensajes antes de empezar
       const preloadedMessages: AssistantMessage[] = [];
       for (let i = 1; i <= 25; i++) {
         preloadedMessages.push(
@@ -1095,13 +1095,13 @@ describe('Incremento 6: UI de Acceso, Navegación Raíz, Sesión y Asistente', (
       await fireEvent.changeText(input, 'Consulta adicional en límite de 50');
       await fireEvent.press(screen.getByText('Enviar consulta'));
 
-      // El tamaño total sigue siendo 50 debido al descarte FIFO
+      // Siguen siendo 50, porque se borra el más antiguo
       await waitFor(() => {
         expect(ctrl.getMessages()).toHaveLength(50);
         expect(screen.getByText('Respuesta número 51 detectada')).toBeTruthy();
       });
 
-      // Se detectó correctamente la nueva respuesta y se anunció
+      // La respuesta nueva se detectó y se anunció
       expect(
         await screen.findByText(
           /Nueva respuesta del asistente \(#\d+\): Respuesta número 51 detectada/,
@@ -1224,7 +1224,7 @@ describe('Incremento 6: UI de Acceso, Navegación Raíz, Sesión y Asistente', (
       // Confirmar que hay notificaciones programadas
       expect(mockScheduledNotifications.size).toBeGreaterThan(0);
 
-      // Configurar el adaptador del asistente para que responda con session_required
+      // Hacer que el asistente responda session_required (falta sesión)
       const assistantCtrl = contextRef.assistantController;
       expect(assistantCtrl).toBeDefined();
 
@@ -1238,13 +1238,13 @@ describe('Incremento 6: UI de Acceso, Navegación Raíz, Sesión y Asistente', (
         await assistantCtrl?.send('Consulta que expirará');
       });
 
-      // Esperar drenaje de cierre
+      // Esperar a que termine el cierre
       await waitFor(() => {
         expect(mockRouter.replace).toHaveBeenCalledWith('/acceso?motivo=sesion_requerida');
         expect(contextRef.patientId).toBeNull();
       });
 
-      // Comprobar que el coordinador activo canceló las notificaciones del paciente saliente
+      // Revisar que se cancelaron los avisos del paciente que salió
       expect(mockScheduledNotifications.size).toBe(0);
     });
   });
@@ -1295,7 +1295,7 @@ describe('Incremento 6: UI de Acceso, Navegación Raíz, Sesión y Asistente', (
         </LocalDataProvider>,
       );
 
-      // No clinical database is exposed before authentication.
+      // Antes de iniciar sesión no se entrega ninguna base clínica.
       await waitFor(() => expect(contextRef).toBeTruthy());
       await waitFor(() => expect(contextRef?.database).toBeNull());
       await act(async () => {
@@ -1314,7 +1314,7 @@ describe('Incremento 6: UI de Acceso, Navegación Raíz, Sesión y Asistente', (
         destino: '/vitales/registrar',
       };
 
-      // Insertar recordatorio y notificacion_local válida en la base de datos real del proveedor
+      // Guardar un recordatorio y su aviso en la base real del proveedor
       await act(async () => {
         const db = contextRef!.database!;
         await db.run(
@@ -1353,7 +1353,7 @@ describe('Incremento 6: UI de Acceso, Navegación Raíz, Sesión y Asistente', (
         );
       });
 
-      // Simular fallo transitorio en SQLite (db.first)
+      // Simular error pasajero en SQLite (db.first)
       let simulateFailure = true;
       const db = contextRef!.database!;
       const originalFirst = db.first.bind(db);
@@ -1364,7 +1364,7 @@ describe('Incremento 6: UI de Acceso, Navegación Raíz, Sesión y Asistente', (
         return originalFirst(sql, params);
       };
 
-      // Disparar el evento de toque de notificación a través del listener real que registró LocalDataProvider
+      // Simular que se toca el aviso, usando el oyente real que dejó LocalDataProvider
       expect(mockNotificationResponseListeners.length).toBeGreaterThan(0);
       await act(async () => {
         mockNotificationResponseListeners.forEach((listener) =>
@@ -1379,22 +1379,22 @@ describe('Incremento 6: UI de Acceso, Navegación Raíz, Sesión y Asistente', (
         );
       });
 
-      // Esperar por condición verificable: la intención debe quedar retenida en el gestor y no haber navegado aún
+      // Esperar hasta que el toque quede guardado y la app todavía no haya cambiado de pantalla
       await waitFor(() => {
         expect(contextRef?.manager.getPendingNotificationIntent()).not.toBeNull();
       });
       expect(mockRouter.push).not.toHaveBeenCalled();
 
-      // Se resuelve el fallo transitorio en SQLite
+      // Se resuelve el error pasajero en SQLite
       simulateFailure = false;
 
-      // La app vuelve a primer plano (disparando el listener real de AppState suscrito por LocalDataProvider)
+      // La app vuelve a estar en pantalla (lo detecta el oyente real de AppState de LocalDataProvider)
       expect(mockAppStateListeners.length).toBeGreaterThan(0);
       await act(async () => {
         mockAppStateListeners.forEach((listener) => listener('active'));
       });
 
-      // Esperar por condición verificable: LocalDataProvider reintenta y navega automáticamente
+      // Esperar hasta que LocalDataProvider lo intente de nuevo y abra la pantalla solo
       await waitFor(() => {
         expect(mockRouter.push).toHaveBeenCalledWith('/vitales/registrar');
         expect(contextRef?.manager.getPendingNotificationIntent()).toBeNull();

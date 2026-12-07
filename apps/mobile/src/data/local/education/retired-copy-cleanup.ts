@@ -13,15 +13,16 @@ export interface CleanupResult {
 }
 
 /**
- * Limpieza física recuperable de copias retiradas (Markdown):
- * 1. Adquiere el bloqueo de recursos del paciente (withPatientResourceLock).
- * 2. Consulta las filas retiradas del paciente (retirado_en IS NOT NULL).
- * 3. Dentro del bloqueo, re-lee cada fila para garantizar que sigue retirada y con la misma ruta
- *    (descartando el retiro si fue reemplazada por una imagen activa).
- * 4. Valida estrictamente que la ruta pertenece al directorio del paciente.
- * 5. Si el archivo existe físicamente, intenta eliminarlo con el adaptador.
- * 6. Si el borrado físico falla, conserva la fila en SQLite y registra el mensaje de error en ultimo_error_retiro.
- * 7. Si el borrado físico tiene éxito o el archivo ya no existía, elimina la fila de SQLite mediante DELETE condicionado.
+ * Borra del teléfono las copias antiguas en Markdown que ya no se usan (retiradas).
+ * Si algo falla, se puede reintentar más tarde sin perder nada:
+ * 1. Toma el candado de archivos del paciente (withPatientResourceLock).
+ * 2. Busca las filas retiradas del paciente (retirado_en IS NOT NULL).
+ * 3. Con el candado tomado, vuelve a leer cada fila para confirmar que sigue retirada y con la
+ *    misma ruta (si ya se reemplazó por una imagen activa, no se toca).
+ * 4. Revisa que la ruta esté dentro de la carpeta del paciente.
+ * 5. Si el archivo existe, intenta borrarlo.
+ * 6. Si no se puede borrar, la fila se queda en SQLite con el error en ultimo_error_retiro.
+ * 7. Si se borró o ya no estaba, borra la fila de SQLite (solo si sigue igual).
  */
 export async function cleanupRetiredEducationalCopies(
   database: SqlConnection,
@@ -58,7 +59,7 @@ export async function cleanupRetiredEducationalCopies(
     for (const row of retiredRows) {
       processed++;
 
-      // Re-consultar el registro dentro del bloqueo para comprobar que sigue retirado y conserva la misma ruta
+      // Se vuelve a leer la fila con el candado tomado, para confirmar que sigue retirada y con la misma ruta
       const freshRow = await database.first<{
         paciente_id: string;
         contenido_id: string;
@@ -74,13 +75,13 @@ export async function cleanupRetiredEducationalCopies(
       );
 
       if (!freshRow || freshRow.retirado_en === null || freshRow.ruta_local !== row.ruta_local) {
-        // La copia fue sustituida por una imagen activa o ya no está retirada con esa ruta; omitir
+        // La copia se reemplazó por una imagen activa o ya no está retirada con esa ruta: se salta
         continue;
       }
 
       const rutaLocal = row.ruta_local;
 
-      // Si la fila no tiene ruta local registrada, solo limpiamos el registro de SQLite
+      // Si la fila no tiene ruta, solo se borra el registro de SQLite
       if (!rutaLocal) {
         await database.run(
           `DELETE FROM descarga
@@ -91,7 +92,7 @@ export async function cleanupRetiredEducationalCopies(
         continue;
       }
 
-      // Validar que la ruta pertenezca de forma segura al directorio del paciente
+      // La ruta debe estar dentro de la carpeta del paciente
       const isPathSafe = isPathInPatientMediaDirectory(
         rutaLocal,
         patientId,
@@ -113,7 +114,7 @@ export async function cleanupRetiredEducationalCopies(
         continue;
       }
 
-      // Comprobar existencia física
+      // ¿El archivo existe?
       let fileExists: boolean;
       try {
         fileExists = await adapter.exists(rutaLocal);
@@ -161,7 +162,7 @@ export async function cleanupRetiredEducationalCopies(
           continue;
         }
 
-        // Comprobar ausencia física confirmada tras la eliminación
+        // Se confirma que el archivo ya no está
         let stillExists: boolean;
         try {
           stillExists = await adapter.exists(rutaLocal);
@@ -192,7 +193,7 @@ export async function cleanupRetiredEducationalCopies(
         }
       }
 
-      // Borrado físico exitoso comprobado o archivo ya no existía en disco: eliminar de SQLite
+      // El archivo se borró (o ya no estaba): se borra la fila de SQLite
       await database.run(
         `DELETE FROM descarga
          WHERE paciente_id = ? AND contenido_id = ? AND retirado_en IS NOT NULL AND ruta_local = ?`,

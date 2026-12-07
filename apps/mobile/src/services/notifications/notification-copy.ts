@@ -1,6 +1,6 @@
 export type ReminderNotificationKind = 'signos' | 'epro' | 'medicacion';
 
-/** Explica el motivo sin mostrar nombres, dosis, respuestas ni datos de la cuenta. */
+/** Texto del aviso: explica el motivo sin mostrar nombres, dosis, respuestas ni datos de la cuenta. */
 export function reminderNotificationCopy(kind?: ReminderNotificationKind) {
   switch (kind) {
     case 'signos':

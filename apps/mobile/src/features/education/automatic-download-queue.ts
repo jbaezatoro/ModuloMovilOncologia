@@ -1,4 +1,7 @@
-/** Serial, cancelable downloads over complete catalog checkpoints. Never duplicates a batch. */
+/**
+ * Descargas automáticas, de a una y cancelables, cuando el catálogo llegó completo.
+ * Nunca descarga dos veces el mismo lote.
+ */
 export function createAutomaticDownloadQueue(options: {
   fingerprint: () => Promise<string | null>;
   run: (signal: AbortSignal) => Promise<{ failed: number; cancelled: boolean }>;

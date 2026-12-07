@@ -16,9 +16,11 @@ const signColumns = [
   'fecha_subida',
 ];
 
-/** Old, never released P07 used version 14 for pain instead of medication history.
- * Recognize that precise fork before v15 reads the missing medication table.
- * Do not change its capture, queue, command or pain values. */
+/**
+ * Una versión de prueba que nunca se publicó usó la versión 14 para el dolor en vez del
+ * historial de medicamentos. Aquí se reconoce ese caso antes de que la versión 15 busque una
+ * tabla de medicamentos que no existe. No se cambia ningún registro, cola ni valor de dolor.
+ */
 export async function prepareLegacyPainFork(db: SqlConnection, version: number): Promise<void> {
   if (version < 14 || version > 17) return;
   const signs = await db.all<{ name: string }>('PRAGMA table_info(signos_vitales)');

@@ -11,7 +11,7 @@ export {
 } from './reconciliation';
 
 /**
- * Validadores específicos por dominio para prevenir path traversal y manipulación de rutas.
+ * Validan los ids que se usan en las rutas, para que nadie pueda salir de la carpeta con «../».
  */
 export function assertSafeId(id: string, fieldName: string): void {
   if (!id || !/^[a-zA-Z0-9_-]+$/.test(id)) {
@@ -34,8 +34,8 @@ function normalizePath(p: string): string {
 }
 
 /**
- * Registro en memoria de escrituras de archivos en curso (in-flight).
- * La conciliación omite estos archivos para no borrarlos como huérfanos antes del commit en SQLite.
+ * Archivos que se están escribiendo ahora mismo.
+ * La limpieza los salta, para no borrarlos como abandonados antes de que se registren en SQLite.
  */
 const activeWrites = new Set<string>();
 
@@ -103,11 +103,12 @@ export function getPatientResourceDirectory(pacienteId: string): Directory {
 }
 
 /**
- * Comprueba si un nombre de archivo corresponde a un recurso educativo:
- * - Acepta exactamente `${contenidoId}.md`
- * - Acepta el formato con punto delimitador: `${contenidoId}.${timestamp}.md` (donde timestamp son dígitos).
- * - Con options.allowLegacy = true, acepta también el formato anterior con guion bajo: `${contenidoId}_${timestamp}.md`
- *   (para dar soporte a rutas exactas ya registradas en SQLite sin reintroducir barridos ambiguos por prefijo).
+ * Dice si un nombre de archivo es de un recurso educativo:
+ * - `${contenidoId}.md`
+ * - `${contenidoId}.${timestamp}.md` (timestamp solo con dígitos)
+ * - Con options.allowLegacy = true, también el formato antiguo con guion bajo:
+ *   `${contenidoId}_${timestamp}.md`. Sirve para rutas que ya están guardadas en SQLite,
+ *   sin volver a buscar archivos solo por cómo empieza su nombre.
  */
 const VALID_EDUCATIONAL_EXTS = new Set(['md', 'png', 'jpg', 'jpeg']);
 
@@ -129,7 +130,7 @@ export function isResourceFileForContent(
   const nameWithoutExt = fileName.slice(0, dotIdx);
   if (nameWithoutExt === contenidoId) return true;
 
-  // Formato estándar delimitado por punto
+  // Formato actual, separado por puntos
   const prefix = `${contenidoId}.`;
   if (nameWithoutExt.startsWith(prefix)) {
     const token = nameWithoutExt.slice(prefix.length);
@@ -138,7 +139,7 @@ export function isResourceFileForContent(
     }
   }
 
-  // Compatibilidad con formato anterior guardado con guion bajo (exclusivamente timestamp numérico)
+  // Formato antiguo con guion bajo (el timestamp debe ser solo números)
   if (options?.allowLegacy) {
     const legacyPrefix = `${contenidoId}_`;
     if (nameWithoutExt.startsWith(legacyPrefix)) {
@@ -153,9 +154,8 @@ export function isResourceFileForContent(
 }
 
 /**
- * Reconoce si un nombre de archivo corresponde a un recurso educativo propio (.md, .png, .jpg, .jpeg)
- * según IDs conocidos de base de datos / catálogo o formato estructurado con timestamp.
- * Preserva intactos archivos desconocidos (otros formatos o nombres arbitrarios).
+ * Dice si un archivo es un recurso educativo nuestro (.md, .png, .jpg, .jpeg), porque su nombre
+ * calza con un id conocido o con el formato con timestamp. Los archivos desconocidos no se tocan.
  */
 export function isRecognizedEducationalFileName(
   fileName: string,
@@ -166,7 +166,7 @@ export function isRecognizedEducationalFileName(
   const ext = fileName.slice(dotIdx + 1).toLowerCase();
   if (!VALID_EDUCATIONAL_EXTS.has(ext)) return false;
 
-  // 1. Si coincide con alguno de los IDs registrados conocidos
+  // 1. El nombre corresponde a un id conocido
   if (knownContentIds && knownContentIds.size > 0) {
     for (const cId of knownContentIds) {
       if (isResourceFileForContent(fileName, cId, { allowLegacy: true })) {
@@ -175,8 +175,8 @@ export function isRecognizedEducationalFileName(
     }
   }
 
-  // 2. Estructura estándar de token generado por el coordinador:
-  // <contentId>.<timestamp>.<uuid>.<ext> o <contentId>.<timestamp>.<ext>
+  // 2. El nombre tiene el formato que generamos:
+  // Nombres de archivo válidos: <contentId>.<timestamp>.<uuid>.<ext> o <contentId>.<timestamp>.<ext>
   const nameWithoutExt = fileName.slice(0, dotIdx);
   const dotParts = nameWithoutExt.split('.');
   if (dotParts.length >= 2) {
@@ -191,7 +191,7 @@ export function isRecognizedEducationalFileName(
     }
   }
 
-  // Formato legado delimitado por guion bajo: <contentId>_<timestamp>.<ext>
+  // Formato antiguo con guion bajo: <contentId>_<timestamp>.<ext>
   const underscoreParts = nameWithoutExt.split('_');
   if (underscoreParts.length === 2) {
     const [possibleId, timestamp] = underscoreParts;
@@ -204,9 +204,8 @@ export function isRecognizedEducationalFileName(
 }
 
 /**
- * Valida estrictamente que una ruta pertenezca al directorio del paciente activo y no
- * acceda a rutas de otros pacientes o del sistema mediante path traversal.
- * Permite compatibilidad con formato legado si se especifica options.allowLegacy.
+ * Revisa que una ruta esté dentro de la carpeta del paciente activo y no apunte a otro paciente
+ * ni salga de la carpeta con «../». Con options.allowLegacy acepta también el formato antiguo.
  */
 export function isPathInPatientResourceDirectory(
   ruta: string,
@@ -243,7 +242,7 @@ export function isPathInPatientResourceDirectory(
 }
 
 /**
- * Escribe una copia educativa utilizando un archivo temporal y la renombra al nombre final único.
+ * Escribe una copia educativa en un archivo temporal y luego le pone su nombre final.
  */
 export async function writeResourceFile(
   pacienteId: string,
@@ -271,13 +270,13 @@ export async function writeResourceFile(
 }
 
 /**
- * Coordinador de guardado seguro con compensación y exclusión mutua por paciente:
- * 1. Coordina mediante withPatientResourceLock para evitar carreras con conciliación/lectura concurrente.
- * 2. Registra tanto .tmp como .md en activeWrites para evitar su borrado prematuro.
- * 3. Escribe en archivo temporal .tmp con token sincronizado.
- * 4. Mueve a .md con overwrite nativo.
- * 5. Ejecuta inserción/actualización en SQLite.
- * 6. Si SQLite falla: compensación inmediata borrando el archivo físico de disco.
+ * Guarda una copia educativa de forma segura, de a una a la vez por paciente:
+ * 1. Toma el candado del paciente (withPatientResourceLock), para no chocar con la limpieza o una lectura.
+ * 2. Anota el .tmp y el .md en activeWrites, para que la limpieza no los borre antes de tiempo.
+ * 3. Escribe el archivo temporal .tmp.
+ * 4. Lo renombra a .md, reemplazando si ya existía.
+ * 5. Guarda o actualiza la fila en SQLite.
+ * 6. Si SQLite falla, borra el archivo del disco para no dejarlo suelto.
  */
 export async function saveResourceWithCompensation(
   pacienteId: string,
@@ -303,28 +302,28 @@ export async function saveResourceWithCompensation(
     const tmpUri = `${baseDirClean}/${token}.tmp`;
     const finalUri = `${baseDirClean}/${token}.md`;
 
-    // Registra AMBOS archivos en activeWrites para proteger al .tmp y al .md durante todo el ciclo
+    // Se anotan AMBOS archivos (.tmp y .md) en activeWrites mientras dure el guardado
     const unregister = registerActiveWrite([tmpUri, finalUri]);
 
     try {
-      // 1. Escritura en temporal
+      // 1. Se escribe el temporal
       await adapter.writeText(tmpUri, content);
 
-      // 2. Mover temporal a destino final
+      // 2. Se renombra al nombre final
       await adapter.moveFile(tmpUri, finalUri, { overwrite: true });
 
-      // 3. Confirmar persistencia en SQLite
+      // 3. Se registra en SQLite
       try {
         await saveToDb(finalUri);
         return finalUri;
       } catch (dbError) {
-        // 4. Compensación ante error de SQLite: eliminar archivo de disco
+        // 4. Si SQLite falló, se borra el archivo del disco
         try {
           if (await adapter.exists(finalUri)) {
             await adapter.deleteFile(finalUri);
           }
         } catch {
-          // Registro de fallo de compensación
+          // No se pudo borrar; se deja aviso
         }
         throw dbError;
       }
@@ -335,7 +334,7 @@ export async function saveResourceWithCompensation(
 }
 
 /**
- * Elimina archivos temporales (*.tmp) huérfanos generados por interrupciones previas.
+ * Borra los archivos temporales (*.tmp) que quedaron abandonados por cortes anteriores.
  */
 export async function cleanDanglingTempFiles(
   pacienteId: string,
@@ -362,13 +361,13 @@ export async function cleanDanglingTempFiles(
       }
     }
   } catch {
-    // Manejo seguro
+    // Si falla, no se hace nada más
   }
   return cleaned;
 }
 
 /**
- * Elimina un archivo específico por su URI local de forma explícita.
+ * Borra un archivo según su ruta local.
  */
 export async function deleteFileByUri(uri: string): Promise<boolean> {
   try {
@@ -383,9 +382,9 @@ export async function deleteFileByUri(uri: string): Promise<boolean> {
 }
 
 /**
- * Elimina cualquier copia física asociada a un contenidoId para el paciente dado.
- * Si se especifica rutaLocal (la registrada en SQLite), opera exclusivamente sobre ella
- * tras validar pertenencia estricta, sin barrer ni afectar otros archivos del paciente.
+ * Borra la copia en disco de un contenido para el paciente indicado.
+ * Si viene rutaLocal (la que está en SQLite), solo borra esa, después de revisar que de verdad
+ * sea de ese paciente, sin tocar otros archivos suyos.
  */
 export async function deleteResourceFile(
   pacienteId: string,
@@ -398,8 +397,8 @@ export async function deleteResourceFile(
   assertSafeId(contenidoId, 'contenidoId');
 
   if (rutaLocal) {
-    // Verificar estrictamente que la ruta pertenezca al paciente y coincida con el contenido,
-    // admitiendo copias previas registradas en SQLite
+    // La ruta debe ser del paciente y de este contenido (se aceptan también las copias
+    // antiguas registradas en SQLite)
     if (
       !isPathInPatientResourceDirectory(rutaLocal, pacienteId, contenidoId, baseDirResolver, {
         allowLegacy: true,
@@ -407,12 +406,12 @@ export async function deleteResourceFile(
     ) {
       return false;
     }
-    // Si el archivo físico ya no existe en disco, se confirma ausente: seguro para limpiar SQLite
+    // Si el archivo ya no está en el disco, se puede limpiar SQLite sin problema
     if (!(await adapter.exists(rutaLocal))) {
       return true;
     }
     const deleted = await adapter.deleteFile(rutaLocal);
-    // Verificar que el archivo realmente haya desaparecido de disco tras el intento
+    // Se revisa que el archivo de verdad se haya borrado
     if (!deleted || (await adapter.exists(rutaLocal))) {
       return false;
     }
@@ -444,7 +443,7 @@ export async function deleteResourceFile(
 }
 
 /**
- * Comprueba si el archivo físico de un recurso educativo existe en el almacenamiento del paciente.
+ * Dice si el archivo de un recurso educativo está en la carpeta del paciente.
  */
 export function resourceFileExists(
   pacienteId: string,
@@ -465,7 +464,7 @@ export function resourceFileExists(
         const file = new File(rutaLocal);
         if (file.exists) return true;
       } catch {
-        // Ignorar fallo de URI
+        // Ruta no válida: se ignora
       }
     }
   }
@@ -491,7 +490,7 @@ export function resourceFileExists(
 }
 
 /**
- * Lee el contenido markdown de un recurso educativo guardado en disco.
+ * Lee el texto (Markdown) de un recurso educativo guardado en el disco.
  */
 export async function readResourceFile(
   pacienteId: string,
@@ -514,7 +513,7 @@ export async function readResourceFile(
           return adapter.readText(rutaLocal);
         }
       } catch {
-        // Continuar al fallback
+        // Se prueba la siguiente forma de leerlo
       }
     }
   }
@@ -540,12 +539,11 @@ export async function readResourceFile(
 }
 
 /**
- * Realiza la conciliación bidireccional entre la tabla `descarga` de SQLite
- * y el directorio físico de recursos del paciente en `expo-file-system`.
- * Se coordina mediante withPatientResourceLock e incluye comprobación protegida
- * antes del borrado para evitar eliminar archivos confirmados durante lecturas concurrentes.
- * Contempla extensiones .md, .png, .jpg, .jpeg y reconoce nombres propios de recursos,
- * preservando intactos archivos desconocidos y escrituras activas en curso.
+ * Pone de acuerdo la tabla `descarga` de SQLite con los archivos que hay de verdad en la carpeta
+ * del paciente, en ambos sentidos. Usa el candado del paciente (withPatientResourceLock) y vuelve a
+ * revisar justo antes de borrar, para no eliminar algo que se confirmó mientras tanto.
+ * Revisa .md, .png, .jpg y .jpeg con nombres nuestros; los archivos desconocidos y los que se
+ * están escribiendo no se tocan.
  */
 export async function reconcileResourceCopies(
   pacienteId: string,
@@ -561,7 +559,7 @@ export async function reconcileResourceCopies(
   assertSafeId(pacienteId, 'pacienteId');
 
   return withPatientResourceLock(pacienteId, async () => {
-    // Limpiar temporales abandonados en segundo plano
+    // Se borran los temporales abandonados
     await cleanDanglingTempFiles(pacienteId, adapter, baseDirResolver).catch(() => 0);
 
     const baseDir = baseDirResolver
@@ -581,13 +579,13 @@ export async function reconcileResourceCopies(
         const entries = await adapter.listDirectory(baseDir);
         for (const entryUri of entries) {
           const fileName = entryUri.split(/[\\/]/).pop() || '';
-          // Reconocer nombres propios (.md, .png, .jpg, .jpeg) preservando archivos desconocidos
+          // Solo se consideran archivos con nombre nuestro (.md, .png, .jpg, .jpeg)
           if (isRecognizedEducationalFileName(fileName, knownContentIds)) {
             diskUris.push(entryUri);
           }
         }
       } catch {
-        // Ignorar fallo al listar
+        // Si no se puede listar la carpeta, se sigue
       }
     }
 

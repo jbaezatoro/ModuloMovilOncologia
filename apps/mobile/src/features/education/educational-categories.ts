@@ -9,7 +9,7 @@ export interface EducationalCategoryDefinition {
 }
 
 /**
- * Las 9 categorías clínicas acordadas para el módulo educativo de QuimioCare.
+ * Las 9 categorías de contenido educativo acordadas para QuimioCare.
  */
 export const EDUCATIONAL_CATEGORIES: readonly EducationalCategoryDefinition[] = [
   {

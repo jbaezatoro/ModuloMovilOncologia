@@ -1,7 +1,7 @@
 import type { SqlConnection } from '../local/core/sql';
 import type { DefinitionSnapshot } from './catalog';
 
-/** The UI consumes complete checkpoint projections, never partially downloaded SDK rows. */
+/** Las pantallas solo leen catálogos que PowerSync bajó completos, nunca a medias. */
 export function createCatalogRepository(connection: SqlConnection) {
   return {
     status: () =>

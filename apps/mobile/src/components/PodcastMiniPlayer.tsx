@@ -41,7 +41,7 @@ export function PodcastMiniPlayer({ bottomOffset = 0 }: PodcastMiniPlayerProps) 
     };
   }, []);
 
-  // Ocultamiento ante teclado abierto o si no hay podcast activo
+  // Se oculta si el teclado está abierto o si no hay ningún podcast sonando
   if (!currentEpisode || keyboardVisible) {
     return null;
   }
@@ -55,13 +55,13 @@ export function PodcastMiniPlayer({ bottomOffset = 0 }: PodcastMiniPlayerProps) 
 
   return (
     <View style={styles.wrapper}>
-      {/* Barra de progreso superior delgada */}
+      {/* Barra delgada arriba que muestra cuánto se ha escuchado */}
       <View style={styles.progressTrack}>
         <View style={[styles.progressFill, { width: `${progressPercent}%` }]} />
       </View>
 
       <View style={styles.barContainer}>
-        {/* Ícono de reproducción o carátula miniatura */}
+        {/* Ícono o carátula pequeña */}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Abrir reproductor completo del podcast"
@@ -75,7 +75,7 @@ export function PodcastMiniPlayer({ bottomOffset = 0 }: PodcastMiniPlayerProps) 
           />
         </Pressable>
 
-        {/* Información del episodio */}
+        {/* Título y datos del episodio */}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={`Podcast activo: ${currentEpisode.title}. Tiempo: ${timeString}. Toca para abrir reproductor completo.`}
@@ -90,7 +90,7 @@ export function PodcastMiniPlayer({ bottomOffset = 0 }: PodcastMiniPlayerProps) 
           </Text>
         </Pressable>
 
-        {/* Botón de Reproducir / Pausar */}
+        {/* Botón para reproducir o pausar */}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={isPlaying ? 'Pausar podcast' : 'Reanudar reproducción'}
@@ -104,7 +104,7 @@ export function PodcastMiniPlayer({ bottomOffset = 0 }: PodcastMiniPlayerProps) 
           />
         </Pressable>
 
-        {/* Botón de Cerrar reproductor */}
+        {/* Botón para cerrar el reproductor */}
         <Pressable
           accessibilityRole="button"
           accessibilityLabel="Cerrar reproductor de podcast"

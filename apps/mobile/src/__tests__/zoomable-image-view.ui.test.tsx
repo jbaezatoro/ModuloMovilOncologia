@@ -70,7 +70,7 @@ describe('ZoomableImageView - Manejo de gestos táctiles y accesibilidad', () =>
       expect(ref.current?.getScale()).toBe(MIN_SCALE);
     });
 
-    // Zoom in gradual
+    // Acercar de a poco
     await act(async () => {
       ref.current?.zoomIn();
     });
@@ -78,19 +78,19 @@ describe('ZoomableImageView - Manejo de gestos táctiles y accesibilidad', () =>
     expect(onScaleChange).toHaveBeenCalledWith(1.75);
     expect(onZoomAnnouncement).toHaveBeenCalledWith('Nivel de zoom al 175%');
 
-    // Zoom in a escala de lectura
+    // Acercar hasta el tamaño para leer
     await act(async () => {
       ref.current?.zoomIn();
     });
     expect(ref.current?.getScale()).toBe(2.5);
 
-    // Zoom out gradual
+    // Alejar de a poco
     await act(async () => {
       ref.current?.zoomOut();
     });
     expect(ref.current?.getScale()).toBe(1.75);
 
-    // Reset zoom a 100%
+    // Volver al 100%
     await act(async () => {
       ref.current?.resetZoom();
     });
@@ -114,13 +114,13 @@ describe('ZoomableImageView - Manejo de gestos táctiles y accesibilidad', () =>
       expect(ref.current?.getScale()).toBe(MIN_SCALE);
     });
 
-    // Conmuta a 2.5x
+    // Cambia a 2.5x
     await act(async () => {
       ref.current?.toggleZoom();
     });
     expect(ref.current?.getScale()).toBe(DOUBLE_TAP_SCALE);
 
-    // Conmuta de vuelta a 1.0x
+    // Vuelve a 1.0x
     await act(async () => {
       ref.current?.toggleZoom();
     });
@@ -146,20 +146,20 @@ describe('ZoomableImageView - Manejo de gestos táctiles y accesibilidad', () =>
       expect(imageNode).toBeTruthy();
     });
 
-    // Acción TalkBack: activate -> conmuta a 250%
+    // Acción de TalkBack activate: cambia a 250%
     fireEvent(imageNode, 'accessibilityAction', { nativeEvent: { actionName: 'activate' } });
     await waitFor(() => {
       expect(ref.current?.getScale()).toBe(DOUBLE_TAP_SCALE);
       expect(onZoomAnnouncement).toHaveBeenCalledWith('Imagen ampliada al 250%');
     });
 
-    // Acción TalkBack: increment -> pasa al siguiente nivel (3.5x)
+    // Acción de TalkBack increment: pasa al siguiente nivel (3.5x)
     fireEvent(imageNode, 'accessibilityAction', { nativeEvent: { actionName: 'increment' } });
     await waitFor(() => {
       expect(ref.current?.getScale()).toBe(3.5);
     });
 
-    // Acción TalkBack: decrement -> regresa a 2.5x
+    // Acción de TalkBack decrement: vuelve a 2.5x
     fireEvent(imageNode, 'accessibilityAction', { nativeEvent: { actionName: 'decrement' } });
     await waitFor(() => {
       expect(ref.current?.getScale()).toBe(2.5);
@@ -185,7 +185,7 @@ describe('ZoomableImageView - Manejo de gestos táctiles y accesibilidad', () =>
       expect(imageNode).toBeTruthy();
     });
 
-    // Simular secuencia completa de pinza: 1 dedo -> 2 dedos -> separación al doble -> liberación
+    // Simular un pellizco completo: 1 dedo, luego 2, se separan al doble y se sueltan
     await act(async () => {
       imageNode.props.onResponderGrant(createTouchEvent([{ pageX: 100, pageY: 200 }]));
       imageNode.props.onResponderMove(
@@ -224,27 +224,27 @@ describe('ZoomableImageView - Manejo de gestos táctiles y accesibilidad', () =>
       expect(imageNode).toBeTruthy();
     });
 
-    // Establecer primero en 250% mediante acción accesible
+    // Establecer primero en 250% con acción accesible
     fireEvent(imageNode, 'accessibilityAction', { nativeEvent: { actionName: 'activate' } });
     await waitFor(() => {
       expect(ref.current?.getScale()).toBe(DOUBLE_TAP_SCALE);
     });
 
-    // Primer arrastre rápido: desplazamiento de 50 px (> 10 px)
+    // Primer arrastre rápido: 50 px (más de 10 px)
     await act(async () => {
       imageNode.props.onResponderGrant(createTouchEvent([{ pageX: 100, pageY: 200 }]));
       imageNode.props.onResponderMove(createTouchEvent([{ pageX: 150, pageY: 200 }]));
       imageNode.props.onResponderRelease(createTouchEvent([], [{ pageX: 150, pageY: 200 }]));
     });
 
-    // Segundo arrastre rápido inmediato: desplazamiento de 60 px
+    // Segundo arrastre rápido, justo después: 60 px
     await act(async () => {
       imageNode.props.onResponderGrant(createTouchEvent([{ pageX: 150, pageY: 200 }]));
       imageNode.props.onResponderMove(createTouchEvent([{ pageX: 210, pageY: 200 }]));
       imageNode.props.onResponderRelease(createTouchEvent([], [{ pageX: 210, pageY: 200 }]));
     });
 
-    // La escala NO debe haber conmutado a 1.0x (se mantiene en 2.5x)
+    // La escala no debe haber conmutado a 1.0x (se mantiene en 2.5x)
     expect(ref.current?.getScale()).toBe(DOUBLE_TAP_SCALE);
   });
 
@@ -277,7 +277,7 @@ describe('ZoomableImageView - Manejo de gestos táctiles y accesibilidad', () =>
       imageNode.props.onResponderRelease(createTouchEvent([], [{ pageX: 152, pageY: 201 }]));
     });
 
-    // Conmuta a 250%
+    // Cambia a 250%
     expect(ref.current?.getScale()).toBe(DOUBLE_TAP_SCALE);
   });
 
@@ -298,7 +298,7 @@ describe('ZoomableImageView - Manejo de gestos táctiles y accesibilidad', () =>
       expect(ref.current?.getScale()).toBe(MIN_SCALE);
     });
 
-    // Disparar evento de layout con dimensiones de pantalla reales
+    // Simular el evento de layout con el tamaño real de la pantalla
     await act(async () => {
       imageNode.props.onLayout({
         nativeEvent: {

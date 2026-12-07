@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Install only trusted public artifacts. Caller is an authorized main workflow/operator.
+# Instala las claves públicas de autenticación (JWKS) ya verificadas.
+# Lo llama un flujo autorizado de main o el operador del servidor.
 set -euo pipefail
 umask 077
 [[ "$#" == 2 ]] || { echo 'Snapshot and immutable simulator image required' >&2; exit 1; }
@@ -16,16 +17,16 @@ flock -w 10 8 || { echo 'JWKS maintenance busy' >&2; exit 1; }
 source_dir=$(cd "$(dirname "$1")" && pwd)
 source_name=$(basename "$1")
 [[ "$source_name" =~ ^[a-zA-Z0-9_.-]+$ ]] || exit 1
-# User 0 inside rootless Podman maps to this unprivileged host account.
+# En Podman sin root, el usuario 0 del contenedor es esta misma cuenta sin privilegios.
 result=$(timeout 20s podman run --rm --pull=never --network none --user 0:0 --read-only --cap-drop ALL --memory 128m \
  --env-file "$temporary/env/jwks.env" \
  --volume "$SCRIPTS:/scripts:ro,z" --volume "$source_dir:/incoming:ro,z" \
  --volume "$ROOT/shared/auth:/snapshots:rw,z" --entrypoint node "$2" \
  /scripts/jwks-snapshot.mjs install "/incoming/$source_name" /snapshots)
 echo "$result"
-# A key change must also evict PowerSync's in-memory keys and existing streams.
+# Si cambian las claves, PowerSync debe olvidar las que tiene en memoria y cortar las conexiones abiertas.
 if [[ "${JWKS_INSTALL_DURING_DEPLOY:-false}" == true ]]; then
- # The deployment owns stopped services and starts them after migrations/readiness.
+ # Si hay un despliegue en curso, es él quien vuelve a levantar los servicios al terminar.
  exit 0
 fi
 if [[ "$result" == KEYSET_CHANGED ]] && systemctl --user is-active --quiet qc-powersync.service; then

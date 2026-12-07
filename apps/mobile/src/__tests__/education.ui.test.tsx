@@ -28,7 +28,7 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-
 import { BackHandler } from 'react-native';
 import React from 'react';
 
-// Mock expo-router
+// expo-router falso
 const mockUseLocalSearchParams = jest.fn();
 const mockRedirect = jest.fn();
 jest.mock('expo-router', () => {
@@ -59,7 +59,7 @@ jest.mock('expo-router/react-navigation', () => ({
   useNavigationState: (selector: (state: { index: number }) => unknown) => selector({ index: 1 }),
 }));
 
-// Mock network
+// Estado de red falso
 const mockGetNetworkStateAsync = jest
   .fn()
   .mockResolvedValue({ isConnected: true, isInternetReachable: true });
@@ -67,14 +67,14 @@ jest.mock('expo-network', () => ({
   getNetworkStateAsync: () => mockGetNetworkStateAsync(),
 }));
 
-// Mock linking
+// Apertura de enlaces falsa
 const mockOpenURL = jest.fn().mockResolvedValue(true);
 jest.mock('expo-linking', () => ({
   openURL: (...args: unknown[]) => mockOpenURL(...args),
   canOpenURL: jest.fn().mockResolvedValue(true),
 }));
 
-// Mock theme
+// Tema falso
 const mockTheme = {
   colors: {
     background: '#FFFFFF',
@@ -101,7 +101,7 @@ jest.mock('../providers/ThemeProvider', () => ({
   useAppTheme: () => ({ theme: mockTheme }),
 }));
 
-// Mock local data provider
+// Proveedor de datos local falso
 const mockRepository = {
   education: {
     getLocalCopy: jest.fn().mockResolvedValue(null),
@@ -133,7 +133,7 @@ jest.mock('../providers/LocalDataProvider', () => ({
   useLocalData: () => mockUseLocalData(),
 }));
 
-// Mock file storage helpers
+// Funciones de archivos falsas
 const mockDeleteResourceFile = jest.fn().mockResolvedValue(true);
 const mockResourceFileExists = jest.fn().mockReturnValue(true);
 const mockReadResourceFile = jest.fn().mockResolvedValue('## Contenido');
@@ -145,7 +145,7 @@ jest.mock('../data/local/files/resource-storage', () => ({
   reconcileResourceCopies: jest.fn().mockResolvedValue({}),
 }));
 
-// Byte verification is tested with real buffers separately; these tests exercise screen states.
+// La revisión de los bytes se prueba aparte con archivos reales, aquí solo se prueban las pantallas.
 jest.mock('../features/education/infographic-storage-service', () => {
   const actual = jest.requireActual('../features/education/infographic-storage-service');
   return {
@@ -154,7 +154,7 @@ jest.mock('../features/education/infographic-storage-service', () => {
     verifiedLocalImageCopies: async (copies: unknown) => copies,
   };
 });
-// Screen-only fixtures are explicit here. Production uses the scoped replicated reader.
+// Datos de ejemplo solo para estas pantallas. La app real lee el catálogo sincronizado de la cuenta.
 jest.mock('../features/education/use-educational-catalog', () => ({
   useEducationalCatalog: () => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -208,7 +208,7 @@ describe('Pruebas de interfaz (UI) para módulo de Educación', () => {
       // Muestra que es un video online de YouTube
       expect(screen.getByText(/dentro de QuimioCare/i)).toBeTruthy();
 
-      // Muestra el botón de apertura externa
+      // Muestra el botón para abrir fuera de la app
       expect(screen.getByText('Abrir en YouTube')).toBeTruthy();
 
       // No debe contener controles de descarga de video ni guardar copia
@@ -248,7 +248,7 @@ describe('Pruebas de interfaz (UI) para módulo de Educación', () => {
       // Debe contener botón de guardar copia
       expect(screen.getByText('Guardar infografía sin conexión')).toBeTruthy();
 
-      // No debe ser tratado como video de YouTube
+      // No debe tratarse como video de YouTube
       expect(screen.queryByText('Abrir en YouTube')).toBeNull();
     });
 
@@ -298,7 +298,7 @@ describe('Pruebas de interfaz (UI) para módulo de Educación', () => {
       );
       expect(image).toBeTruthy();
 
-      // Simular fallo de renderizado de la imagen
+      // Simular que la imagen no se puede mostrar
       await fireEvent(image, 'error', { nativeEvent: { error: 'Failed to load image' } });
 
       // Mensaje de advertencia visible
@@ -312,20 +312,20 @@ describe('Pruebas de interfaz (UI) para módulo de Educación', () => {
       const retryBtn = screen.getByRole('button', { name: 'Reintentar visualización' });
       expect(retryBtn).toBeTruthy();
 
-      // Al pulsar reintentar, se remonta la imagen con una nueva key para forzar nueva carga
+      // Al tocar reintentar, la imagen se crea de nuevo (con otra key) para que se vuelva a cargar
       await fireEvent.press(retryBtn);
       await waitFor(() => {
         expect(screen.queryByText(/No se pudo mostrar la infografía guardada/i)).toBeNull();
       });
 
-      // Se muestra el estado de carga y la nueva instancia de la imagen montada
+      // Se muestra «cargando» y la imagen nueva
       expect(screen.getByText('Cargando visualización de imagen…')).toBeTruthy();
       const reloadedImage = screen.getByLabelText(
         'Infografía: Infografía: Guía nutricional en quimioterapia',
       );
       expect(reloadedImage).not.toBe(image);
 
-      // Al completar exitosamente la nueva carga, desaparece la carga y se rehabilita la revisión
+      // Cuando la imagen carga bien, se quita «cargando» y se puede volver a revisar
       await fireEvent(reloadedImage, 'load');
       await waitFor(() => {
         expect(screen.queryByText('Cargando visualización de imagen…')).toBeNull();
@@ -357,7 +357,7 @@ describe('Pruebas de interfaz (UI) para módulo de Educación', () => {
 
       await render(<EducationResourceScreen />);
 
-      // Debe mostrar el título del material recuperado de los metadatos de SQLite
+      // Debe mostrar el título del material guardado en SQLite
       const titles = await screen.findAllByText('Guía guardada sin catálogo');
       expect(titles.length).toBeGreaterThanOrEqual(1);
       expect(screen.queryByText('Recurso no disponible')).toBeNull();
@@ -366,7 +366,7 @@ describe('Pruebas de interfaz (UI) para módulo de Educación', () => {
       const readBtn = screen.getByText('Leer recurso sin conexión');
       await fireEvent.press(readBtn);
 
-      // Debe desplegar el contenido leído
+      // Debe mostrar el contenido leído
       expect(await screen.findByText('# Guía local disponible offline')).toBeTruthy();
     });
   });
@@ -457,7 +457,7 @@ describe('Pruebas de interfaz (UI) para módulo de Educación', () => {
         expect(screen.getByText('Alimentación')).toBeTruthy();
       });
 
-      // Tarjeta con chip de formato
+      // Tarjeta con la etiqueta del formato
       expect(screen.getByText('Video · Requiere internet')).toBeTruthy();
 
       const videoCard = screen.getByLabelText(
@@ -494,7 +494,7 @@ describe('Pruebas de interfaz (UI) para módulo de Educación', () => {
         expect(screen.getByText('Alimentación')).toBeTruthy();
       });
 
-      // Tarjeta con chip de formato
+      // Tarjeta con la etiqueta del formato
       expect(screen.getByText('Infografía · Disponible para guardar')).toBeTruthy();
 
       const infoCard = screen.getByLabelText(
@@ -571,7 +571,7 @@ describe('Pruebas de interfaz (UI) para módulo de Educación', () => {
       const removeBtn = await screen.findByText('Quitar descarga');
       await fireEvent.press(removeBtn);
 
-      // Debe confirmar la eliminación física antes de actualizar SQLite
+      // Debe pedir confirmación y borrar el archivo antes de actualizar SQLite
       expect(mockDeleteResourceFile).toHaveBeenCalled();
       expect(mockRepository.education.removeLocalCopy).toHaveBeenCalledWith(
         'edu-infografia-alimentacion',
@@ -644,7 +644,7 @@ describe('Pruebas de interfaz (UI) para módulo de Educación', () => {
         expect(screen.getByText('Infografía: Guía nutricional en quimioterapia')).toBeTruthy();
       });
 
-      // Botón accesible de cierre superpuesto
+      // Botón de cerrar, encima de la imagen y con nombre para TalkBack
       expect(screen.getByLabelText('Cerrar visor de infografía')).toBeTruthy();
       expect(screen.getByText('Cerrar')).toBeTruthy();
 
@@ -654,7 +654,7 @@ describe('Pruebas de interfaz (UI) para módulo de Educación', () => {
       ).toBeTruthy();
       expect(screen.getByText('Texto accesible')).toBeTruthy();
 
-      // Botón de opciones accesibles de zoom
+      // Botón de las opciones de zoom para TalkBack
       expect(screen.getByLabelText('Opciones accesibles de zoom')).toBeTruthy();
       expect(screen.getByText('Zoom')).toBeTruthy();
 
@@ -673,7 +673,7 @@ describe('Pruebas de interfaz (UI) para módulo de Educación', () => {
         expect(screen.getByLabelText('Opciones accesibles de zoom')).toBeTruthy();
       });
 
-      // Abrir controles accesibles de zoom
+      // Abrir los controles de zoom
       const zoomOptionsBtn = screen.getByLabelText('Opciones accesibles de zoom');
       await fireEvent.press(zoomOptionsBtn);
 
@@ -732,7 +732,7 @@ describe('Pruebas de interfaz (UI) para módulo de Educación', () => {
         /Infografía a pantalla completa:.*Guía nutricional en quimioterapia/,
       );
 
-      // Doble toque accesible / activate: conmuta a 250%
+      // Doble toque (activate de TalkBack), cambia a 250%
       await fireEvent(imageNode, 'accessibilityAction', {
         nativeEvent: { actionName: 'activate' },
       });

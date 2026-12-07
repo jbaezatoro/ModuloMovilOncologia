@@ -8,7 +8,10 @@ export interface GoogleLoginRuntime {
   fetch?: typeof fetch;
 }
 
-/** Supabase owns OAuth state; qc_state binds the app callback to this PKCE request. */
+/**
+ * Supabase maneja el estado de OAuth; qc_state asegura que la respuesta que vuelve a la app
+ * corresponda a esta misma solicitud PKCE.
+ */
 export async function supabaseGoogleLogin(
   config: SessionConfig,
   signal: AbortSignal,

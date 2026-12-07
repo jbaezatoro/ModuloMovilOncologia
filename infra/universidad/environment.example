@@ -1,6 +1,6 @@
-# HOST ONLY: $HOME/quimiocare/shared/universidad.env (chmod 600).
-# Plain KEY=value, without quotes, export, interpolation or inline comments.
-# Generate EACH secret independently: openssl rand -hex 32
+# SOLO EN EL SERVIDOR: $HOME/quimiocare/shared/universidad.env (chmod 600).
+# Formato CLAVE=valor, sin comillas, sin export, sin variables y sin comentarios al final de la línea.
+# Generar CADA secreto por separado: openssl rand -hex 32
 POSTGRES_PASSWORD=REEMPLAZAR_SECRETO_POSTGRES
 QC_ADMIN_PASSWORD=REEMPLAZAR_SECRETO_CLINICA
 QC_REPLICA_PASSWORD=REEMPLAZAR_SECRETO_REPLICA
@@ -10,26 +10,26 @@ DEMO_CONTROL_KEY=REEMPLAZAR_SECRETO_CONTROL
 GATEWAY_CURSOR_KEY=REEMPLAZAR_SECRETO_CURSOR
 PS_ADMIN_TOKEN=REEMPLAZAR_SECRETO_POWERSYNC
 
-# Real institutional HTTPS origin (no path) and lowercase GitHub owner.
+# Dirección HTTPS real de la universidad (sin ruta) y dueño del repositorio en GitHub, en minúsculas.
 PUBLIC_ORIGIN=https://DOMINIO_INSTITUCIONAL
 IMAGE_NAMESPACE=ghcr.io/REEMPLAZAR_OWNER
 AUTH_EXPECTED_ISSUER=https://PROJECT_ID.supabase.co/auth/v1
 AUTH_PUBLIC_KEY=sb_publishable_REEMPLAZAR_CLAVE_PUBLICA
 AUTH_ALLOWED_ALGORITHM=ES256
-# direct: contact Supabase; distributed: short-lived keys delivered by trusted CI.
-# Read JWKS_DISTRIBUIDO.md before enabling distributed mode.
+# direct: se consulta a Supabase, "distributed": el CI entrega claves que duran poco.
+# Leer JWKS_DISTRIBUIDO.md antes de activar el modo distribuido.
 AUTH_JWKS_MODE=direct
 
-# Enable only for authorized synthetic evaluation. Disabled by default.
+# Activar solo para una evaluación autorizada con datos sintéticos. Viene apagado.
 API_DOCS_ENABLED=false
 PREPARATION_ENABLED=false
-# First EMPTY database only: set true intentionally, then false after installation.
+# Solo con una base VACÍA la primera vez: poner true a propósito y volver a false después de instalar.
 INITIALIZE_SYNTHETIC_DATABASE=false
-# Invitations only; these emails do NOT become operators.
+# Solo invitaciones; estos correos NO quedan como operadores.
 EVALUATION_PATIENT_EMAILS=plataformaoncologica@gmail.com
 EXPO_ACCESS_TOKEN=
-# Optional Google Gemini API key for real oncology AI chatbot (gemini-3.5-flash-lite)
+# Opcional: clave de Google Gemini para que el asistente use IA real (gemini-3.5-flash-lite)
 GEMINI_API_KEY=
 
-# Uncomment to enforce and auto-provision Google operators. Empty = deny all.
+# Descomentar para que solo estos correos de Google sean operadores (se crean solos). Vacío: nadie.
 # OPERATOR_ALLOWED_EMAILS=operador@example.org,profesor@example.org

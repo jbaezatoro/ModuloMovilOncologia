@@ -15,7 +15,7 @@ export interface ActionCardProps {
   compact?: boolean;
 }
 
-/** Tarjetas del mockup, con texto completo y una única acción accesible. */
+/** Tarjeta del diseño, con el texto completo y una sola acción que TalkBack lee como botón. */
 export function ActionCard({
   title,
   description,

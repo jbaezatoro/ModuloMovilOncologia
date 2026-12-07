@@ -14,7 +14,6 @@ describe('Fidelidad Contractual y Especificaciones de Ejecución', () => {
     const projected = getClinicalAiExecutionDoc();
     const schemas = (projected.components as { schemas: Record<string, unknown> }).schemas;
     for (const source of [clinical, ai]) {
-      // Cada método original queda idéntico; la enmienda C-17 solo agrega un GET aparte.
       for (const [path, operation] of Object.entries(source.paths))
         for (const [method, spec] of Object.entries(operation))
           expect((projected.paths[path] as Record<string, unknown>)[method]).toEqual(spec);
@@ -64,7 +63,7 @@ describe('Fidelidad Contractual y Especificaciones de Ejecución', () => {
     expect(doc.servers).toHaveLength(2);
     expect(doc.servers?.[0]?.url).toBe('http://127.0.0.1:18018/quimiocare');
 
-    // Verificar que todas las 16 operaciones clínicas están presentes
+    // Están las 16 operaciones clínicas
     for (const item of contractInventory.filter((i) => i.servicio === 'Clínica')) {
       const pathItem = doc.paths[item.ruta] as Record<string, { operationId?: string }> | undefined;
       expect(pathItem, `Ruta clínica faltante en doc de ejecución: ${item.ruta}`).toBeDefined();
@@ -73,19 +72,19 @@ describe('Fidelidad Contractual y Especificaciones de Ejecución', () => {
       expect(op?.operationId).toBe(item.operationId);
     }
 
-    // Verificar que la operación de IA está presente
+    // Está la operación de IA
     const chatPath = doc.paths['/api/v1/chat'] as
       | Record<string, { operationId?: string }>
       | undefined;
     expect(chatPath).toBeDefined();
     expect(chatPath?.post?.operationId).toBe('chat_endpoint_api_v1_chat_post');
 
-    // Verificar esquemas componentes de IA
+    // Están los esquemas de la IA
     const schemas = (doc.components as { schemas?: Record<string, unknown> })?.schemas ?? {};
     expect(schemas.ChatRequest).toBeDefined();
     expect(schemas.ChatResponse).toBeDefined();
 
-    // Verificar esquema de seguridad HTTPBearer
+    // Está la autenticación por token (HTTPBearer)
     const security =
       (doc.components as { securitySchemes?: Record<string, unknown> })?.securitySchemes ?? {};
     expect(security.HTTPBearer).toBeDefined();
@@ -98,14 +97,14 @@ describe('Fidelidad Contractual y Especificaciones de Ejecución', () => {
     expect(doc.servers).toBeDefined();
     expect(doc.servers?.[0]?.url).toBe('http://127.0.0.1:18018/quimiocare');
 
-    // 1. Vinculación sintética
+    // 1. Vinculación de pacientes sintéticos
     const linkPath = doc.paths['/admin/api/v1/vinculaciones/consumir'] as
       | Record<string, { operationId?: string }>
       | undefined;
     expect(linkPath?.post).toBeDefined();
     expect(linkPath?.post?.operationId).toBe('consumirCodigoVinculacion');
 
-    // 2. Publicación educativa multipart
+    // 2. Publicación de contenido educativo (multipart)
     const eduPath = doc.paths['/admin/api/v1/contenido-educativo'] as
       | Record<
           string,

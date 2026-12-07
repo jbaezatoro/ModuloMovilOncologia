@@ -17,7 +17,8 @@ describe('versioned mapping of the actual 41-question instrument', () => {
     expect(form.preguntas).toHaveLength(41);
     expect(new Set(form.preguntas.map((q) => q.id)).size).toBe(41);
     expect(fixture.trazabilidad.sourceVersion).toBe('1.1.0');
-    // Git normaliza los saltos de línea; se conserva también el hash de la copia original.
+    // Git puede cambiar los saltos de línea al bajar el repositorio en Windows, por eso se
+    // dejan todos como LF antes de comparar el hash con el del archivo original.
     const original = readFileSync(
       resolve('../..', fixture.trazabilidad.sourcePath),
       'utf8',

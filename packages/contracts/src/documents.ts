@@ -32,7 +32,7 @@ export interface ContractDocument {
   components: JsonObject;
   paths: Record<string, Record<string, OperationSpec | Array<Parameter | { $ref: string }>>>;
 }
-// The cast only describes document structure; payload validation is performed by AJV below.
+// Esta conversión de tipo solo describe la forma del documento; los datos los valida AJV más abajo.
 export const documents = {
   clinical: withVitalsHistory(clinical as unknown as ContractDocument),
   ai,
@@ -41,7 +41,7 @@ export const documents = {
   ),
   demo,
 } as unknown as Record<Service, ContractDocument>;
-/** Inventario original del paquete 1.0 (sin las operaciones propias). */
+/** Lista original de operaciones del paquete 1.0, sin las que agregamos nosotros. */
 export const contractInventory = inventory;
 
 export type OperationId =
@@ -60,7 +60,7 @@ export interface ContractOperation {
 const services = { Clínica: 'clinical', IA: 'ai', Gateway: 'gateway', Demo: 'demo' } as const;
 const prefixes = { clinical: 'C', ai: 'IA', gateway: 'G', demo: 'D' } as const;
 const counters: Record<Service, number> = { clinical: 0, ai: 0, gateway: 0, demo: 0 };
-// Las operaciones propias van después del inventario original: sus alias continúan la numeración.
+// Nuestras operaciones van después de la lista original y siguen su numeración.
 export const operations: readonly ContractOperation[] = [...inventory, ...OWN_OPERATIONS].map(
   (item) => {
     const service = services[item.servicio as keyof typeof services];

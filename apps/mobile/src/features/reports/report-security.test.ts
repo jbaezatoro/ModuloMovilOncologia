@@ -86,11 +86,11 @@ describe('seguridad y sanitización de reportes locales', () => {
       ],
     });
 
-    // Ningún tag no deseado debe conservarse sin escapar
+    // Ninguna etiqueta HTML peligrosa debe quedar sin escapar
     expect(html).not.toContain('<script>');
     expect(html).not.toContain('<b onmouseover');
     expect(html).not.toContain('<iframe');
-    // Las entidades escapadas deben estar presentes
+    // Deben aparecer los caracteres ya escapados (como &lt;)
     expect(html).toContain('&lt;b onmouseover=&quot;alert(1)&quot;&gt;Paciente XSS&lt;/b&gt;');
     expect(html).toContain('12.345.678-9&lt;script&gt;');
     expect(html).toContain('&lt;iframe src=&quot;evil.com&quot;&gt;');
@@ -288,10 +288,10 @@ describe('exclusión mutua, concurrencia y coordinación de almacenamiento', () 
       customAdapter,
     );
 
-    // Pequeño retardo de microtareas para asegurar que op1 adquirió el lock primero
+    // Pequeña espera para asegurar que op1 tomó el bloqueo primero
     await new Promise((r) => setTimeout(r, 15));
 
-    // Iniciar OP2 simultáneamente sobre el MISMO paciente
+    // Iniciar OP2 al mismo tiempo, para el MISMO paciente
     const op2Promise = persistReportFile(
       patientA,
       { type: 'bytes', bytes: new Uint8Array([4, 5, 6, 7]) },
@@ -335,7 +335,7 @@ describe('exclusión mutua, concurrencia y coordinación de almacenamiento', () 
       expect(res1.filename).not.toBe(res2.filename);
 
       const list = await getPatientReportList(patientA);
-      // El segundo reemplazó al primero por coincidir en paciente, período y formato
+      // El segundo reemplazó al primero porque tienen el mismo paciente, período y formato
       expect(list.filter((r) => r.periodDays === 7 && r.format === 'xlsx')).toHaveLength(1);
       expect(list.some((r) => r.filename === res2.filename)).toBe(true);
 
@@ -352,13 +352,13 @@ describe('exclusión mutua, concurrencia y coordinación de almacenamiento', () 
 
     expect(getPendingReportCleanups()).toContain(fakeUri);
 
-    // Ejecutar flush dentro de withPatientReportLock para el mismo paciente sin deadlock
+    // Ejecutar flush dentro de withPatientReportLock para el mismo paciente, sin quedar trabado
     const cleanedInside = await withPatientReportLock(patientA, async () => {
       return await flushPendingReportCleanups(undefined, patientA);
     });
     expect(typeof cleanedInside).toBe('number');
 
-    // Ejecutar flush standalone: respeta bloqueo de paciente sin deadlock
+    // Ejecutar flush solo: respeta el bloqueo del paciente sin quedar trabado
     const cleanedStandalone = await flushPendingReportCleanups();
     expect(typeof cleanedStandalone).toBe('number');
     clearPendingReportCleanups();
@@ -380,7 +380,7 @@ describe('exclusión mutua, concurrencia y coordinación de almacenamiento', () 
       releaseBarrier = resolve;
     });
 
-    // Operación A mantiene bloqueo de A, y ejecuta flush pasando heldLockPatientId = patientA
+    // La operación A tiene el bloqueo de A y ejecuta flush con heldLockPatientId = patientA
     const opA = withPatientReportLock(patientA, async () => {
       opAStarted = true;
       if (opBStarted) releaseBarrier();
@@ -388,7 +388,7 @@ describe('exclusión mutua, concurrencia y coordinación de almacenamiento', () 
       return await flushPendingReportCleanups(undefined, patientA);
     });
 
-    // Operación B mantiene bloqueo de B, y ejecuta flush pasando heldLockPatientId = patientB
+    // La operación B tiene el bloqueo de B y ejecuta flush con heldLockPatientId = patientB
     const opB = withPatientReportLock(patientB, async () => {
       opBStarted = true;
       if (opAStarted) releaseBarrier();
@@ -396,7 +396,7 @@ describe('exclusión mutua, concurrencia y coordinación de almacenamiento', () 
       return await flushPendingReportCleanups(undefined, patientB);
     });
 
-    // Ambas operaciones deben terminar exitosamente sin bloquearse mutuamente
+    // Las dos deben terminar bien, sin trabarse entre ellas
     await Promise.all([opA, opB]);
 
     clearPendingReportCleanups();
@@ -416,12 +416,12 @@ describe('gestión de reportes guardados, verificación y tolerancia a fallos', 
     const xlsxBytes1 = new Uint8Array([1, 2, 3]);
     const { filename: xlsx30_v1 } = await persistReportXlsx(patientA, xlsxBytes1, 30);
 
-    // Ambos deben coexistir en la lista de Paciente A
+    // Los dos deben aparecer en la lista del Paciente A
     let list = await getPatientReportList(patientA);
     expect(list.some((r) => r.filename === pdf30_v1 && r.format === 'pdf')).toBe(true);
     expect(list.some((r) => r.filename === xlsx30_v1 && r.format === 'xlsx')).toBe(true);
 
-    // 3. Guardar XLSX de 30d NUEVO para Paciente A: debe reemplazar solo el XLSX de 30d, NO el PDF
+    // 3. Guardar XLSX de 30d NUEVO para Paciente A: debe reemplazar solo el XLSX de 30d, no el PDF
     const xlsxBytes2 = new Uint8Array([4, 5, 6, 7]);
     const { filename: xlsx30_v2 } = await persistReportXlsx(patientA, xlsxBytes2, 30);
 
@@ -430,7 +430,7 @@ describe('gestión de reportes guardados, verificación y tolerancia a fallos', 
     expect(list.some((r) => r.filename === xlsx30_v1)).toBe(false); // XLSX v1 eliminado
     expect(list.some((r) => r.filename === xlsx30_v2)).toBe(true); // XLSX v2 activo
 
-    // 4. Aislamiento por paciente: Paciente B no ve los reportes de Paciente A
+    // 4. Separado por paciente: el Paciente B no ve los reportes del Paciente A
     const listB = await getPatientReportList(patientB);
     expect(listB.some((r) => r.filename === pdf30_v1)).toBe(false);
     expect(listB.some((r) => r.filename === xlsx30_v2)).toBe(false);
@@ -503,14 +503,14 @@ describe('gestión de reportes guardados, verificación y tolerancia a fallos', 
   it('si falla la verificación post-publicación, elimina el destino publicado y conserva el anterior', async () => {
     const { Directory, File, Paths } = await import('expo-file-system');
 
-    // 1. Crear y persistir reporte previo válido
+    // 1. Crear y guardar un reporte válido
     const prevBytes = new Uint8Array([1, 2, 3, 4]);
     const { filename: prevFilename } = await persistReportXlsx(patientA, prevBytes, 30);
 
     const prevFile = new File(getPatientReportDirectory(patientA), prevFilename);
     expect(prevFile.exists).toBe(true);
 
-    // 2. Simular adaptador donde getFileSize post-publicación reporta 0
+    // 2. Simular un adaptador donde getFileSize devuelve 0 después de guardar
     let moveCount = 0;
     const flakeAdapter: BinaryReportStorageAdapter = {
       async writeBytes(uri, b) {
@@ -574,7 +574,7 @@ describe('gestión de reportes guardados, verificación y tolerancia a fallos', 
     const dir = getPatientReportDirectory(patientA);
     dir.create({ intermediates: true });
 
-    // Crear archivos no conformes en el directorio
+    // Crear en la carpeta archivos con nombres que no corresponden
     const foreignFile = new File(dir, 'foto_paciente.png');
     await foreignFile.write('datos');
     const invalidPeriod = new File(dir, 'reporte_15d_1728256000000.pdf');
@@ -609,13 +609,13 @@ describe('gestión de reportes guardados, verificación y tolerancia a fallos', 
     expect(prevFile.exists).toBe(true);
     const prevSize = prevFile.size;
 
-    // 2. Adaptador que escribe 2 bytes y arroja un error deliberado a mitad de camino
+    // 2. Adaptador que escribe 2 bytes y falla a propósito a mitad de camino
     let partialTempCreatedUri: string | null = null;
     const partialFailAdapter: BinaryReportStorageAdapter = {
       async writeBytes(uri, bytes) {
         partialTempCreatedUri = uri;
         const f = new File(uri);
-        // Escribe deliberadamente solo 2 bytes parciales antes de fallar
+        // Escribe a propósito solo 2 bytes antes de fallar
         await f.write(bytes.slice(0, 2));
         throw new Error('Fallo simulado a mitad de escritura en disco');
       },
@@ -665,7 +665,7 @@ describe('gestión de reportes guardados, verificación y tolerancia a fallos', 
       ),
     ).rejects.toThrow('Fallo simulado a mitad de escritura en disco');
 
-    // Comprobar que el archivo temporal parcial creado NO quedó en el sistema de archivos
+    // Comprobar que el archivo temporal parcial creado no quedó en el sistema de archivos
     expect(partialTempCreatedUri).not.toBeNull();
     const tempFile = new File(partialTempCreatedUri!);
     expect(tempFile.exists).toBe(false);
@@ -691,7 +691,7 @@ describe('gestión de reportes guardados, verificación y tolerancia a fallos', 
     expect(cleaned).toBeGreaterThanOrEqual(1);
     expect(orphanFile.exists).toBe(false);
 
-    // También getPatientReportList debe limpiar huérfanos automáticamente
+    // getPatientReportList también debe borrar solo los temporales que sobran
     const orphanFile2 = new File(dir, `.tmp_reporte_7d_${Date.now()}_def456.pdf`);
     await orphanFile2.write('otro temporal');
     expect(orphanFile2.exists).toBe(true);
@@ -757,18 +757,18 @@ describe('staging en dos fases de PDF y archivo compañero de accesibilidad (.pd
     const companionFile = new File(`${persistentUri}.a11y.json`);
     expect(companionFile.exists).toBe(true);
 
-    // La lista de reportes de usuario NO expone el .a11y.json como reporte duplicado
+    // La lista de reportes de usuario no expone el .a11y.json como reporte duplicado
     const list = await getPatientReportList(patientA);
     expect(list.some((r) => r.filename === filename)).toBe(true);
     expect(list.some((r) => r.filename.includes('.a11y.json'))).toBe(false);
 
-    // Lectura accesible desencripta y recupera el snapshot idéntico
+    // La versión para TalkBack se descifra y queda igual a la original
     const recovered = await readPatientReportA11ySnapshot<typeof snapshot>(patientA, filename);
     expect(recovered).not.toBeNull();
     expect(recovered?.summary.vitalsCount).toBe(10);
     expect(recovered?.summary.symptomsCount).toBe(2);
 
-    // Eliminar el reporte elimina tanto el PDF como su compañero .a11y.json
+    // Borrar el reporte borra el PDF y también su .a11y.json
     const deleted = await deletePatientReport(patientA, filename);
     expect(deleted).toBe(true);
     expect(pdfFile.exists).toBe(false);
@@ -840,7 +840,7 @@ describe('staging en dos fases de PDF y archivo compañero de accesibilidad (.pd
       persistReportPdf(patientA, dummyPdf.uri, 90, failingAdapter, { test: 123 }),
     ).rejects.toThrow('Fallo simulado al escribir instantánea accesible');
 
-    // Comprobar que no quedaron archivos temporales huérfanos
+    // Revisar que no quedaron archivos temporales sueltos
     const dir = getPatientReportDirectory(patientA);
     const files = new Directory(dir).list();
     const tempOrphans = files.filter((f) => f.name && f.name.includes('.tmp'));
@@ -879,7 +879,7 @@ describe('clearAllPatientReports (prevencion de interbloqueos y limpieza complet
   });
 });
 
-// Unit tests exercise storage behavior; native cryptography is verified separately.
+// Estas pruebas revisan cómo se guardan los archivos, el cifrado nativo se prueba aparte.
 beforeEach(() => {
   const release = activateFileCipher({
     owns: () => true,

@@ -101,7 +101,7 @@ describe('vitals-formatters', () => {
     });
 
     it('devuelve Ayer correctamente alrededor del cambio de hora de Chile (DST)', () => {
-      // El 7 de septiembre de 2026 a las 00:30 en Santiago (UTC-3 tras adelanto DST) -> 2026-09-07T03:30:00.000Z
+      // El 7 de septiembre de 2026 a las 00:30 en Santiago (UTC-3, ya con horario de verano) -> 2026-09-07T03:30:00.000Z
       const dstTransitionNow = '2026-09-07T03:30:00.000Z';
       expect(getDaySectionTitle('2026-09-06', dstTransitionNow, 'America/Santiago')).toBe('Ayer');
       expect(getDaySectionTitle('2026-09-05', dstTransitionNow, 'America/Santiago')).toBe(

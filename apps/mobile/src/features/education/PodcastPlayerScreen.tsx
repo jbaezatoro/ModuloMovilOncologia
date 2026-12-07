@@ -126,7 +126,7 @@ export function PodcastPlayerScreen() {
                 </View>
               </View>
 
-              {/* Botonera de reproducción grande */}
+              {/* Botones grandes de reproducción */}
               <View style={styles.controlsRow}>
                 <Pressable
                   accessibilityRole="button"
@@ -188,7 +188,7 @@ export function PodcastPlayerScreen() {
                 })}
               </View>
 
-              {/* Aviso de continuidad en segundo plano */}
+              {/* Aviso de que el audio sigue aunque se salga de la app */}
               <View style={styles.backgroundNotice}>
                 <Feather name="shield" size={18} color={appTheme.colors.primary} />
                 <View style={{ flex: 1, gap: 2 }}>

@@ -2,9 +2,8 @@ import type { SqlConnection } from '../local/core/sql';
 import type { ClinicalScope } from './clinical-command';
 
 /**
- * Feature flag de retención clínica (ventana de 90 días).
- * Implementación preliminar mantenida desactivada por defecto
- * hasta su formalización y pruebas de aceptación en hardware.
+ * Interruptor de la retención clínica (borrar registros de más de 90 días).
+ * Está apagado: es una versión preliminar que falta definir bien y probar en un teléfono real.
  */
 export const CLINICAL_RETENTION_ENABLED = false;
 

@@ -1,6 +1,6 @@
 import type { SqlConnection } from '../core/sql';
 
-/** Repair v16 only where the original deterministic identity proves a scheduled 09:00 intake. */
+/** Arregla lo que hizo la versión 16, solo en las tomas cuyo id original prueba que eran de las 09:00 con recordatorio. */
 export async function migration17(db: SqlConnection): Promise<void> {
   const rows = await db.all<{
     id: string;

@@ -1,2 +1,2 @@
-// Compatibility entry point; verification lives beside the simulator dependencies.
+// Se mantiene por compatibilidad: la verificación real está en el simulador, junto a sus dependencias.
 import '../apps/simulator/scripts/verify-education.mjs';

@@ -96,7 +96,7 @@ describe('Privacidad y mis datos (A.5, Ley 21.719)', () => {
     expect(mockPush).toHaveBeenCalledWith('/perfil/equipo');
   });
 
-  // Hallazgo del 03-12: la confirmación en la misma tarjeta permitía revocar con dos toques accidentales.
+  // Con la confirmación en la misma tarjeta, dos toques sin querer retiraban el consentimiento.
   it('pide confirmar en un diálogo y no revoca al tocar el botón ni al cancelar', async () => {
     const alert = jest.spyOn(Alert, 'alert').mockImplementation(() => undefined);
     try {
@@ -137,7 +137,7 @@ describe('Privacidad y mis datos (A.5, Ley 21.719)', () => {
     }
   });
 
-  // Auditoría ff82035, hallazgo #6: no se ofrece revocar un consentimiento no otorgado o sin verificar.
+  // No se ofrece retirar un consentimiento que no se dio o que no está confirmado.
   it.each([
     ['con términos pendientes', { ...acceptedConsent, requiere_aceptacion: true }],
     ['sin verificar (sin conexión)', null],

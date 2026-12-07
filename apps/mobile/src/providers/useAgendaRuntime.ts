@@ -19,9 +19,9 @@ async function cancelAllScheduled() {
 }
 
 /**
- * Activa la agenda compartida del paciente activo: respeta la preferencia de avisos, registra el
- * push del dispositivo y guarda el coordinador nativo. Una sola preparación a la vez por sesión y
- * almacén; si el contexto cambió mientras tanto, el resultado se descarta.
+ * Activa la agenda compartida del paciente activo: respeta si quiere avisos, registra el push
+ * del teléfono y guarda el coordinador de avisos. Solo se prepara una vez a la vez; si mientras
+ * tanto cambió el paciente, el resultado se descarta.
  */
 export function useAgendaRuntime({
   identitySession,
@@ -54,7 +54,7 @@ export function useAgendaRuntime({
     promise: Promise<void>;
   } | null>(null);
 
-  // Suelta la agenda activa y cancela todos los avisos programados en el teléfono.
+  // Cierra la agenda actual y cancela todos los avisos programados en el teléfono.
   const releaseRuntime = useCallback(async (resetPreparation: boolean) => {
     const prev = agendaRuntime.current;
     agendaRuntime.current = null;
@@ -104,11 +104,11 @@ export function useAgendaRuntime({
       let runtime = await runtimePromise;
       if (devices) {
         if (runtime) {
-          // La asociación ya fue aceptada: se refresca el token push sin demorar la agenda.
+          // El vínculo ya está aceptado: se actualiza el token push sin atrasar la agenda.
           void registerNativePush(devices).catch(() => undefined);
         } else {
-          // Sin asociación aceptada no hay coordinador. Se espera el registro (que también pide el
-          // permiso) y se vuelve a activar; si no, la agenda queda vacía hasta otra actualización.
+          // Sin vínculo aceptado no hay coordinador. Se espera el registro (que también pide el
+          // permiso) y se intenta de nuevo; si falla, la agenda queda vacía hasta la próxima actualización.
           const registered = await registerNativePush(devices).then(
             () => true,
             () => false,
@@ -125,7 +125,7 @@ export function useAgendaRuntime({
         runtime?.dispose();
         return;
       }
-      // Un push de un horario creado en otro teléfono actualiza la agenda antes de validarse.
+      // Si llega un push de un horario creado en otro teléfono, primero se actualiza la agenda y después se revisa.
       runtime?.coordinator.setAgendaRefresher(sharedAgenda ? () => sharedAgenda.refresh() : null);
       const previous = agendaRuntime.current;
       agendaRuntime.current = runtime;
@@ -161,7 +161,7 @@ export function useAgendaRuntime({
     await prepareAgenda().catch(() => undefined);
   }, [prepareAgenda]);
 
-  /** Coordinador de la agenda activa en este momento (no el del último render). */
+  /** El coordinador de la agenda actual (no el que había en el último render). */
   const activeAgendaCoordinator = useCallback(() => agendaRuntime.current?.coordinator ?? null, []);
 
   /** Detiene la agenda cuando el paciente desactiva los avisos. */

@@ -200,7 +200,7 @@ describe('Orientación de síntomas con UKONS v3', () => {
       await press('Ver qué hacer');
     });
     expect(screen.getByText('Necesitas que te evalúen lo antes posible')).toBeTruthy();
-    // Cada cambio se guarda como una evaluación nueva, encadenada a la anterior.
+    // Cada cambio se guarda como una evaluación nueva, que apunta a la anterior.
     await waitFor(() => expect(mockSave).toHaveBeenCalledTimes(2));
     expect(mockSave.mock.calls[1]![3]).toBe(mockSave.mock.calls[0]![0]);
   });

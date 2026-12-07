@@ -17,7 +17,7 @@ export interface ClinicalConnectionControllerOptions {
     disconnect: () => Promise<void>;
   };
   clearPauseTimer?: () => void;
-  /** Devuelve a la cola los registros apartados por un error técnico (solo reanudación completa). */
+  /** Vuelve a poner en la cola los registros que quedaron aparte por un error técnico (solo al reanudar todo). */
   retrySetAside?: () => Promise<unknown>;
 }
 
@@ -52,13 +52,13 @@ export function createClinicalConnectionController(
     if (store.closed || signal.aborted || session.getCurrentUser()?.id !== scope.owner) return;
     clearPauseTimer?.();
 
-    // Si hay una desconexión en curso, esperar a que termine antes de evaluar la reanudación
+    // Si se está desconectando, se espera a que termine antes de decidir si se reanuda
     if (inFlightDisconnect) {
       await inFlightDisconnect;
     }
     if (store.closed || signal.aborted || session.getCurrentUser()?.id !== scope.owner) return;
 
-    // Si ya hay una reanudación concurrente en curso, compartir la misma promesa (sin conexiones duplicadas)
+    // Si ya se está reanudando, se espera esa misma reanudación (para no conectar dos veces)
     if (inFlightResume) {
       return inFlightResume;
     }
@@ -91,7 +91,7 @@ export function createClinicalConnectionController(
           return;
         }
       } else if (retryPaused === true) {
-        // Las pausas de sesión conservan su operación en el SDK; los apartados vuelven a la cola.
+        // Los pausados por la sesión siguen en la cola de PowerSync; los que quedaron aparte vuelven a ella.
         await retrySessionCommands(connection, scope);
         await retrySetAside?.();
         store.pauseCode = null;
@@ -117,8 +117,8 @@ export function createClinicalConnectionController(
         throw error;
       }
 
-      // Validación post-conexión: Si durante el connect asíncrono se solicitó desconexión,
-      // se pausó, cerró o revocó la autorización, no dejar la conexión abierta
+      // Si mientras se conectaba se pidió desconectar, se pausó, se cerró sesión o se quitó
+      // la autorización, no se deja la conexión abierta
       if (
         store.closed ||
         signal.aborted ||
@@ -151,7 +151,7 @@ export function createClinicalConnectionController(
     }
 
     const pending = (async () => {
-      // Si hay una conexión en curso, esperar a que termine/falle antes de desconectar
+      // Si se está conectando, se espera a que termine (o falle) antes de desconectar
       if (inFlightResume) {
         await inFlightResume.catch(() => undefined);
       }
@@ -183,7 +183,7 @@ export function createClinicalConnectionController(
       try {
         await connector.uploadData(database);
       } catch {
-        // Pausas se registran en connector.uploadData si ocurre un error clínico
+        // Si hay un error clínico, la pausa la registra connector.uploadData
       }
     }
   }
@@ -196,7 +196,7 @@ export function createClinicalConnectionController(
   };
 }
 
-// Compatibilidad directa
+// Nombre antiguo, por compatibilidad
 export type ClinicalResumeOptions = ClinicalConnectionControllerOptions;
 
 export function createClinicalResume(

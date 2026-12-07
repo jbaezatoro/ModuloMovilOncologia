@@ -2,11 +2,11 @@
 const { withAppBuildGradle } = require('expo/config-plugins');
 
 /**
- * Expo Config Plugin para asegurar compilaciones Android reproducibles en QuimioCare.
- * Inyecta:
- * 1. Declaración de `inputs.property("EXPO_PUBLIC_DEMO_MODE", ...)` en tareas de empaquetado Metro.
- * 2. `--reset-cache` en `extraPackagerArgs` para garantizar que la alternancia entre
- *    Release Demo y Release Estándar regenere el bundle sin reutilizar caché stale.
+ * Plugin de Expo para que la compilación Android dé siempre el mismo resultado. Agrega:
+ * 1. Las variables EXPO_PUBLIC_* como entradas de la tarea que arma el paquete de Metro, para
+ *    que Gradle lo rehaga cuando cambian.
+ * 2. `--reset-cache` en `extraPackagerArgs`, para que al cambiar de variante el paquete se arme
+ *    de nuevo y no se reutilice una caché vieja.
  */
 function withReproducibleGradle(config) {
   return withAppBuildGradle(config, (modConfig) => {
@@ -48,7 +48,7 @@ afterEvaluate {
       modConfig.modResults.contents = buildGradle;
     }
 
-    // Upgrade the existing owned block when prebuild reuses the Android project.
+    // Si prebuild reutiliza un proyecto Android ya generado, se actualiza el bloque que agregamos antes.
     if (buildGradle.includes(marker) && !buildGradle.includes('"EXPO_PUBLIC_P04_LAB_ONLY"')) {
       buildGradle = buildGradle.replace(
         '"EXPO_PUBLIC_P01_EXPO_PROJECT_ID"].each',

@@ -13,19 +13,18 @@ import { rememberRenderedPdf } from './rendered-pdf-cache';
 export { buildReportHtml, type GenerateReportParams } from './report-template';
 
 /**
- * Genera el documento PDF utilizando expo-print a partir de la instantánea común
- * del reporte del paciente, lo traslada de la caché al directorio persistente de reportes
- * y retorna la URI persistente junto al nombre del archivo.
+ * Genera el PDF del reporte con expo-print, lo mueve de la caché a la carpeta de reportes
+ * y devuelve su ruta y nombre.
  */
 export async function generateAndPersistReportPdf(
   data: ReportData | GenerateReportParams,
   adapter?: BinaryReportStorageAdapter,
 ): Promise<{ persistentUri: string; filename: string }> {
   const html = buildReportHtml(data);
-  // base64: el visor usa esta copia en memoria y no relee ni descifra el archivo guardado.
-  // Con límite de tiempo y un reintento: la primera impresión tras instalar puede no responder.
+  // En base64: el visor usa esta copia en memoria y no lee ni descifra el archivo guardado.
+  // Tiene tiempo máximo y un reintento, porque la primera vez tras instalar puede quedarse pegado.
   // Si ningún intento responde, el visor y «Mis reportes» muestran el error y se puede volver a
-  // generar sin reiniciar la app.
+  // intentar sin reiniciar la app.
   const printResult = await retryOnTimeout(
     () =>
       Print.printToFileAsync({

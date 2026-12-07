@@ -1,7 +1,8 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-# El entrypoint oficial lo ejecuta únicamente al inicializar un volumen vacío.
+# Crea los roles de la base. La imagen oficial de PostgreSQL lo corre solo la primera vez,
+# cuando el volumen está vacío.
 psql --set ON_ERROR_STOP=1 --username "$POSTGRES_USER" --dbname "$POSTGRES_DB" \
   --set simulator_password="$DEMO_DATABASE_PASSWORD" \
   --set replica_password="$DEMO_REPLICA_PASSWORD" <<'SQL'

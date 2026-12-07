@@ -1,25 +1,25 @@
-# Scripts de contenedores con LF tambiÃ©n al clonar en Windows.
+# Los scripts de contenedores quedan con saltos de línea LF también al clonar en Windows.
 *.sh text eol=lf
 
-# Contratos y fixtures de referencia conservados byte a byte.
+# Los contratos y datos de referencia se guardan byte a byte, sin convertir nada.
 packages/contracts/specs/** -text whitespace=cr-at-eol
 packages/contracts/fixtures/** -text whitespace=cr-at-eol
 packages/contracts/schemas/schema-configuracion-epro-v1-objetivo.json -text whitespace=cr-at-eol
 packages/contracts/schemas/schema-contenido-educativo-objetivo.json -text whitespace=cr-at-eol
 
-# La generaciÃ³n determinista produce LF en cualquier plataforma.
+# Los archivos generados usan LF en cualquier sistema, para que salgan siempre iguales.
 packages/contracts/src/generated-*.ts text eol=lf
 
-# Checksums de migraciones gateway estables entre Windows y Linux.
+# Así las sumas de las migraciones del gateway dan lo mismo en Windows y en Linux.
 apps/gateway/src/persistence/migrations/*.sql text eol=lf
 
-# Host Linux: configuration must keep LF on Windows checkouts.
+# Configuración del servidor Linux: debe quedar con LF aunque se clone en Windows.
 *.container text eol=lf
 *.network text eol=lf
 *.volume text eol=lf
 
-# Simulator migration checksums preserve their exact applied bytes across platforms.
+# Las sumas de las migraciones del simulador deben dar igual en cualquier sistema.
 apps/simulator/src/persistence/migrations/*.sql -text
 
-# Dependency patches apply identically on Windows and Linux.
+# Los parches de dependencias se aplican igual en Windows y en Linux.
 patches/*.patch text eol=lf

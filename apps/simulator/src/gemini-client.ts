@@ -42,7 +42,7 @@ export function validateGeminiPayload(raw: unknown): ValidatedGeminiPayload {
   }
   const candidate = raw as Record<string, unknown>;
 
-  // 1. Exigir texto no vacío
+  // 1. La respuesta debe traer texto
   if (typeof candidate.respuesta !== 'string') {
     throw new Error('El campo "respuesta" debe ser una cadena de texto.');
   }
@@ -51,12 +51,12 @@ export function validateGeminiPayload(raw: unknown): ValidatedGeminiPayload {
     throw new Error('El campo "respuesta" no puede estar vacío.');
   }
 
-  // 2. Exigir booleano real estricto (rechazar cadenas "false" o números)
+  // 2. requiere_urgencia debe ser un booleano de verdad, no el texto "false" ni un número
   if (typeof candidate.requiere_urgencia !== 'boolean') {
     throw new Error('El campo "requiere_urgencia" debe ser un booleano estricto.');
   }
 
-  // 3. Exigir estado estrictamente permitido
+  // 3. El estado debe ser uno de los permitidos
   if (
     typeof candidate.estado_respuesta !== 'string' ||
     !['respuesta', 'sin_informacion', 'cortesia'].includes(candidate.estado_respuesta)
@@ -228,7 +228,7 @@ export class GeminiAssistantClient {
             throw abortErr;
           }
           if (attempt === 1 && is503Error(error) && !overallController.signal.aborted) {
-            const jitter = Math.floor(Math.random() * 400) + 800; // 800ms - 1200ms
+            const jitter = Math.floor(Math.random() * 400) + 800; // espera al azar entre 800 y 1200 ms
             const remainingForSleep = this.totalBudgetMs - (Date.now() - startTime);
             if (remainingForSleep > jitter) {
               await sleepWithSignal(jitter, overallController.signal);

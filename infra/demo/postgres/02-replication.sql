@@ -1,11 +1,13 @@
--- Aplicar después de migrar/sembrar el simulador; solo al origen sintético propio.
+-- Prepara la replicación hacia PowerSync. Se aplica después de migrar y cargar el simulador,
+-- y solo sobre nuestra base de datos sintéticos.
 \set ON_ERROR_STOP on
 
 BEGIN;
 ALTER TABLE public.contenido_educativo
   ADD COLUMN IF NOT EXISTS qc_mobile_eligible BOOLEAN NOT NULL DEFAULT FALSE;
 
--- Un trigger impide que un cliente fuerce elegibilidad manipulando la columna.
+-- Un trigger calcula la columna de elegibilidad, para que nadie pueda marcar contenido
+-- como disponible en el móvil escribiéndola a mano.
 CREATE OR REPLACE FUNCTION public.qc_mobile_education_eligibility()
 RETURNS TRIGGER LANGUAGE plpgsql AS $function$
 BEGIN

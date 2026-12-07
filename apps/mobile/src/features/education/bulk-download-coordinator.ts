@@ -85,10 +85,11 @@ export function resetActiveBulkDownloadsForTesting(): void {
 }
 
 /**
- * Coordina la descarga masiva de infografías del catálogo para el paciente actual.
- * Procesa en serie, verifica versiones y existencia física de archivos, omite recursos no descargables,
- * previene ejecuciones simultáneas para el mismo paciente y soporta cancelación limpia sin dejar archivos huérfanos.
- * Permite que múltiples consumidores compartan la misma ejecución, reciban progreso y puedan solicitar cancelación.
+ * Descarga todas las infografías del catálogo para el paciente actual.
+ * Baja una a la vez, salta las que ya están al día y las que no se pueden descargar, y nunca
+ * corre dos descargas masivas a la vez para el mismo paciente. Se puede cancelar sin dejar
+ * archivos sueltos. Si dos pantallas la piden, comparten la misma descarga: ambas ven el
+ * avance y cualquiera la puede cancelar.
  */
 export function runBulkInfographicDownload(
   options: RunBulkDownloadOptions,
@@ -97,8 +98,8 @@ export function runBulkInfographicDownload(
 
   const existingSession = activeDownloadsByPatient.get(patientId);
   if (existingSession) {
-    // Función auxiliar para registrar limpiezas en la promesa compartida sin generar
-    // rechazos de promesa no manejados si la promesa original llega a fallar.
+    // Agrega pasos de limpieza a la descarga compartida sin que aparezca un error
+    // «no manejado» si la descarga falla.
     const attachCleanup = (cleanup: () => void) => {
       existingSession.promise
         .then(
@@ -106,22 +107,22 @@ export function runBulkInfographicDownload(
             try {
               cleanup();
             } catch {
-              // Ignorar errores en limpieza
+              // si la limpieza falla, no importa
             }
           },
           () => {
             try {
               cleanup();
             } catch {
-              // Ignorar errores en limpieza
+              // si la limpieza falla, no importa
             }
           },
         )
         .catch(() => {});
     };
 
-    // Si ya existe una descarga en curso para este paciente:
-    // 1. Conectar la señal de cancelación del segundo consumidor para que pueda abortar la ejecución compartida
+    // Si ya hay una descarga en curso para este paciente:
+    // 1. La segunda pantalla también puede cancelarla
     if (options.signal) {
       if (options.signal.aborted) {
         existingSession.cancel();
@@ -134,7 +135,7 @@ export function runBulkInfographicDownload(
       }
     }
 
-    // 2. Conectar el callback de progreso del segundo consumidor a la sesión compartida
+    // 2. La segunda pantalla también recibe el avance
     if (options.onProgress) {
       const unsubscribe = existingSession.subscribe(options.onProgress);
       attachCleanup(unsubscribe);
@@ -157,7 +158,7 @@ export function runBulkInfographicDownload(
       try {
         listener(progress);
       } catch {
-        // Evitar que errores en un callback de UI rompan la ejecución principal
+        // Si falla una pantalla al mostrar el avance, la descarga sigue
       }
     }
   };
@@ -198,7 +199,7 @@ export function runBulkInfographicDownload(
         try {
           listener(currentProgress);
         } catch {
-          // Ignorar errores de suscriptores individuales
+          // Si falla una pantalla, se sigue con las demás
         }
       }
       return () => {
@@ -207,7 +208,7 @@ export function runBulkInfographicDownload(
     },
   };
 
-  // Reserva sincrónica antes del primer await
+  // Se marca como en curso antes del primer await, para que otra llamada la vea
   activeDownloadsByPatient.set(patientId, sessionEntry);
 
   return executionPromise;
@@ -223,10 +224,10 @@ async function executeBulkDownload(options: RunBulkDownloadOptions): Promise<Bul
     onProgress,
   } = options;
 
-  // 1. Obtener todos los recursos del catálogo
+  // 1. Todos los recursos del catálogo
   const allResources = await catalogReader.getAllResources();
 
-  // 2. Filtrar únicamente infografías (excluye videos y guías de texto)
+  // 2. Solo las infografías (no videos ni guías de texto)
   const infographics = allResources.filter((r) => r.type === 'infografia');
 
   if (infographics.length === 0) {
@@ -243,11 +244,11 @@ async function executeBulkDownload(options: RunBulkDownloadOptions): Promise<Bul
     };
   }
 
-  // 3. Consultar copias existentes en SQLite para el paciente
+  // 3. Copias que el paciente ya tiene, según SQLite
   const existingCopies = await repository.education.listLocalCopies();
   const copyMap = new Map(existingCopies.map((c) => [c.contentId, c]));
 
-  // 4. Determinar cuáles necesitan ser descargadas (verificando existencia física Y versión de origen)
+  // 4. Cuáles hay que bajar: las que no están en el disco o tienen una versión vieja
   const pendingToDownload: EducationalResource[] = [];
   let alreadyPresentCount = 0;
   const restoreEvicted = canRestoreEvictedCopies(
@@ -285,7 +286,7 @@ async function executeBulkDownload(options: RunBulkDownloadOptions): Promise<Bul
     }
   }
 
-  // Si todas ya están disponibles físicamente con su versión al día
+  // Si ya están todas y al día
   if (pendingToDownload.length === 0) {
     return {
       total: infographics.length,
@@ -306,7 +307,7 @@ async function executeBulkDownload(options: RunBulkDownloadOptions): Promise<Bul
   const errors: BulkDownloadErrorItem[] = [];
   const failedResources: EducationalResource[] = [];
 
-  // 5. Descargar en serie con reporte de progreso y comprobación de cancelación
+  // 5. Se bajan una por una, informando el avance y revisando si se canceló
   for (let i = 0; i < totalToDownload; i++) {
     if (signal?.aborted) {
       const unattempted = pendingToDownload.slice(i);
@@ -329,7 +330,7 @@ async function executeBulkDownload(options: RunBulkDownloadOptions): Promise<Bul
 
     const currentResource = pendingToDownload[i];
     const currentNumber = i + 1;
-    // Porcentaje según cantidad de recursos ya procesados al inicio de este intento
+    // Porcentaje según cuántas ya se procesaron antes de esta
     const startPercent = Math.round((i / totalToDownload) * 100);
 
     onProgress?.({
@@ -364,9 +365,8 @@ async function executeBulkDownload(options: RunBulkDownloadOptions): Promise<Bul
       });
       failedResources.push(currentResource);
     } finally {
-      // El porcentaje de progreso se calcula estrictamente sobre el total de recursos procesados
-      // (exitosos o fallidos). Esto asegura que el porcentaje avance de forma monótona no decreciente
-      // y alcance el 100% al finalizar todos los intentos, sin retroceder jamás ante fallos.
+      // El porcentaje cuenta todas las procesadas, hayan resultado o no. Así siempre avanza,
+      // nunca retrocede cuando una falla y llega al 100 % al terminar.
       const processedCount = i + 1;
       const endPercent = Math.round((processedCount / totalToDownload) * 100);
 

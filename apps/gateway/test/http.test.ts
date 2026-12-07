@@ -23,7 +23,7 @@ async function token() {
     .setExpirationTime('1h')
     .sign(new TextEncoder().encode(cfg.authVerifyKey));
 }
-// Con sesión válida, para probar la validación del contrato (que ocurre después del token).
+// Con sesión válida, para poder probar la validación del contrato, que ocurre después de revisar el token.
 async function post(path: string, value: unknown) {
   return fetch(base + path, {
     method: 'POST',
@@ -88,7 +88,7 @@ describe('Real HTTP boundary with verified authentication', () => {
       expect(validateResponse('G-03', 401, body).valid).toBe(true);
     },
   );
-  // Hallazgo ZAP del 28-11-2026: sin sesión, la pasarela no debe revelar el contrato de la ruta.
+  // Sin sesión, el gateway no debe revelar qué espera la ruta.
   it.each([
     ['/api/gateway/chatbot/consulta', '{}'],
     ['/api/gateway/recordatorios', '{}'],
@@ -139,7 +139,8 @@ describe('Real HTTP boundary with verified authentication', () => {
     };
     const items = Array.from({ length: 100 }, () => ({ ...item, operacion_id: randomUUID() }));
     expect(Buffer.byteLength(JSON.stringify({ items }))).toBeGreaterThan(16384);
-    // 100 eventos caben: pasan la validación y llegan a la consulta del perfil (servicio ausente).
+    // 100 eventos están dentro del límite, pasan la validación y llegan a consultar el perfil
+    // (que falla porque en la prueba no hay servicio clínico).
     expect((await post('/api/gateway/notificaciones/acuses', { items })).status).not.toBe(413);
     expect((await post('/api/gateway/notificaciones/acuses', { items })).status).not.toBe(422);
     expect(

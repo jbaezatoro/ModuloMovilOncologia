@@ -12,10 +12,10 @@ export type ReconciliationOps = {
 };
 
 /**
- * Conciliación bidireccional entre registros de descarga en base de datos y archivos físicos en disco.
- * 1) Detecta archivos ausentes en disco y actualiza su estado en base de datos a no disponible.
- * 2) Detecta y elimina archivos huérfanos en disco, ignorando aquellos con escrituras en curso
- *    o protegidos por una comprobación en el momento del borrado.
+ * Pone de acuerdo las descargas registradas en la base con los archivos que hay en el disco:
+ * 1) Si un archivo registrado ya no está en el disco, se marca como no disponible.
+ * 2) Si hay un archivo en el disco sin registro, se borra; salvo que se esté escribiendo
+ *    o que la revisión justo antes de borrar diga que hay que dejarlo.
  */
 export async function reconcileCopiesCore(
   dbRecords: Array<{ contenido_id: string; ruta_local: string | null; estado?: string }>,
@@ -30,7 +30,7 @@ export async function reconcileCopiesCore(
 
   const norm = (p: string) => p.replace(/\\/g, '/');
 
-  // 1. Detección de archivos ausentes en disco
+  // 1. Archivos registrados que faltan en el disco
   for (const record of dbRecords) {
     if (!record.ruta_local) {
       if (record.estado !== 'error') {
@@ -43,7 +43,7 @@ export async function reconcileCopiesCore(
     try {
       exists = await ops.checkDiskExists(record.ruta_local);
     } catch {
-      // Ante un fallo de acceso o consulta en disco, conservar el estado previo sin marcar como ausente
+      // Si no se pudo revisar el disco, no se marca como faltante: se deja como estaba
       validDbUris.add(norm(record.ruta_local));
       validDbUris.add(record.ruta_local);
       continue;
@@ -59,10 +59,10 @@ export async function reconcileCopiesCore(
     }
   }
 
-  // 2. Limpieza de disco: archivos huérfanos sin registro en base de datos
+  // 2. Archivos en el disco que no tienen registro
   for (const uri of diskFileUris) {
     const normalizedUri = norm(uri);
-    // Si la URI corresponde a una escritura activa en curso, se preserva
+    // Si se está escribiendo ahora, no se toca
     if (activeWrites) {
       if (activeWrites.has(uri) || activeWrites.has(normalizedUri)) {
         continue;

@@ -84,7 +84,7 @@ export function agendaRepository(
         keys,
       );
       const completed = new Set(days.map((v) => v.kind + ':' + v.local_date));
-      // A durable SAVE remains complete even if clinical upload is pending/rejected or later deleted.
+      // Una toma ya guardada sigue completa aunque su envío clínico esté pendiente, se rechace o se borre después.
       const local = await db.all<OperationalEvent>(
         "SELECT * FROM qc_gateway_outbox WHERE owner=? AND environment=? AND kind='completion'",
         keys,

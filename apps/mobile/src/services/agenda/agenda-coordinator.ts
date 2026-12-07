@@ -133,13 +133,13 @@ export class AgendaCoordinator {
     this.repository = agendaRepository(db, binding, assertContext, now);
   }
   /**
-   * Hace que la próxima reconciliación vuelva a programar todas las alarmas, aunque Expo ya las
-   * tenga. Se usa al conceder «Alarmas y recordatorios», para reemplazar las inexactas.
+   * Hace que la próxima revisión vuelva a programar todas las alarmas, aunque Expo ya las tenga.
+   * Se usa al dar el permiso «Alarmas y recordatorios», para cambiar las inexactas por exactas.
    */
   requestNativeRefresh() {
     this.needsNativeRefresh = true;
   }
-  /** Con la app abierta, permite pedir la agenda al servidor al recibir un horario desconocido. */
+  /** Con la app abierta, deja pedir la agenda al servidor si llega un horario que no se conoce. */
   setAgendaRefresher(refresher: (() => Promise<unknown>) | null) {
     this.agendaRefresher = refresher;
   }
@@ -210,7 +210,7 @@ export class AgendaCoordinator {
           if (!(await this.cancel(job))) failed++;
         }
       }
-      // Retire known legacy jobs from this same local owner, keeping their history and failed cancellations.
+      // Se retiran los avisos antiguos de este mismo paciente, guardando su historial y las cancelaciones fallidas.
       for (const item of native) {
         if (
           object(item.data) &&
@@ -228,7 +228,8 @@ export class AgendaCoordinator {
           }
         }
       }
-      // Expo's list is persisted requests, not proof that alarms survived force-stop.
+      // La lista de Expo dice qué se pidió programar, no garantiza que las alarmas sigan ahí tras
+      // un «forzar detención» de la app.
       const refreshNative = this.needsNativeRefresh;
       const unverified = new Set<string>(refreshNative ? [...desired.keys()] : []);
       if (permission && !failed)
@@ -370,9 +371,9 @@ export class AgendaCoordinator {
     );
   }
   /**
-   * Push de un horario creado o cambiado en otro teléfono que esta copia local aún no tiene: no hay
-   * alarma de respaldo para él, así que se presenta con el texto genérico mientras no venza.
-   * Se descarta si la copia local es igual o más nueva, si es de otra sesión o si aquí se borró.
+   * Push de un horario creado o cambiado en otro teléfono que este teléfono aún no tiene. Como no hay
+   * alarma de respaldo para él, se muestra con el texto genérico mientras no haya vencido.
+   * Se descarta si la agenda local es igual o más nueva, si es de otra sesión o si aquí se borró.
    */
   private async unknownLocally(payload: GatewayPayloadNotificacion) {
     this.assertContext();
@@ -399,7 +400,7 @@ export class AgendaCoordinator {
       if (!known && !unknown) return 'discarded' as const;
       const at = this.now();
       if (Date.parse(at) < Date.parse(payload.programado_en)) return 'discarded' as const;
-      // Late pushes do not cancel the backup or present another notification.
+      // Un push que llega tarde no cancela la alarma de respaldo ni muestra otro aviso.
       if (known && Date.parse(at) >= Date.parse(payload.respaldo_en)) {
         await this.db.transaction((tx) => this.observation(tx, payload, 'push_procesado', at));
         return 'late' as const;
@@ -467,7 +468,8 @@ export class AgendaCoordinator {
         )?.tipo;
         await this.native.schedule(pushId, null, this.data(payload, 'push'), kind);
         this.assertContext();
-        // Only the client's real handling cancels its persisted backup; a provider ticket never calls this.
+        // La alarma de respaldo solo se cancela cuando la app de verdad atendió el push;
+        // que el proveedor diga que lo envió no basta.
         await this.db.transaction(async (tx) => {
           this.assertContext();
           const owned = await tx.first<{ claim_id: string }>(

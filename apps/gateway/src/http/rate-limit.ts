@@ -1,17 +1,16 @@
 /**
- * Límite de solicitudes por cuenta con un «balde de fichas» (token bucket).
+ * Límite de peticiones por cuenta usando un "balde de fichas" (token bucket).
+ * Cada cuenta parte con `perMinute` fichas y gasta una por petición. Las fichas se recuperan de a
+ * poco, hasta volver a `perMinute` en 60 s. Así se aceptan ráfagas cortas (como la sincronización
+ * al abrir la app) y se frena a quien abusa de forma sostenida.
  *
- * Cada cuenta parte con `perMinute` fichas, gasta una por solicitud y recupera fichas de forma
- * continua hasta completar `perMinute` cada 60 s. Así se toleran ráfagas cortas (por ejemplo, la
- * sincronización al abrir la app) y se frena un uso abusivo sostenido.
- *
- * El estado vive en la memoria de cada instancia: con varias instancias detrás de un balanceador
- * el límite efectivo se multiplica por la cantidad de instancias. Para un límite global habría que
- * guardar los baldes en un almacén compartido (por ejemplo, Redis).
+ * Los baldes se guardan en la memoria de cada instancia del gateway, si hubiera varias instancias,
+ * el límite real se multiplicaría por la cantidad de instancias. Para un límite común habría que
+ * guardarlos en un lugar compartido, como Redis.
  */
 export interface RateLimitResult {
   allowed: boolean;
-  /** Segundos enteros sugeridos para reintentar cuando no se permite (cabecera Retry-After). */
+  /** Si se rechaza, cuántos segundos esperar antes de reintentar. */
   retryAfterSeconds: number;
 }
 
@@ -21,7 +20,10 @@ interface Bucket {
 }
 
 const WINDOW_MS = 60_000;
-/** Por sobre esta cantidad de cuentas en memoria se descartan los baldes ya llenos. */
+/**
+ * Si hay más cuentas que esto en memoria, se borran los baldes que ya están llenos (no aportan
+ * nada).
+ */
 const MAX_BUCKETS = 10_000;
 
 export class RateLimiter {
@@ -53,7 +55,7 @@ export class RateLimiter {
     };
   }
 
-  /** Cantidad de cuentas con estado en memoria (para pruebas y diagnóstico). */
+  /** Cantidad de cuentas que hay en memoria (para pruebas y diagnóstico). */
   get size(): number {
     return this.buckets.size;
   }

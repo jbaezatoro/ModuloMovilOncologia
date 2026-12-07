@@ -31,7 +31,7 @@ export function ReliableNoticesCard({
   manufacturer = deviceManufacturer(),
 }: {
   onlyWhenNeeded?: boolean;
-  /** Para pruebas; por defecto se lee del teléfono. */
+  /** Solo para pruebas, si no se pasa, se lee del teléfono. */
   manufacturer?: string;
 }) {
   const { theme: appTheme } = useAppTheme();

@@ -20,7 +20,8 @@ for (const line of envLines) {
 const baseDbUrl = envMap.TEST_DATABASE_URL;
 if (!baseDbUrl) throw new Error('TEST_DATABASE_URL ausente en tests.env');
 
-// Import compiled modules using pathToFileURL
+// Prueba de punta a punta: levanta simulador, IA y gateway sobre bases desechables
+// y recorre los casos E2E-01 a E2E-08. Usa los módulos ya compilados en dist/.
 const simulatorConfigMod = await import(
   pathToFileURL(join(repoRoot, 'apps/simulator/dist/config.js')).href
 );
@@ -86,18 +87,18 @@ let clinicalDb,
 const testResults = [];
 
 try {
-  // 1. Clinical DB setup
+  // 1. Base clínica desechable
   clinicalDb = simulatorDbMod.openDatabase(clinicalDbUri.href);
   await simulatorDbMod.migrate(clinicalDb);
   await simulatorSeedMod.seedDatabase(clinicalDb, 'http://127.0.0.1:1');
 
-  // Insert Operator in clinical DB
+  // Se crea el operador que usará el gateway en la base clínica
   await clinicalDb.query(
     'INSERT INTO qc_demo_operador(id,auth_issuer,auth_subject,email,nombre) VALUES($1::uuid,$2,$1::text,$3,$4) ON CONFLICT DO NOTHING',
     [simulatorTypesMod.PATIENTS.A, issuer, 'operator@example.test', 'Operador Sintético'],
   );
 
-  // 2. Clinical Simulator Server
+  // 2. Servidor del simulador clínico
   const clinicalConfig = simulatorConfigMod.readConfig({
     APP_ENV: 'demo',
     DATABASE_URL: clinicalDbUri.href,
@@ -120,7 +121,7 @@ try {
   clinicalConfig.publicBaseUrl = `http://127.0.0.1:${clinicalPort}`;
   console.log(`>>> Clinical Simulator listening on 127.0.0.1:${clinicalPort}`);
 
-  // 3. AI Simulator Server
+  // 3. Servidor de la IA simulada
   const aiConfig = simulatorConfigMod.readConfig({
     APP_ENV: 'demo',
     DATABASE_URL: clinicalDbUri.href,
@@ -142,11 +143,11 @@ try {
   aiPort = aiServer.address().port;
   console.log(`>>> AI Simulator listening on 127.0.0.1:${aiPort}`);
 
-  // 4. Gateway DB setup
+  // 4. Base desechable del gateway
   gatewayDb = gatewayDbMod.openDatabase(gatewayDbUri.href);
   await gatewayMigrateMod.migrate(gatewayDb);
 
-  // 5. Gateway Server
+  // 5. Servidor del gateway
   const gatewayConfig = gatewayConfigMod.readConfig({
     APP_ENV: 'demo',
     GATEWAY_PORT: '3001',
@@ -175,7 +176,7 @@ try {
   gatewayPort = gatewayServer.address().port;
   console.log(`>>> Gateway listening on 127.0.0.1:${gatewayPort}`);
 
-  // Sessions for A and B
+  // Sesiones de los pacientes A y B
   const sessionA = await simulatorAuthMod.issueSession(clinicalDb, clinicalConfig, 'A');
   const sessionB = await simulatorAuthMod.issueSession(clinicalDb, clinicalConfig, 'B');
   const tokenA = sessionA.access_token;
@@ -184,7 +185,7 @@ try {
 
   console.log(`>>> Testing E2E cases against Gateway 127.0.0.1:${gatewayPort}`);
 
-  // E2E-01: JWT A -> gateway -> auth/me clínico real
+  // E2E-01: con el JWT de A, el gateway consulta auth/me en el simulador clínico real
   {
     const res = await fetch(
       `http://127.0.0.1:${gatewayPort}/api/gateway/dispositivo/sesiones?limit=10`,
@@ -210,13 +211,13 @@ try {
     }
   }
 
-  // E2E-02: Alta/listado/rotación/revocación dispositivo por gateway
+  // E2E-02: registrar, listar, rotar y revocar un dispositivo a través del gateway
   {
     const installationId = randomUUID();
     const tokenPush1 = `ExpoPushToken[synthetic-token-${randomUUID()}]`;
     const tokenPush2 = `ExpoPushToken[synthetic-token-${randomUUID()}]`;
 
-    // Alta como A
+    // A registra su dispositivo
     const altaRes = await fetch(
       `http://127.0.0.1:${gatewayPort}/api/gateway/dispositivo/push-token`,
       {
@@ -238,7 +239,7 @@ try {
     const sessionId = altaBody.sesion?.id;
     const sessionVersion = altaBody.sesion?.version ?? 1;
 
-    // Listar como A
+    // A ve su dispositivo
     const listARes = await fetch(
       `http://127.0.0.1:${gatewayPort}/api/gateway/dispositivo/sesiones?limit=10`,
       {
@@ -250,7 +251,7 @@ try {
       ? listABody.items.some((i) => i.instalacion_id === installationId)
       : false;
 
-    // Listar como B (aislamiento)
+    // B no debe ver el dispositivo de A
     const listBRes = await fetch(
       `http://127.0.0.1:${gatewayPort}/api/gateway/dispositivo/sesiones?limit=10`,
       {
@@ -262,7 +263,7 @@ try {
       ? listBBody.items.some((i) => i.instalacion_id === installationId)
       : false;
 
-    // Rotar token
+    // Se cambia el token del dispositivo
     const rotRes = await fetch(
       `http://127.0.0.1:${gatewayPort}/api/gateway/dispositivo/push-token`,
       {
@@ -282,7 +283,7 @@ try {
       },
     );
 
-    // Revocar
+    // Se da de baja el dispositivo
     const delRes = await fetch(
       `http://127.0.0.1:${gatewayPort}/api/gateway/dispositivo/sesiones/${sessionId}`,
       {
@@ -305,9 +306,9 @@ try {
     });
   }
 
-  // E2E-03: Recordatorio -> dispatcher controlado -> ticket/receipt -> acuse
+  // E2E-03: un recordatorio pasa por el despachador, recibe ticket y recibo, y luego se confirma
   {
-    // Crear recordatorio
+    // Se crea el recordatorio
     const reminderId = randomUUID();
     const recRes = await fetch(`http://127.0.0.1:${gatewayPort}/api/gateway/recordatorios`, {
       method: 'POST',
@@ -328,7 +329,7 @@ try {
       }),
     });
 
-    // Insertar dispositivo activo para paciente A en BD del gateway
+    // Se deja un dispositivo activo de A en la base del gateway
     const deviceId = randomUUID();
     const instId = randomUUID();
     await gatewayDb.query(
@@ -336,7 +337,7 @@ try {
       [deviceId, patientIdA, instId, 'ExpoPushToken[e2e-fake-token]'],
     );
 
-    // Ejecutar Dispatcher con Fake PushProvider
+    // Se ejecuta el despachador con un proveedor de push falso
     const sentPushes = [];
     const fakeProvider = {
       async send(token, data) {
@@ -356,12 +357,12 @@ try {
     const reservedCount = await dispatcher.reserve();
     const sentCount = await dispatcher.tick();
 
-    // Avanzar reloj simulado 20 minutos para superar el umbral de maduración de recibos (15 minutos)
+    // Se adelanta el reloj 20 minutos: los recibos solo se consultan pasados 15 minutos
     simulatedNow = new Date('2026-10-31T12:20:00Z');
     const receiptsCount = await dispatcher.receipts();
     const dispatchSummary = { reservedCount, sentCount, receiptsCount };
 
-    // Acuse desde gateway usando formato canónico de ocurrencia: <reminder_id>:1:<YYYY-MM-DD>:<HHMM>
+    // Se confirma el aviso con el identificador de ocurrencia: <reminder_id>:1:<YYYY-MM-DD>:<HHMM>
     const ackOccurrenceId = `${reminderId}:1:2026-10-31:0900`;
     const ackRes = await fetch(
       `http://127.0.0.1:${gatewayPort}/api/gateway/notificaciones/acuses`,
@@ -394,7 +395,7 @@ try {
     });
   }
 
-  // E2E-04: Consulta de chat por gateway hacia IA real del simulador
+  // E2E-04: una pregunta del chat pasa por el gateway y llega a la IA del simulador
   {
     const chatRes = await fetch(`http://127.0.0.1:${gatewayPort}/api/gateway/chatbot/consulta`, {
       method: 'POST',
@@ -417,7 +418,7 @@ try {
     });
   }
 
-  // E2E-05: Perfil inactivo de A deniega en gateway; B conserva acceso
+  // E2E-05: si el perfil de A queda inactivo, el gateway lo rechaza; B sigue entrando
   {
     await clinicalDb.query(
       "UPDATE qc_demo_paciente SET perfil = jsonb_set(perfil, '{activo}', 'false'::jsonb) WHERE id=$1",
@@ -438,7 +439,7 @@ try {
       },
     );
 
-    // Restaurar
+    // Se deja el perfil de A como estaba
     await clinicalDb.query(
       "UPDATE qc_demo_paciente SET perfil = jsonb_set(perfil, '{activo}', 'true'::jsonb) WHERE id=$1",
       [patientIdA],
@@ -453,9 +454,9 @@ try {
     });
   }
 
-  // E2E-06: Clínica/IA detenida SOLO en el harness
+  // E2E-06: qué pasa si la IA se cae (solo se detiene la de esta prueba)
   {
-    // Detenemos temporalmente el servidor de IA
+    // Se detiene un momento el servidor de IA
     await new Promise((res) => aiServer.close(res));
 
     const chatFailRes = await fetch(
@@ -479,11 +480,11 @@ try {
     });
   }
 
-  // E2E-07: Reiniciar gateway sobre la misma DB desechable conserva datos
+  // E2E-07: al reiniciar el gateway sobre la misma base, los datos siguen ahí
   {
     await new Promise((res) => gatewayServer.close(res));
 
-    // Reiniciar servidor gateway contra la misma base
+    // Se reinicia el gateway apuntando a la misma base
     const gwAppRestarted = gatewayAppMod.createApp(gatewayConfig, gatewayDb);
     const restartedServer = createServer(gwAppRestarted);
     restartedServer.listen(0, '127.0.0.1');
@@ -508,7 +509,7 @@ try {
     });
   }
 
-  // E2E-08: Publicación Swagger/backend -> GET contractual
+  // E2E-08: lo publicado en Swagger se puede leer con el GET del contrato
   {
     const categoryName = 'Categoría E2E Verificada';
     const prepRes = await fetch(
@@ -526,7 +527,7 @@ try {
       },
     );
 
-    // Comprobar que en GET contractual se procesa la consulta de categorías
+    // El GET del contrato debe responder la consulta por categorías
     const catRes = await fetch(
       `http://127.0.0.1:${clinicalPort}/api/v1/contenido-educativo/categorias`,
       {
@@ -550,7 +551,7 @@ try {
   if (clinicalDb) await clinicalDb.end();
   if (gatewayDb) await gatewayDb.end();
 
-  // Drop disposable databases
+  // Se borran las bases desechables
   console.log('>>> Dropping disposable databases...');
   await adminDb.query(`DROP DATABASE IF EXISTS ${clinicalDbName};`);
   await adminDb.query(`DROP DATABASE IF EXISTS ${gatewayDbName};`);

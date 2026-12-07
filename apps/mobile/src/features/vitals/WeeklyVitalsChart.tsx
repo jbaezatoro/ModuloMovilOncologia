@@ -216,7 +216,7 @@ const PLOT_TOP = 26;
 const PLOT_HEIGHT = 128;
 const FEVER = '#E11D48';
 
-/** Segmento entre dos puntos, dibujado con una vista rotada (sin dependencias nativas). */
+/** Línea entre dos puntos, dibujada con una vista girada (sin librerías nativas). */
 function LineSegment({
   x1,
   y1,
@@ -297,7 +297,7 @@ export function WeeklyVitalsChart({ records }: WeeklyVitalsChartProps) {
   const [selectedDayIso, setSelectedDayIso] = useState<string | null>(null);
   const [chartWidth, setChartWidth] = useState(0);
 
-  // Generar los últimos 7 días calendario hasta hoy
+  // Los últimos 7 días, hasta hoy
   const weekDays = useMemo<DayData[]>(() => {
     const result: DayData[] = [];
     const today = getCivilPartsInTimeZone(new Date().toISOString()).civilDate;
@@ -412,7 +412,7 @@ export function WeeklyVitalsChart({ records }: WeeklyVitalsChartProps) {
 
   return (
     <InfoCard>
-      {/* Selector de Métrica */}
+      {/* Elegir qué signo ver */}
       <View style={styles.metricTabs}>
         {METRIC_TABS.map((tab) => (
           <Pressable
@@ -430,13 +430,13 @@ export function WeeklyVitalsChart({ records }: WeeklyVitalsChartProps) {
         ))}
       </View>
 
-      {/* Título de la métrica y escala de eje Y */}
+      {/* Nombre del signo y escala del eje vertical */}
       <View style={styles.chartHeader}>
         <Text style={styles.chartTitle}>{config.title}</Text>
         <Text style={styles.scaleText}>{config.axisScale}</Text>
       </View>
 
-      {/* Leyenda diferenciada */}
+      {/* Leyenda */}
       <View style={styles.legendRow}>
         {metric === 'bp' ? (
           <>
@@ -493,7 +493,7 @@ export function WeeklyVitalsChart({ records }: WeeklyVitalsChartProps) {
         accessible={false}
         onLayout={(event) => setChartWidth(event.nativeEvent.layout.width)}
       >
-        {/* Capa visual: cuadrícula, referencias, líneas y puntos (TalkBack lee las columnas). */}
+        {/* Parte que se ve: cuadrícula, líneas de referencia y puntos (TalkBack lee las columnas). */}
         <View
           style={[StyleSheet.absoluteFill, styles.plotLayer]}
           pointerEvents="none"
@@ -569,8 +569,8 @@ export function WeeklyVitalsChart({ records }: WeeklyVitalsChartProps) {
                   <Text
                     key={`valor-${day.dateIso}`}
                     numberOfLines={1}
-                    // La etiqueta es visual (el valor se lee en la columna accesible y en la tabla);
-                    // con letra grande se achica para caber en vez de cortarse con «…».
+                    // La etiqueta es solo visual (TalkBack lee el valor en la columna y en la tabla);
+                    // con letra grande se achica para caber, en vez de cortarse con «…».
                     adjustsFontSizeToFit
                     minimumFontScale={0.6}
                     style={[
@@ -590,7 +590,7 @@ export function WeeklyVitalsChart({ records }: WeeklyVitalsChartProps) {
             : null}
         </View>
 
-        {/* Columnas táctiles por día (mínimo 48 dp de ancho). */}
+        {/* Una columna que se puede tocar por cada día (mínimo 48 dp de ancho). */}
         {weekDays.map((day) => {
           const stats = calculateDailyMetricStats(day.records, metric);
           const hasData = stats.count > 0;
@@ -647,7 +647,7 @@ export function WeeklyVitalsChart({ records }: WeeklyVitalsChartProps) {
         })}
       </View>
 
-      {/* Detalle del día seleccionado si hay tomas */}
+      {/* Detalle del día elegido, si tiene mediciones */}
       {selectedDay && selectedDay.records.length > 0 ? (
         <View style={styles.selectedDayBox}>
           <Text style={styles.selectedDayTitle}>
@@ -683,7 +683,7 @@ export function WeeklyVitalsChart({ records }: WeeklyVitalsChartProps) {
         </View>
       ) : null}
 
-      {/* Botón para alternar tabla accesible */}
+      {/* Botón para mostrar u ocultar la tabla */}
       <Pressable
         accessibilityRole="button"
         accessibilityLabel={
@@ -702,7 +702,7 @@ export function WeeklyVitalsChart({ records }: WeeklyVitalsChartProps) {
         />
       </Pressable>
 
-      {/* Tabla accesible de 7 días */}
+      {/* Tabla de los 7 días (también para TalkBack) */}
       {showTable ? (
         <View style={styles.accessibleTable}>
           {weekDays.map((d) => {
@@ -831,7 +831,7 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['theme']['colors'])
       marginVertical: theme.spacing.sm,
     },
     plotLayer: {
-      // Por encima del resaltado del día seleccionado; no recibe toques.
+      // Va encima del día marcado y no recibe toques.
       zIndex: 1,
     },
     gridLine: {

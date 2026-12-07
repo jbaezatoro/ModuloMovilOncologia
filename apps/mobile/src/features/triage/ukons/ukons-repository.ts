@@ -22,9 +22,9 @@ export interface UkonsHistoryItem {
 const OUTCOMES: readonly UkonsOutcome[] = ['green', 'amber', 'red', 'emergency'];
 
 /**
- * Evaluaciones UKONS guardadas solo en este teléfono, sin enviarse al servidor. Cada una es una
- * fotografía inmutable (la tabla rechaza UPDATE) con las respuestas, el resultado y la versión.
- * El resultado se recalcula al guardar: nunca se confía en uno armado por la pantalla.
+ * Evaluaciones UKONS guardadas solo en este teléfono, no se envían al servidor. Cada una es una
+ * copia que no se puede cambiar (la tabla rechaza UPDATE), con las respuestas, el resultado y la
+ * versión. El resultado se vuelve a calcular al guardar: nunca se usa uno armado por la pantalla.
  */
 export function createUkonsRepository(db: SqlConnection, scope: UkonsScope) {
   if (!scope.patientId || !scope.environment)
@@ -46,7 +46,7 @@ export function createUkonsRepository(db: SqlConnection, scope: UkonsScope) {
           [id],
         );
         if (old) {
-          // Reintento idempotente del mismo guardado; cualquier otra coincidencia es un error.
+          // Es el mismo guardado repetido, así que no pasa nada; cualquier otro choque es un error.
           if (old.paciente_id !== scope.patientId || old.environment !== scope.environment)
             throw new Error('La evaluación pertenece a otro contexto.');
           if (old.snapshot_json !== snapshot)

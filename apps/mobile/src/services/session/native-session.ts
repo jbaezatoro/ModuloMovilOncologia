@@ -84,13 +84,13 @@ async function getOrCreateInstallationId(): Promise<string> {
       return existing;
     }
   } catch {
-    // Si la lectura en almacenamiento seguro falla, continuar
+    // Si no se puede leer del almacén seguro, se sigue y se crea uno nuevo
   }
   const fresh = Crypto.randomUUID();
   try {
     await SecureStore.setItemAsync(INSTALLATION_KEY, fresh);
   } catch {
-    // Si la persistencia falla, retornar el identificador válido en memoria
+    // Si no se puede guardar, igual se usa el identificador que está en memoria
   }
   return fresh;
 }
@@ -118,7 +118,7 @@ export async function registerNativePush(
   });
   const current = await Notifications.getPermissionsAsync();
   const ask = shouldRequestNotificationPermission(current, userInitiated, autoPermissionRequested);
-  // Se marca antes de esperar: otro registro automático simultáneo ya no vuelve a pedirlo.
+  // Se anota antes de esperar, para que otro registro automático al mismo tiempo no lo vuelva a pedir.
   if (ask && !userInitiated) autoPermissionRequested = true;
   const permission = ask ? await Notifications.requestPermissionsAsync() : current;
   if (!permission.granted)

@@ -31,7 +31,7 @@ def extract(archive, destination, identity):
         manifest = json.load(bundle.extractfile(manifest_member))
         if manifest.get("release_id") != identity or manifest.get("revision") != identity[:40]:
             raise ValueError("Archive identity differs from the workflow")
-        # Manually write regular files: no archive ownership, permissions or links are applied.
+        # Los archivos se escriben a mano para no copiar del paquete dueños, permisos ni enlaces.
         for member in members:
             target = root.joinpath(*PurePosixPath(member.name).parts)
             if member.isdir():
@@ -41,8 +41,8 @@ def extract(archive, destination, identity):
                 with bundle.extractfile(member) as source, target.open("xb") as output:
                     import shutil
                     shutil.copyfileobj(source, output)
-                # Release files contain public configuration only. Container users must
-                # read bind-mounted files even when deployment uses umask 077.
+                # Estos archivos solo tienen configuración pública. Se dejan legibles porque los
+                # contenedores deben poder leerlos aunque el despliegue use umask 077.
                 target.chmod(0o644)
         for directory in root.rglob('*'):
             if directory.is_dir():

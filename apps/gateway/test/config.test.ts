@@ -74,14 +74,14 @@ describe('Validated gateway configuration', () => {
       CLINICAL_API_URL: 'https://clinical.example.test',
       AI_API_URL: 'https://ai.example.test',
     };
-    // HS256 con clave compartida, aunque se declare una clave de cursor propia.
+    // Con HS256 (clave compartida) se rechaza aunque se declare una clave de cursor propia.
     expect(() =>
       testConfig({
         ...production,
         GATEWAY_CURSOR_KEY: 'synthetic-cursor-key-minimum-32-chars-long',
       }),
     ).toThrow('AUTH_ALLOWED_ALGORITHM');
-    // Con ES256 y JWKS, sin GATEWAY_CURSOR_KEY no hay respaldo.
+    // Con ES256 y JWKS, si falta GATEWAY_CURSOR_KEY no hay otra clave que usar.
     expect(() =>
       testConfig({
         ...production,

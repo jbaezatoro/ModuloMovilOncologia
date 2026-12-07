@@ -113,10 +113,10 @@ describe('OccurrenceScheduler', () => {
       { now, zonaHoraria: 'America/Santiago', ventanaDias: 14 },
     );
 
-    // No debe haber ninguna ocurrencia de la medicación inactiva
+    // No debe haber ningún aviso del medicamento inactivo
     expect(result.seleccionadas.some((c) => c.recordatorioId === 'rule-inactive')).toBe(false);
 
-    // La medicación activa solo debe tener ocurrencias entre 2026-10-15 y 2026-10-17
+    // El medicamento activo solo debe tener avisos entre el 2026-10-15 y el 2026-10-17
     const fechasActiva = result.seleccionadas
       .filter((c) => c.recordatorioId === 'rule-active')
       .map((c) => c.fechaCivilLocal);
@@ -125,7 +125,7 @@ describe('OccurrenceScheduler', () => {
   });
 
   it('aplica el límite de 128 trabajos y reporta truncamiento y reglas afectadas', () => {
-    // 10 horas diarias por 14 días = 140 ocurrencias generadas
+    // 10 horarios al día por 14 días = 140 avisos
     const now = new Date('2026-10-13T00:00:00Z');
     const horas = [
       '07:00',
@@ -161,7 +161,7 @@ describe('OccurrenceScheduler', () => {
 
   it('maneja conversiones en America/Santiago deterministamente', () => {
     const utcIso = civilToUtcIso(2026, 10, 15, 9, 0, 'America/Santiago');
-    // En octubre en Chile el huso horario es UTC-3 (horario de verano de Chile)
+    // En octubre Chile está en UTC-3 (horario de verano)
     expect(utcIso).toBe('2026-10-15T12:00:00.000Z');
   });
 
@@ -179,20 +179,20 @@ describe('OccurrenceScheduler', () => {
       ventanaDias: 14,
     });
 
-    // Debe producir exactamente 14 ocurrencias (1 por día, descartando el día 14 a las 21:00 que supera finDeVentana a las 10:00)
+    // Deben salir exactamente 14 avisos (1 por día; el del día 14 a las 21:00 queda fuera porque la ventana termina a las 10:00)
     expect(result.seleccionadas).toHaveLength(14);
   });
 
   it('desplaza hora inexistente en cambio de horario de primavera (06-sept-2026 00:30 a 01:00 válido)', () => {
     // El 6 de septiembre de 2026 a medianoche, los relojes saltan de 23:59:59 a 01:00:00 (UTC-3)
-    // 00:30 no existe en America/Santiago. El plan exige desplazarse al siguiente minuto válido (01:00:00 local = 04:00:00Z)
+    // Las 00:30 no existen ese día en Chile. Se pasa al primer minuto que sí existe (01:00 local = 04:00Z)
     const shiftedUtc = civilToUtcIso(2026, 9, 6, 0, 30, 'America/Santiago');
     expect(shiftedUtc).toBe('2026-09-06T04:00:00.000Z');
   });
 
   it('resuelve deterministamente horas repetidas en cambio de horario de otoño', () => {
     // El primer fin de semana de abril de 2026, los relojes retroceden 1 hora (de UTC-3 a UTC-4)
-    // Una regla en el horario repetido debe generar una ocurrencia única y determinista
+    // Un recordatorio en la hora que se repite debe dar un solo aviso, siempre el mismo
     const rule = fakeRule({
       diasSemana: [6, 7], // Sábado y Domingo
       horasMinutos: ['23:30'],
@@ -212,7 +212,7 @@ describe('OccurrenceScheduler', () => {
 
   it('excluye ocurrencias que caen exactamente en el límite superior de la ventana (scheduledUtcIso === finDeVentanaIso)', () => {
     // Si now es exactamente a las 08:00 del 13 de octubre en Santiago (11:00 UTC)
-    // El fin de ventana a los 14 días cae exactamente a las 08:00 del 27 de octubre en Santiago (11:00 UTC)
+    // La ventana de 14 días termina justo a las 08:00 del 27 de octubre en Chile (11:00 UTC)
     const now = new Date('2026-10-13T11:00:00.000Z');
     const rule = fakeRule({
       diasSemana: [1, 2, 3, 4, 5, 6, 7],
@@ -226,8 +226,8 @@ describe('OccurrenceScheduler', () => {
     });
 
     // 14 días después: la ocurrencia del 27 de octubre a las 08:00 cae exactamente en finDeVentanaIso.
-    // El plan establece < finDeVentana, por lo que NO debe incluirse la ocurrencia del día 27.
-    // Días incluidos: 14 al 26 de octubre (13 días = 13 ocurrencias, ya que el día 13 a las 08:00 ya pasó respecto a now).
+    // El plan establece < finDeVentana, por lo que no debe incluirse la ocurrencia del día 27.
+    // Días que entran: del 14 al 26 de octubre (13 días = 13 avisos, porque el 13 a las 08:00 ya pasó).
     const fechas = result.seleccionadas.map((c) => c.fechaCivilLocal);
     expect(fechas).not.toContain('2026-10-27');
     expect(result.seleccionadas).toHaveLength(13);

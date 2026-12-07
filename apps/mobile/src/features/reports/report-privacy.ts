@@ -2,11 +2,11 @@ import type { ReportData } from '../../data/local/reports/report-types';
 import type { GenerateReportParams } from './report-template';
 
 /**
- * Política de privacidad común del PDF, el Excel y su lectura accesible (decisión del 24-11-2026):
- * el reporte identifica al paciente con nombre y RUT para que el equipo tratante lo archive en la
- * ficha correcta; el correo, el código de vinculación y los identificadores internos nunca salen
- * del teléfono. El archivo solo sale cuando el paciente pulsa «Compartir», tras un aviso.
- * El texto libre es del paciente y debe revisarse antes de compartir.
+ * Reglas de privacidad del PDF, del Excel y de su versión para TalkBack:
+ * el reporte lleva el nombre y el RUT del paciente para que el equipo tratante lo guarde en la
+ * ficha correcta. El correo, el código de vinculación y los identificadores internos nunca salen
+ * del teléfono. El archivo solo sale cuando el paciente toca «Compartir», después de un aviso.
+ * Lo que el paciente escribió con sus palabras debe revisarse antes de compartir.
  */
 export function shareableReportSnapshot<T extends ReportData | GenerateReportParams>(data: T): T {
   return {

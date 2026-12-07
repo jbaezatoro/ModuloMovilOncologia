@@ -15,7 +15,7 @@ import { useIdentity } from '../access/SessionScreens';
 import { useClinicalSyncSummary } from './ClinicalSyncNotice';
 import { syncPresentation } from './sync-presentation';
 
-/** Estado integrado en Inicio; no ocupa espacio fijo sobre las otras pantallas. */
+/** El estado se muestra dentro de Inicio; no ocupa espacio fijo encima de las otras pantallas. */
 export function RecordsStatusCard({ details = false }: { details?: boolean }) {
   const { snapshot, data, session } = useIdentity();
   const { summary } = useClinicalSyncSummary();
@@ -23,7 +23,7 @@ export function RecordsStatusCard({ details = false }: { details?: boolean }) {
   const [error, setError] = useState<string | null>(null);
   const model = syncPresentation(snapshot, summary);
   const shown = model ? model.title + '|' + model.message : null;
-  // Un fallo anterior deja de ser cierto en cuanto cambia el estado (por ejemplo, al reconectar).
+  // Un error anterior deja de valer apenas cambia el estado (por ejemplo, al volver internet).
   useEffect(() => setError(null), [shown]);
   if (!model) return null;
   async function act() {
@@ -96,7 +96,7 @@ const capturedFormat = new Intl.DateTimeFormat('es-CL', {
   minute: '2-digit',
 });
 
-/** Registros apartados por un error técnico, con las dos decisiones que puede tomar el paciente. */
+/** Registros que quedaron aparte por un error técnico, con las dos opciones que tiene el paciente. */
 export function SetAsideRecords() {
   const local = useOptionalLocalData();
   const store = local?.clinicalStore;

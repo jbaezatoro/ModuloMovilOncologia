@@ -6,13 +6,13 @@ const fs = require('fs');
 const path = require('path');
 
 /**
- * Expo Config Plugin para asegurar que los activos de Mozilla PDF.js
- * se incorporen de forma reproducible en el proyecto Android en:
- * 1. Durante 'expo prebuild' (copia directa al directorio de assets nativo).
- * 2. Durante la ejecución de Gradle (tarea 'copyPdfJsAssets' conectada a preBuild).
+ * Plugin de Expo que copia los archivos de Mozilla PDF.js al proyecto Android, en dos momentos:
+ * 1. Al correr 'expo prebuild', directo a la carpeta de assets nativa.
+ * 2. Al compilar con Gradle, con la tarea 'copyPdfJsAssets' que corre antes de preBuild.
+ * Así los archivos siempre están, aunque se compile sin pasar por prebuild.
  */
 function withPdfJsAssets(config) {
-  // 1. Hook para 'expo prebuild': copia desde assets/pdfjs hacia android/app/src/main/assets/pdfjs
+  // 1. En 'expo prebuild', copia assets/pdfjs a android/app/src/main/assets/pdfjs
   config = withDangerousMod(config, [
     'android',
     async (modConfig) => {
@@ -32,7 +32,7 @@ function withPdfJsAssets(config) {
     },
   ]);
 
-  // 2. Hook para 'app/build.gradle': tarea reproducible para Gradle puro y CI limpio
+  // 2. En 'app/build.gradle', tarea que hace la misma copia al compilar solo con Gradle o en un CI limpio
   config = withAppBuildGradle(config, (modConfig) => {
     let buildGradle = modConfig.modResults.contents;
     const marker = '// QuimioCare: Copy PDF.js assets into Android assets';

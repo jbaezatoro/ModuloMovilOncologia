@@ -184,7 +184,7 @@ export function createEproRepository(
             old.definition.form.codigo !== definition.form.codigo
           )
             continue;
-          // Se permite realizar más de un seguimiento al día si el paciente lo requiere
+          // El paciente puede responder más de un seguimiento al día si lo necesita
           if (old.definition.form.id === formId) {
             draft = old;
             return;
@@ -216,7 +216,7 @@ export function createEproRepository(
     async save(id: string, answers: Record<string, AnswerValue>, section: string) {
       assert();
       let result: EproDraft | undefined;
-      // JSON roundtrip prevents caller mutations while the SDK transaction waits for its lock.
+      // Se copia con JSON para que quien llamó no pueda cambiar los datos mientras se espera la transacción.
       const immutable = JSON.parse(canonical(answers)) as Record<string, AnswerValue>;
       await db.transaction(async (tx) => {
         const current = await get(tx, draftKey(id));

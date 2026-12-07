@@ -80,8 +80,8 @@ export default function TabsLayout() {
             tabBarActiveBackgroundColor: appTheme.colors.primaryContainer,
             tabBarLabelPosition: 'below-icon',
             tabBarAllowFontScaling: true,
-            // Una sola línea que se achica lo justo para caber: con letra grande, cortar a mitad de
-            // palabra («Medicion/es», «Formu/lario») dificultaba la lectura.
+            // El nombre va en una sola línea y se achica lo justo para caber. Con letra grande se cortaba
+            // a mitad de palabra («Medicion/es», «Formu/lario») y costaba leerlo.
             tabBarLabel: ({ color, children }) => (
               <Text
                 numberOfLines={1}

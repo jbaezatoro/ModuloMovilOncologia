@@ -125,7 +125,7 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 type HostNode = { props?: Record<string, unknown>; children?: (HostNode | string)[] | null };
-// El ScrollView lleva el RefreshControl como elemento React en sus props: se omite al serializar.
+// El ScrollView trae el RefreshControl dentro de sus props, se deja fuera al convertirlo a texto.
 function treeText() {
   return JSON.stringify(screen.toJSON(), (key, value) =>
     key === 'refreshControl' ? undefined : value,
@@ -197,7 +197,7 @@ describe('Agenda compartida: interfaz confirmada', () => {
     await screen.findByDisplayValue('Mi registro diario');
     expect(screen.getByText('Todos los días')).toBeTruthy();
 
-    // Seleccionar preset Lun a Vie
+    // Elegir la opción rápida «Lun a Vie»
     await fireEvent.press(screen.getByRole('button', { name: 'Seleccionar lunes a viernes' }));
     expect(screen.getByText('Lunes a viernes (días hábiles)')).toBeTruthy();
 
@@ -297,8 +297,8 @@ describe('Agenda compartida: interfaz confirmada', () => {
       (mockData as { devices: unknown }).devices = null;
     }
   });
-  // Caso real del Redmi 13C (prueba 1b): si el permiso se rechaza al instalar, el teléfono no llega a
-  // asociarse al servidor y no existe coordinador ni cobertura; el aviso debe aparecer igual.
+  // Caso real del Redmi 13C: si el permiso se rechaza al instalar, el teléfono no queda
+  // registrado en el servidor y no hay agenda, el aviso debe aparecer igual.
   it('sin coordinador de agenda, con el permiso rechazado en Android, muestra el aviso', async () => {
     (mockData as { agendaCoordinator: unknown }).agendaCoordinator = null;
     mockPermissionState.mockResolvedValue({
@@ -384,7 +384,7 @@ describe('Agenda compartida: interfaz confirmada', () => {
       Object.defineProperty(AppState, 'currentState', { configurable: true, value: 'active' });
       await act(async () => tick());
       await waitFor(() => expect(mockRefresh).toHaveBeenCalledTimes(1));
-      // Al salir de la pantalla se detiene la consulta periódica.
+      // Al salir de la pantalla se deja de consultar cada 30 s.
       expect(id).toBeTruthy();
       await cleanup();
       const ids = setTimer.mock.calls.flatMap(([, ms], i) =>

@@ -34,7 +34,7 @@ export type AnswerValidationResult = {
 };
 
 /**
- * Valida un valor individual según el tipo y la configuración de la pregunta.
+ * Revisa una respuesta según el tipo y la configuración de su pregunta.
  */
 export function validateQuestionValue(
   question: ValidatableQuestion,
@@ -67,7 +67,7 @@ export function validateQuestionValue(
         }
       }
 
-      // Regla de opción excluyente basada en la configuración médica (esExcluyente)
+      // Una opción excluyente (esExcluyente) no puede ir junto a otras
       const exclusiveOptions = validOptions.filter((o) => o.esExcluyente);
       for (const excl of exclusiveOptions) {
         if (value.includes(excl.valor) && value.length > 1) {
@@ -75,7 +75,7 @@ export function validateQuestionValue(
         }
       }
 
-      // Compatibilidad si la configuración no marcó esExcluyente pero la opción es 'ninguna'
+      // Formularios antiguos: 'ninguna' se trata como excluyente aunque no esté marcada
       if (exclusiveOptions.length === 0 && value.includes('ninguna') && value.length > 1) {
         return 'La opción «Ninguna» no puede combinarse con otras opciones.';
       }
@@ -111,11 +111,11 @@ export function validateQuestionValue(
 }
 
 /**
- * Valida funcionalmente un conjunto de respuestas frente a un formulario clínico.
- * - Rechaza cualquier clave ajena a la definición.
- * - Evalúa visibilidad: sólo las preguntas visibles son exigidas como obligatorias.
- * - Si rejectHiddenAnswers está activo, rechaza respuestas para preguntas ocultas.
- * - Valida tipos y coherencia de cada respuesta presente.
+ * Revisa todas las respuestas de un formulario clínico:
+ * - No acepta respuestas a preguntas que no están en el formulario.
+ * - Solo exige las preguntas obligatorias que están visibles.
+ * - Con rejectHiddenAnswers, tampoco acepta respuestas a preguntas ocultas.
+ * - Cada respuesta debe tener el tipo y los valores correctos.
  */
 export function validateFormAnswers(
   form: ValidatableForm,
@@ -128,14 +128,14 @@ export function validateFormAnswers(
     validQuestionMap.set(q.id, q);
   }
 
-  // 1. Rechazar claves ajenas a la definición del formulario
+  // 1. No se aceptan preguntas que no son del formulario
   for (const key of Object.keys(answers)) {
     if (!validQuestionMap.has(key)) {
       errors[key] = `La clave '${key}' no pertenece a la definición de este cuestionario.`;
     }
   }
 
-  // Resolver visibilidad de preguntas en base a las respuestas
+  // Qué preguntas se ven según lo respondido
   const visibleQuestionIds = computeVisibleQuestions(
     form.preguntas.map((q) => ({
       preguntaId: q.id,
@@ -144,13 +144,13 @@ export function validateFormAnswers(
     answers,
   );
 
-  // 2. Validar cada pregunta de la definición
+  // 2. Se revisa cada pregunta del formulario
   for (const question of form.preguntas) {
     const isVisible = visibleQuestionIds.has(question.id);
     const value = answers[question.id];
     const isPresent = value !== undefined && value !== null;
 
-    // Determinar si representa ausencia para su tipo específico
+    // ¿La respuesta cuenta como vacía para este tipo de pregunta?
     const isBlankText = typeof value === 'string' && value.trim().length === 0;
     const isEmptyArray = Array.isArray(value) && value.length === 0;
 
@@ -176,11 +176,11 @@ export function validateFormAnswers(
         continue;
       }
     } else {
-      // Si es opcional y no está presente
+      // Opcional y sin responder
       if (!isPresent) {
         continue;
       }
-      // Si es opcional y es texto en blanco o array vacío
+      // Opcional con texto en blanco o sin opciones marcadas
       if (question.tipo === 'text' && isBlankText) {
         continue;
       }
@@ -189,7 +189,7 @@ export function validateFormAnswers(
       }
     }
 
-    // 3. Validación de coherencia y tipos para cualquier respuesta presente
+    // 3. Toda respuesta que venga debe tener el tipo y valores correctos
     const typeError = validateQuestionValue(question, value);
     if (typeError) {
       errors[question.id] = typeError;
@@ -203,8 +203,8 @@ export function validateFormAnswers(
 }
 
 /**
- * Normaliza las respuestas antes de persistirlas, descartando respuestas opcionales vacías
- * y ordenando arrays de selecciones múltiples.
+ * Ordena las respuestas antes de guardarlas: quita las opcionales vacías y ordena las
+ * selecciones múltiples.
  */
 export function normalizeFormAnswers(
   form: ValidatableForm,
@@ -251,7 +251,7 @@ export function normalizeFormAnswers(
 }
 
 /**
- * Convierte registros de `pregunta_cache` al formato validable.
+ * Convierte las filas de `pregunta_cache` al formato que usa la validación.
  */
 export function toValidatableQuestions(questions: FormQuestionRecord[]): ValidatableQuestion[] {
   return questions.map((q) => {
@@ -283,7 +283,7 @@ export function toValidatableQuestions(questions: FormQuestionRecord[]): Validat
 }
 
 /**
- * Convierte registros de `pregunta_cache` al formato validable y valida las respuestas.
+ * Convierte las filas de `pregunta_cache` y valida las respuestas con ellas.
  */
 export function validateFormQuestionsRecords(
   questions: FormQuestionRecord[],
@@ -299,7 +299,7 @@ export function validateFormQuestionsRecords(
 }
 
 /**
- * Normaliza respuestas a partir de registros de `pregunta_cache`.
+ * Ordena las respuestas usando las filas de `pregunta_cache`.
  */
 export function normalizeFormQuestionsRecords(
   questions: FormQuestionRecord[],
@@ -317,8 +317,8 @@ export function normalizeFormQuestionsRecords(
 }
 
 /**
- * Normaliza y compara dos conjuntos de respuestas para verificar igualdad semántica de contenido.
- * Descarta valores nulos, indefinidos o vacíos, recorta espacios en textos y ordena arrays de selecciones.
+ * Dice si dos grupos de respuestas dicen lo mismo. Antes de comparar quita los valores vacíos,
+ * recorta los espacios de los textos y ordena las selecciones.
  */
 export function areAnswersEqual(
   a: Record<string, unknown> | null | undefined,
@@ -360,9 +360,9 @@ export function areAnswersEqual(
 }
 
 /**
- * Alterna una opción en una selección múltiple respetando la exclusividad (esExcluyente):
- * - Si se selecciona una opción con esExcluyente: true, se desmarcan todas las demás.
- * - Si se selecciona otra opción, se desmarca cualquier opción excluyente previamente activa.
+ * Marca o desmarca una opción de selección múltiple, respetando las excluyentes (esExcluyente):
+ * - Al marcar una excluyente, se desmarcan todas las demás.
+ * - Al marcar otra opción, se desmarca la excluyente si estaba marcada.
  */
 export function toggleMultipleChoiceValue(
   currentValues: string[],

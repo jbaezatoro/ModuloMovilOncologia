@@ -353,7 +353,7 @@ describe('HomeScreen UI tests (Bloque 2)', () => {
 
     await render(<HomeScreen />);
 
-    // Muestra texto exacto acordado
+    // Muestra el texto exacto que se acordó
     expect(screen.getByText('Android no permite mostrar notificaciones.')).toBeTruthy();
 
     const openSettingsBtn = screen.getByRole('button', { name: 'Abrir ajustes' });
@@ -368,7 +368,7 @@ describe('HomeScreen UI tests (Bloque 2)', () => {
   });
 
   it('no filtra el saludo del paciente A mientras se carga el perfil del paciente B', () => {
-    // Caso de función pura durante la carga
+    // Caso de la función sola mientras carga
     const greetingDuringTransition = resolveHomeGreeting({
       loadingProfile: true,
       profile: {
@@ -383,7 +383,7 @@ describe('HomeScreen UI tests (Bloque 2)', () => {
     expect(greetingDuringTransition).toBe('Hola, te damos la bienvenida');
     expect(greetingDuringTransition).not.toContain('Paciente A');
 
-    // Caso de perfil en memoria con paciente_id desalineado
+    // Caso de un perfil en memoria que es de otro paciente_id
     const greetingDesync = resolveHomeGreeting({
       loadingProfile: false,
       profile: {

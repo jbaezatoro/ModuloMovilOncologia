@@ -90,7 +90,7 @@ describe('descargas y recursos educativos offline', () => {
       ),
     ).rejects.toThrow();
 
-    // 8. Paciente inexistente debe fallar restricción de clave foránea
+    // 8. Un paciente que no existe debe fallar por la llave foránea
     await expect(
       database.run(
         `INSERT INTO descarga (paciente_id, contenido_id, ruta_local, estado, fecha_descarga, formato)
@@ -98,7 +98,7 @@ describe('descargas y recursos educativos offline', () => {
       ),
     ).rejects.toThrow(/FOREIGN KEY/i);
 
-    // PRAGMA foreign_key_check no debe reportar violaciones
+    // PRAGMA foreign_key_check no debe encontrar problemas
     expect(await database.all('PRAGMA foreign_key_check')).toHaveLength(0);
   });
 
@@ -130,7 +130,7 @@ describe('descargas y recursos educativos offline', () => {
     expect(viewed?.visualizada).toBe(1);
     expect(viewed?.visualizada_en).toBeTruthy();
 
-    // Re-guardar o actualizar descarga previa debe reiniciar visualizada a 0 y visualizada_en a null
+    // Volver a guardar una descarga debe dejar visualizada en 0 y visualizada_en en null
     await repoA.saveDownload({
       contenido_id: 'edu-prep-sesion',
       ruta_local: '/documentos/recursos_educativos/pacienteA/edu-prep-sesion-v2.md',
@@ -154,7 +154,7 @@ describe('descargas y recursos educativos offline', () => {
     const repoA = createPatientRepository(database, patientA, ids());
     const repoB = createPatientRepository(database, patientB, ids());
 
-    // Directorio temporal emulando Paths.document/recursos_educativos/{paciente_id}
+    // Carpeta temporal que imita Paths.document/recursos_educativos/{paciente_id}
     const tempBase = harness.createTempDir('quimiocare-fs-');
 
     const dirA = join(tempBase, 'recursos_educativos', patientA);
@@ -175,7 +175,7 @@ describe('descargas y recursos educativos offline', () => {
     expect(await repoA.download('edu-compartido')).not.toBeNull();
     expect(await repoB.download('edu-compartido')).not.toBeNull();
 
-    // Paciente A elimina su recurso físico y registro en SQLite
+    // Paciente A borra su archivo y su fila en SQLite
     unlinkSync(fileA);
     await repoA.removeDownload('edu-compartido');
 
@@ -183,7 +183,7 @@ describe('descargas y recursos educativos offline', () => {
     expect(await repoA.download('edu-compartido')).toBeNull();
     expect(existsSync(fileA)).toBe(false);
 
-    // Paciente B conserva íntegro su registro en SQLite y su archivo físico
+    // Paciente B mantiene intactos su fila en SQLite y su archivo
     const bRecord = await repoB.download('edu-compartido');
     expect(bRecord).not.toBeNull();
     expect(bRecord?.contenido_id).toBe('edu-compartido');
@@ -195,17 +195,17 @@ describe('descargas y recursos educativos offline', () => {
     const database = open();
     await migrateDatabase(database);
 
-    // Pre-insertar únicamente Paciente A (simulando estado existente de migración previa)
+    // Pre-insertar solo Paciente A (simulando estado existente de migración previa)
     await database.run(
       `INSERT INTO paciente_cache (paciente_id, nombre, email, rut, obtenido_en)
        VALUES (?, 'Paciente A Preexistente', 'a.pre@test.com', '1-1', '2026-09-01T00:00:00Z')`,
       [patientA],
     );
 
-    // Ejecutar el seeder
+    // Cargar los datos de ejemplo
     await seedPatientContextIfEmpty(database, patientA, patientB);
 
-    // Paciente A conserva sus datos preexistentes (INSERT OR IGNORE no sobreescribe)
+    // Paciente A mantiene los datos que ya tenía (INSERT OR IGNORE no los pisa)
     const repoA = createPatientRepository(database, patientA, ids());
     const profileA = await repoA.profile();
     expect(profileA?.nombre).toBe('Paciente A Preexistente');
@@ -215,7 +215,7 @@ describe('descargas y recursos educativos offline', () => {
     const profileB = await repoB.profile();
     expect(profileB?.nombre).toBe('Paciente B de Prueba');
 
-    // Segunda ejecución del seeder no duplica ni falla
+    // Cargarlos por segunda vez no duplica nada ni falla
     await seedPatientContextIfEmpty(database, patientA, patientB);
     const countA = await database.first<{ total: number }>(
       'SELECT count(*) as total FROM paciente_cache WHERE paciente_id = ?',
@@ -251,7 +251,7 @@ describe('copias educativas y descargas locales', () => {
       ruta_local: 'file:///data/user/0/recursos_educativos/B/edu-bienestar_1.md',
     });
 
-    // Verificación de aislamiento A vs B
+    // Revisar que A y B no ven los datos del otro
     const downloadsA = await repoA.downloads();
     const downloadsB = await repoB.downloads();
     expect(downloadsA).toHaveLength(1);
@@ -275,7 +275,7 @@ describe('copias educativas y descargas locales', () => {
     expect(viewedA?.visualizada).toBe(1);
     expect(viewedA?.visualizada_en).not.toBeNull();
 
-    // Actualización con nueva ruta atómica (ON CONFLICT DO UPDATE)
+    // Actualizar con una ruta nueva en un solo paso (ON CONFLICT DO UPDATE)
     await repoA.saveDownload({
       contenido_id: 'edu-alimentacion',
       ruta_local: 'file:///data/user/0/recursos_educativos/A/edu-alimentacion_2.md',
@@ -284,7 +284,7 @@ describe('copias educativas y descargas locales', () => {
     expect(updatedA?.ruta_local).toBe(
       'file:///data/user/0/recursos_educativos/A/edu-alimentacion_2.md',
     );
-    // Debe resetear visualizada a 0 tras la actualización
+    // Después de actualizar, visualizada debe volver a 0
     expect(updatedA?.visualizada).toBe(0);
 
     // Eliminación
@@ -343,14 +343,14 @@ describe('copias educativas y descargas locales', () => {
       throw new Error('Fallo simulado en SQLite');
     };
 
-    // 4. Manejo de error: se elimina el archivo nuevo y se conserva el viejo
+    // 4. Ante el error: se borra el archivo nuevo y se mantiene el anterior
     try {
       await dbSaveOperation();
     } catch {
       unlinkSync(newFilePath);
     }
 
-    // Comprobación: el archivo previo no se perdió y el nuevo no quedó huérfano
+    // Revisar que el archivo anterior sigue y que el nuevo no quedó suelto sin fila
     expect(existsSync(oldFilePath)).toBe(true);
     expect(readFileSync(oldFilePath, 'utf-8')).toBe('Contenido previo');
     expect(existsSync(newFilePath)).toBe(false);

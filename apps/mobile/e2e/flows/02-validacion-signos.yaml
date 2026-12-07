@@ -1,5 +1,5 @@
-# Ingresa una temperatura fuera de rango sin dolor ENA: la app debe mostrar los dos errores y no
-# guardar nada (RNF de validación de entradas; el dolor ENA es obligatorio).
+# Escribe una temperatura fuera de rango y no marca el dolor ENA, la app debe mostrar los dos
+# errores y no guardar nada (el dolor ENA es obligatorio).
 appId: cl.ubiobio.quimiocare
 name: Validación del registro de signos vitales
 tags: [humo, signos]

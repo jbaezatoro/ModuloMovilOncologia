@@ -1,4 +1,4 @@
-# Guarda un signo vital sintético y comprueba que el servidor confirma la recepción.
+# Guarda un signo vital de prueba y revisa que el servidor confirme que lo recibió.
 # A diferencia de los demás flujos, GUARDA un registro en la cuenta en uso: por eso lleva la
 # etiqueta guarda-datos y la suite normal lo excluye (ver config.yaml y README.md).
 # Los valores son datos de prueba dentro de los rangos que la app acepta, no umbrales clínicos.

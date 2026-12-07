@@ -216,7 +216,7 @@ export class AgendaClient {
       if (intent.kind === 'replace') return this.recoverReplace(intent);
       throw error;
     }
-    // The ACK is already durable even if the follow-up snapshot is temporarily unavailable.
+    // La confirmación ya quedó guardada aunque la lectura de la agenda que viene después falle por ahora.
     try {
       await this.synchronize();
     } catch {

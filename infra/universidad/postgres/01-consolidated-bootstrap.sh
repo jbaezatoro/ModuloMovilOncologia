@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# PostgreSQL entrypoint: NEW volume only. No secret defaults and no password rotation.
+# Prepara PostgreSQL la primera vez, solo con un volumen NUEVO.
+# No trae contraseñas por defecto ni las cambia después.
 set -euo pipefail
 for name in POSTGRES_USER POSTGRES_DB QC_ADMIN_PASSWORD QC_REPLICA_PASSWORD QC_GATEWAY_PASSWORD QC_STORAGE_PASSWORD; do
  [[ -n "$(printenv "$name")" ]] || { echo "Missing $name" >&2; exit 1; }

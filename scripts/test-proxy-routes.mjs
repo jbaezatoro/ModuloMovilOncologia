@@ -1,4 +1,5 @@
-// Real HTTP routing against both production Nginx configs; isolated Docker container only.
+// Prueba las rutas HTTP reales de las dos configuraciones Nginx de producción,
+// siempre dentro de un contenedor Docker aislado.
 import assert from 'node:assert/strict';
 import { createServer, request } from 'node:http';
 import { mkdtemp, readFile, writeFile, rm } from 'node:fs/promises';
@@ -47,7 +48,7 @@ const nginx = versions.nginx.image + ':' + versions.nginx.tag + '@' + versions.n
 try {
   for (const filename of ['gateway', 'simulator']) {
     let source = await readFile('infra/universidad/proxy/' + filename + '.conf', 'utf8');
-    // Distinguish upstream selection as well as rewritten paths.
+    // Cada servicio falso responde con su nombre, para saber a cuál llegó la petición y con qué ruta.
     for (const [svc, p] of [
       ['qc-clinical', 3002],
       ['qc-ai', 3003],
@@ -90,7 +91,7 @@ try {
       .at(-1);
   const clinical = 'http://127.0.0.1:' + hostPort(8018),
     gateway = 'http://127.0.0.1:' + hostPort(8019);
-  // Reproduce Parra: HTTPS is terminated outside and the assigned prefix is stripped.
+  // Imita el servidor Parra: el HTTPS lo resuelve otro equipo antes, y el prefijo asignado ya viene quitado.
   institution = createServer((req, res) => {
     const prefix = req.url.startsWith('/quimiocare-backend/')
       ? '/quimiocare-backend'
@@ -114,7 +115,7 @@ try {
       const r = await fetch(gateway + '/healthz');
       if (r.ok) break;
     } catch {
-      /* container starting */
+      /* el contenedor todavía está arrancando */
     }
     if (attempt === 29) throw Error('Proxy startup timed out');
     await new Promise((resolve) => setTimeout(resolve, 200));
@@ -265,7 +266,7 @@ try {
       'Streaming must reach the client before the upstream ends',
     );
     while (!(await reader.read()).done) {
-      /* drain isolated test stream */
+      /* se descarta lo que llegue del flujo de prueba */
     }
   }
   console.log(
@@ -276,7 +277,7 @@ try {
   try {
     execFileSync('docker', ['stop', name], { stdio: 'pipe' });
   } catch {
-    /* never started */
+    /* el contenedor nunca llegó a arrancar */
   }
   await new Promise((resolve) => server.close(resolve));
   await rm(temp, { recursive: true, force: true });

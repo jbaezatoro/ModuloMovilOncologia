@@ -20,7 +20,10 @@ export function utf8Length(value: string) {
   }
   return count;
 }
-/** Called inside the same durable transaction as SAVE/observation; never called on a draft or provider ticket. */
+/**
+ * Se llama dentro de la misma transacción que guarda la toma o la observación. Nunca se llama
+ * por un borrador ni porque el proveedor de push diga que envió algo.
+ */
 export async function enqueueOperational(
   tx: SqlConnection,
   scope: OperationalScope,

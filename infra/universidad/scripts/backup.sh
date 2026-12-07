@@ -51,19 +51,21 @@ mkdir "$out"
 "$ENGINE" exec "$DATABASE_CONTAINER" pg_dump -U "$DATABASE_USER" -Fc "$CLINICAL_DATABASE" > "$out/source.dump"
 "$ENGINE" exec "$DATABASE_CONTAINER" pg_dump -U "$DATABASE_USER" -Fc "$GATEWAY_DATABASE" > "$out/gateway.dump"
 mkdir "$out/media"
-# Read rootless UID-mapped files in their user namespace. Backup copies belong to
-# the host operator; restore assigns the application UID again in the NEW target.
+# Los archivos de los contenedores tienen otro dueño (Podman sin root), así que se leen desde
+# su espacio de usuario. La copia queda a nombre del operador; al restaurar se le devuelve
+# el dueño de la aplicación en el destino NUEVO.
 "${media_command[@]}" cp -a --no-preserve=ownership "$MEDIA_ROOT/educacion" "$out/media/educacion"
 if [[ -f "$HOME/quimiocare/current/manifest.json" ]]; then cp "$HOME/quimiocare/current/manifest.json" "$out/release.json"; fi
 printf 'version=2\nsource=%s\ngateway=%s\nmode=writers-stopped\n' "$CLINICAL_DATABASE" "$GATEWAY_DATABASE" > "$out/manifest.txt"
-# checksums.sha256 is explicitly excluded from its own input.
+# checksums.sha256 no se incluye a sí mismo en la lista de sumas.
 # shellcheck disable=SC2094
 (cd "$out"; find . -type f ! -name checksums.sha256 -print0 | sort -z | xargs -0 sha256sum > checksums.sha256)
 echo "Snapshot confirmed: $out"
-# Rotation (decision 26-11-2026): keep the newest $KEEP confirmed snapshots. Only directories
-# named like a snapshot that hold manifest.txt and checksums.sha256 count; partial snapshots,
-# links and foreign folders are never touched, and neither is the snapshot just created.
-# A failed removal is reported but does not fail the deployment. Off-site copies are out of scope.
+# Rotación: se guardan solo los $KEEP respaldos completos más nuevos.
+# Cuenta como respaldo una carpeta con nombre de respaldo que tenga manifest.txt y
+# checksums.sha256. Nunca se tocan respaldos incompletos, enlaces, carpetas ajenas ni el
+# respaldo recién creado. Si un borrado falla se avisa, pero el despliegue sigue.
+# Las copias fuera del servidor quedan fuera de este script.
 previous=()
 for dir in "$BACKUP_ROOT"/*; do
  name=${dir##*/}

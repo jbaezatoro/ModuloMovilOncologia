@@ -16,12 +16,12 @@ export type TeardownResult = {
   success: boolean;
   cancelledPatientId: string | null;
   pendingNotificationsCount: number;
-  /** Operaciones que no terminaron dentro del límite de espera; el cierre siguió igual. */
+  /** Operaciones que no alcanzaron a terminar en el tiempo de espera, el cierre siguió igual. */
   unfinishedOperations: number;
   error?: string;
 };
 
-/** Tiempo máximo que el cierre espera a las operaciones en curso antes de borrar la sesión. */
+/** Lo más que espera el cierre a que terminen las operaciones en curso antes de borrar la sesión. */
 export const DRAIN_TIMEOUT_MS = 10_000;
 
 export type NotificationOpenStatus =
@@ -183,7 +183,8 @@ export class PatientContextManager {
       return this.activeTeardownPromise;
     }
 
-    // --- FASE 1: TRANSICIÓN INMEDIATA (< 1 segundo, RNF-05 local) ---
+    // --- FASE 1: CAMBIO INMEDIATO (menos de 1 segundo) ---
+    // La app deja de mostrar al paciente que sale y lo redirige, sin esperar nada.
     this.contextEpoch += 1;
     const currentEpoch = this.contextEpoch;
     const outgoingPatientId = this.patientId;
@@ -192,33 +193,33 @@ export class PatientContextManager {
     this.patientId = null;
     this.sessionAdapter.cancelRequests?.();
 
-    // Cancelar descargas masivas en curso para el paciente saliente de inmediato.
-    // Esto asegura que la descarga se interrumpa tras completar el archivo que
-    // esté en vuelo y no comience los siguientes, permitiendo que el drenaje
-    // no espere la cola completa y que funcione incluso si Educación está desmontada.
+    // Se cancela al tiro cualquier descarga masiva del paciente que sale: termina el archivo
+    // que está bajando y no empieza los siguientes. Así el cierre no espera toda la cola,
+    // y funciona aunque la pantalla de Educación ya no esté abierta.
     if (outgoingPatientId) {
       cancelActiveBulkDownload(outgoingPatientId);
     }
 
-    // Invalidar asistente en vuelo y limpiar memoria
+    // Se descarta la respuesta pendiente del asistente y se limpia su memoria
     this.assistantController.abort();
     this.assistantController.setContext(null, this.contextEpoch);
 
-    // Limpiar intenciones de notificación pendientes y dedupe
+    // Se olvidan los avisos tocados que estaban pendientes y la lista de duplicados
     this.pendingNotificationIntent = null;
     this.inFlightNotifications.clear();
     this.completedNotifications.clear();
 
     this.notify();
 
-    // Redirección inmediata según motivo de salida
+    // Se redirige al tiro, según por qué se cerró la sesión
     if (reason === 'session_required') {
       this.router.replace('/acceso?motivo=sesion_requerida');
     } else {
       this.router.replace('/acceso');
     }
 
-    // --- FASE 2: DRENAJE SEGURO OBSERVABLE ---
+    // --- FASE 2: CIERRE ORDENADO EN SEGUNDO PLANO ---
+    // Se espera a que terminen las escrituras en curso y luego se limpia todo.
     let resolveTeardown!: (res: TeardownResult) => void;
     const teardownPromise = new Promise<TeardownResult>((resolve) => {
       resolveTeardown = resolve;
@@ -233,9 +234,9 @@ export class PatientContextManager {
         let unfinishedOperations = 0;
 
         try {
-          // 1. Aguardar que concluyan las operaciones atómicas en curso sin truncarlas, con un
-          // límite: una operación colgada no puede impedir que se borren las credenciales. Sus
-          // solicitudes ya se cancelaron en la fase 1 y la base se cierra al terminar el cierre.
+          // 1. Se espera a que terminen las operaciones en curso, sin cortarlas a la mitad, pero con
+          // un límite: una operación pegada no puede impedir que se borren las credenciales. Sus
+          // peticiones ya se cancelaron en la fase 1 y la base se cierra al final.
           if (this.activeOperations > 0) {
             let timer: ReturnType<typeof setTimeout> | undefined;
             let resolveDrain!: () => void;
@@ -252,7 +253,7 @@ export class PatientContextManager {
             unfinishedOperations = this.activeOperations;
           }
 
-          // 2. Cancelar agenda nativa del paciente saliente con el coordinador activo y limpiar notificaciones
+          // 2. Se cancelan los avisos programados en el teléfono para el paciente que sale
           if (this.cancelNotifications) {
             await this.cancelNotifications().catch(() => undefined);
           }
@@ -275,7 +276,7 @@ export class PatientContextManager {
             }
           }
 
-          // 3. Limpiar identidad en el adaptador de sesión
+          // 3. Se borra la identidad de la sesión
           try {
             await this.sessionAdapter.logout();
           } catch (sessionErr) {
@@ -358,13 +359,14 @@ export class PatientContextManager {
   ): Promise<NotificationOpenResult> {
     let attemptToken: number | null = null;
 
-    // 1. Verificación centralizada de deduplicación
+    // 1. Si este aviso ya se abrió o se está abriendo, es un duplicado
     if (dedupeKey) {
       if (this.completedNotifications.has(dedupeKey) || this.inFlightNotifications.has(dedupeKey)) {
         return { status: 'duplicate', navigated: false };
       }
       attemptToken = ++this.nextNotificationAttemptToken;
-      // Registrar el procesamiento en vuelo con su token único ANTES de cualquier await
+      // Se anota que este intento está en curso ANTES de cualquier await, para que otro
+      // toque del mismo aviso lo vea como duplicado
       this.inFlightNotifications.set(dedupeKey, attemptToken);
     }
 
@@ -374,7 +376,7 @@ export class PatientContextManager {
     const currentId = this.patientId;
 
     try {
-      // Si el contexto está en cierre, o no hay paciente activo, o no coincide con el payload
+      // Si la sesión se está cerrando, no hay paciente activo o el aviso es de otro paciente
       if (this.isClosing || !currentId || currentId !== payload.pacienteId) {
         if (dedupeKey && !this.isClosing && this.contextEpoch === startEpoch) {
           this.pendingNotificationIntent = {
@@ -391,7 +393,7 @@ export class PatientContextManager {
       }
 
       if (!this.database) {
-        // Base de datos aún no disponible es una condición transitoria
+        // Que la base todavía no esté abierta es algo pasajero: se puede reintentar
         status = 'transient_failure';
         return { status, navigated: false };
       }
@@ -420,7 +422,7 @@ export class PatientContextManager {
         return { status, navigated: false, error: dbErr };
       }
 
-      // Comprobar si el contexto cambió o está en proceso de cierre durante la consulta
+      // Mientras se consultaba, ¿cambió el paciente o empezó un cierre?
       if (this.patientId !== currentId || this.contextEpoch !== startEpoch || this.isClosing) {
         status = 'discarded';
         return { status, navigated: false };
@@ -450,7 +452,7 @@ export class PatientContextManager {
         return { status, navigated: false, error: dbErr };
       }
 
-      // Comprobar nuevamente tras la actualización en SQLite
+      // Se vuelve a revisar después de escribir en SQLite
       if (this.patientId !== currentId || this.contextEpoch !== startEpoch || this.isClosing) {
         status = 'discarded';
         return { status, navigated: false };
@@ -470,12 +472,13 @@ export class PatientContextManager {
       status = 'transient_failure';
       return { status, navigated: false, error: unexpectedErr };
     } finally {
-      // 1. Liberar inFlight ÚNICAMENTE si la reserva registrada sigue siendo la de este intento específico
+      // 1. Se quita la marca «en curso» solo si sigue siendo la de este intento (otro más nuevo
+      // pudo haberla reemplazado)
       if (dedupeKey && attemptToken !== null) {
         if (this.inFlightNotifications.get(dedupeKey) === attemptToken) {
           this.inFlightNotifications.delete(dedupeKey);
         }
-        // 2. Marcar como completado ÚNICAMENTE tras navegación exitosa en el contexto vigente
+        // 2. Se marca como abierto solo si navegó bien y el paciente sigue siendo el mismo
         if (
           navigatedSuccessfully &&
           this.contextEpoch === startEpoch &&
@@ -485,7 +488,7 @@ export class PatientContextManager {
         }
       }
 
-      // 3. Gestión de intención pendiente:
+      // 3. Qué hacer con el aviso pendiente:
       if (dedupeKey) {
         const isContextStillValid =
           !this.isClosing &&
@@ -493,8 +496,8 @@ export class PatientContextManager {
           this.patientId === payload.pacienteId;
 
         if (status === 'transient_failure' && isContextStillValid) {
-          // Si ocurrió un fallo transitorio y el contexto sigue vigente,
-          // registrar o conservar la intención pendiente para permitir reintentos posteriores.
+          // Si hubo un error pasajero y el paciente sigue siendo el mismo, el aviso
+          // queda guardado como pendiente para reintentarlo después.
           const existingId =
             this.pendingNotificationIntent?.dedupeKey === dedupeKey
               ? this.pendingNotificationIntent.id
@@ -510,15 +513,15 @@ export class PatientContextManager {
           isContextStillValid &&
           this.pendingNotificationIntent?.dedupeKey === dedupeKey
         ) {
-          // Si la apertura navegó con éxito en el contexto actual, retirar la intención pendiente
+          // Si se abrió bien, se borra el aviso pendiente
           this.pendingNotificationIntent = null;
         } else if (
           status === 'discarded' &&
           isContextStillValid &&
           this.pendingNotificationIntent?.dedupeKey === dedupeKey
         ) {
-          // Si el contexto sigue vigente y este intento descartó definitivamente la intención:
-          // Solo retirarla si la intención no ha sido reemplazada por una posterior.
+          // Si este intento descartó el aviso para siempre, se borra el pendiente,
+          // pero solo si no lo reemplazó otro aviso más nuevo.
           const isTargetIntentStillActive =
             targetIntentId !== undefined
               ? this.pendingNotificationIntent.id === targetIntentId

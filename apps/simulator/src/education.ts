@@ -2,7 +2,7 @@ import type { Database } from './db.js';
 import { ApiError } from './errors.js';
 import type { ObjectValue } from './types.js';
 
-// Must match the server-controlled PowerSync eligibility projection, never REST/RLS inheritance.
+// Debe coincidir con la columna de elegibilidad que usa PowerSync, que calcula el servidor.
 const ELIGIBLE = `activo=true AND categoria_habilitada=true AND categoria IS NOT NULL AND categoria ~ '[^[:space:]]'
   AND url IS NOT NULL AND url ~ '[^[:space:]]' AND (
   (tipo='imagen' AND archivo_mime IN ('image/png','image/jpeg') AND archivo_tamano_bytes>0
@@ -37,7 +37,7 @@ export async function listEducation(db: Database, query: ObjectValue) {
     );
   }
   const where = filters.join(' AND ');
-  // One statement provides the count and page from the same MVCC snapshot.
+  // Una sola consulta trae el total y la página, así ambos ven la base en el mismo momento.
   values.push(query.limit ?? 20, query.skip ?? 0);
   const result = await db.query<{ total: string; contenidos: ObjectValue[] }>(
     `
@@ -48,7 +48,7 @@ export async function listEducation(db: Database, query: ObjectValue) {
     values,
   );
   const row = result.rows[0]!;
-  // Aggregated timestamps are JSON strings; bigint values are JSON numbers.
+  // En el JSON, las fechas llegan como texto y los bigint como números.
   return { total: Number(row.total), contenidos: row.contenidos };
 }
 

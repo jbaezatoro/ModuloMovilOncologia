@@ -7,7 +7,9 @@ const SAFE_REQUEST_ID = /^[A-Za-z0-9._:-]{1,128}$/;
 const SAFE_DB_CODE = /^[0-9A-Z]{5}$/;
 const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
 
-/** Ruta sin parámetros y con los identificadores reemplazados, para no guardar IDs de pacientes. */
+/**
+ * Deja la ruta sin parámetros y con los identificadores tapados, para no guardar IDs de pacientes.
+ */
 function routeShape(url: string | undefined): string {
   return (url ?? '/')
     .split('?')[0]!
@@ -23,9 +25,9 @@ function errorType(cause: unknown): string {
 }
 
 /**
- * Registra en una línea JSON los errores 5xx. Igual que el gateway, usa una lista cerrada de
- * campos: nunca el mensaje del error ni el cuerpo de la solicitud, porque pueden traer datos del
- * paciente (por ejemplo, un error de PostgreSQL incluye los valores que chocaron).
+ * Escribe los errores 5xx en una línea JSON. Igual que el gateway, solo guarda una lista fija de
+ * campos, nunca el mensaje del error ni el cuerpo de la petición, porque pueden traer datos del
+ * paciente (un error de PostgreSQL, por ejemplo, incluye los valores que causaron el problema).
  */
 export function logServerError(
   write: LineWriter,
@@ -54,6 +56,6 @@ export function logServerError(
   try {
     write(JSON.stringify(entry) + '\n');
   } catch {
-    // El registro nunca debe impedir responder al cliente.
+    // Aunque falle el registro, igual hay que responderle al cliente.
   }
 }

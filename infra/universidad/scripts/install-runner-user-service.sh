@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Run after registering the runner as this same unprivileged user.
+# Deja el runner de GitHub como servicio del usuario.
+# Se corre después de registrar el runner con este mismo usuario sin privilegios.
 set -euo pipefail
 runner="$HOME/actions-runner-quimiocare"
 [[ -f "$runner/.runner" && -x "$runner/run.sh" ]] || { echo 'Register the runner first in ~/actions-runner-quimiocare' >&2; exit 1; }

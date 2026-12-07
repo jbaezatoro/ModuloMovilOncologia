@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Called by the main-only CI deployment, or explicitly by the authorized host operator.
+# Lo llama el despliegue del CI (solo desde main) o, a mano, el operador autorizado del servidor.
 set -euo pipefail
 umask 077
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
@@ -33,7 +33,8 @@ PY
 fi
 SIMULATOR_IMAGE=$(python3 "$SCRIPTS/release.py" "$RELEASE" --namespace "$NAMESPACE" --get simulator)
 GATEWAY_IMAGE=$(python3 "$SCRIPTS/release.py" "$RELEASE" --namespace "$NAMESPACE" --get gateway)
-# Pull serially before downtime. REGISTRY_AUTH_FILE is an ephemeral host file provisioned by CI.
+# Las imágenes se bajan una a una antes de detener nada, para acortar la caída.
+# REGISTRY_AUTH_FILE es un archivo temporal que deja el CI.
 podman pull "$SIMULATOR_IMAGE"
 podman pull "$GATEWAY_IMAGE"
 for image in $(python3 - "$RELEASE/infra/universidad/versions.json" <<'PY'
@@ -47,7 +48,8 @@ bash "$SCRIPTS/check-auth-before-deploy.sh" "$ENV" "$SIMULATOR_IMAGE" "$GATEWAY_
 if podman container exists qc-clinical; then
  DATABASE_CONTAINER=qc-postgres DATABASE_USER=postgres CLINICAL_DATABASE=qc_demo GATEWAY_DATABASE=qc_gateway_demo MEDIA_ROOT="$ROOT/media" BACKUP_ROOT="$ROOT/backups" RESUME_WRITERS=false bash "$SCRIPTS/backup.sh"
 fi
-# Keep writers stopped until migrations, file verification and readiness finish.
+# Los servicios que escriben quedan detenidos hasta terminar las migraciones,
+# la revisión de archivos y las pruebas de que todo responde.
 for unit in qc-worker qc-gateway qc-clinical qc-ai qc-powersync; do
  if systemctl --user cat "$unit.service" >/dev/null 2>&1; then timeout 45s systemctl --user stop "$unit.service"; fi
 done
@@ -72,7 +74,7 @@ fi
 systemctl --user daemon-reload
 systemctl --user start qc-postgres.service
 for attempt in {1..30}; do
- # The first initialization starts a socket-only temporary server. Wait for TCP.
+ # La primera vez PostgreSQL arranca un servidor temporal sin red; hay que esperar al de verdad (TCP).
  if podman exec qc-postgres pg_isready -h qc-postgres -U postgres; then break; fi
  [[ "$attempt" != 30 ]] || exit 1
  sleep 2
@@ -86,9 +88,11 @@ podman run --rm --pull=never --network qc-net --env-file "$ROOT/shared/env/gatew
 if [[ "$fresh" == t ]]; then podman run --rm --pull=never --network qc-net --env-file "$ROOT/shared/env/clinical.env" "$SIMULATOR_IMAGE" node apps/simulator/dist/seed.js; fi
 podman run --rm --pull=never --network qc-net --env-file "$ROOT/shared/env/clinical.env" "$SIMULATOR_IMAGE" node apps/simulator/dist/provision-evaluation.js
 podman exec -i qc-postgres psql -v ON_ERROR_STOP=1 -U postgres -d qc_demo < "$RELEASE/infra/universidad/postgres/02-setup-replication.sql"
-# Verify references before serving files. Run the host script inside the already-built Node image.
+# Antes de servir archivos se revisa que todo lo referenciado exista.
+# El script corre dentro de la imagen de Node ya construida.
 podman run --rm --pull=never --network qc-net --env-file "$ROOT/shared/env/clinical.env" --volume "$ROOT/media:/var/lib/quimiocare:ro,Z" "$SIMULATOR_IMAGE" node apps/simulator/scripts/verify-education.mjs
-# The release verifier is also exercised in disposable CI. Never delete or rebuild active sync storage here.
+# Esta revisión también se prueba en el CI con entornos desechables.
+# Aquí nunca se borra ni se rehace el almacenamiento de PowerSync en uso.
 if [[ "$JWKS_MODE" == distributed ]]; then
  systemctl --user restart qc-jwks.service
  systemctl --user enable --now qc-jwks-expiry.timer

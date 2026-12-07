@@ -3,9 +3,9 @@ import { PDF_VIEWER_CSP } from './pdf-viewer-security';
 /**
  * HTML del visor PDF basado en pdf.js.
  *
- * Con `base64Pdf` abre ese documento al cargar. Sin él, prepara pdf.js y su worker por
- * adelantado, avisa `READY` y espera `window.qcLoadPdf(base64)`: así el visor se carga
- * mientras el reporte todavía se está generando (RNF-06).
+ * Si recibe `base64Pdf`, abre ese documento al cargar. Si no, deja listos pdf.js y su worker,
+ * avisa `READY` y espera `window.qcLoadPdf(base64)`. Así el visor se carga mientras el
+ * reporte todavía se está creando.
  */
 export function buildPdfJsHtml(base64Pdf?: string): string {
   const initialStatus = base64Pdf ? 'Cargando reporte en PDF…' : 'Generando el reporte PDF…';

@@ -152,7 +152,7 @@ export function SpreadsheetReportViewer() {
         if (active) {
           setSheets(parsed);
           setPageIndex(0);
-          // Priorizar pestaña de Signos Vitales si existe
+          // Si existe, se abre primero la hoja de Signos vitales
           const vitalsIndex = parsed.findIndex((s) => s.name.toLowerCase().includes('vital'));
           if (vitalsIndex >= 0) {
             setActiveSheetIndex(vitalsIndex);
@@ -255,7 +255,7 @@ export function SpreadsheetReportViewer() {
 
   return (
     <DocumentScreen>
-      {/* Barra de herramientas superior */}
+      {/* Barra superior */}
       <View style={styles.toolbar}>
         <Pressable
           accessibilityRole="button"
@@ -396,7 +396,7 @@ export function SpreadsheetReportViewer() {
             </View>
           </Modal>
 
-          {/* Controles de paginación cuando una hoja tiene más de 50 filas */}
+          {/* Botones para cambiar de página cuando una hoja tiene más de 50 filas */}
           {totalPages > 1 ? (
             <View style={styles.paginationBar}>
               <Pressable
@@ -427,7 +427,7 @@ export function SpreadsheetReportViewer() {
             </View>
           ) : null}
 
-          {/* Cuadrícula de datos con scroll bidireccional y gutter # optimizado */}
+          {/* Tabla que se desplaza hacia el lado y hacia abajo, con la columna # */}
           <ScrollView
             horizontal
             nestedScrollEnabled
@@ -435,7 +435,7 @@ export function SpreadsheetReportViewer() {
             contentContainerStyle={{ width: tableWidth, alignItems: 'stretch' }}
           >
             <ScrollView nestedScrollEnabled style={[styles.verticalScroll, { width: tableWidth }]}>
-              {/* Fila de cabecera fija */}
+              {/* Encabezados de columna */}
               <View style={styles.tableHeaderRow}>
                 <View
                   style={[
@@ -459,7 +459,7 @@ export function SpreadsheetReportViewer() {
                 ))}
               </View>
 
-              {/* Filas de datos */}
+              {/* Filas */}
               {visibleRows.length > 0 ? (
                 visibleRows.map((row, rIdx) => {
                   const absoluteRowIndex = safePageIndex * ROWS_PER_PAGE + rIdx;

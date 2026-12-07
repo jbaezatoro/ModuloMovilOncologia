@@ -70,7 +70,8 @@ export class ClinicalConnector implements PowerSyncBackendConnector {
   async uploadTransaction(transaction: Pick<CrudTransaction, 'crud' | 'complete'>): Promise<void> {
     for (const operation of transaction.crud) await this.uploadOperation(operation);
     this.assertOwner();
-    // ACK/rejection is durable before removing any SDK operation, including partial batches.
+    // La confirmación o el rechazo se guardan antes de sacar la operación de la cola de PowerSync,
+    // también cuando el lote se envió a medias.
     await transaction.complete();
   }
   private async markPaused(command: ClinicalCommand, code: string, details: unknown) {
@@ -79,14 +80,15 @@ export class ClinicalConnector implements PowerSyncBackendConnector {
       [canonical({ code, details }), this.now(), command.id, this.scope.owner],
     );
   }
-  /** Una pausa de sesión detiene la cola: los registros siguientes fallarían por la misma causa. */
+  /** Si la sesión tiene un problema, se detiene toda la cola: los registros siguientes fallarían igual. */
   private async pause(command: ClinicalCommand, code: string, details: unknown): Promise<never> {
     await this.markPaused(command, code, details);
     throw new ClinicalUploadPaused(code);
   }
   /**
-   * Un error técnico afecta solo a este registro: se conserva pausado con su motivo, se retira de
-   * la cola del SDK y los registros siguientes continúan. Solo el paciente puede reintentarlo.
+   * Si el error es técnico, afecta solo a este registro: se guarda pausado con su motivo, se saca
+   * de la cola de PowerSync y los demás registros siguen enviándose. Solo el paciente puede
+   * volver a intentarlo.
    */
   private async setAside(command: ClinicalCommand, code: string, details: unknown) {
     await this.markPaused(command, code, details);
@@ -115,7 +117,7 @@ export class ClinicalConnector implements PowerSyncBackendConnector {
     if (command.status === 'pausado') {
       const session = storedSessionPause(command.error_json);
       if (session) throw new ClinicalUploadPaused(session);
-      // Apartado por un error técnico: no se reenvía hasta que el paciente lo reintente.
+      // Quedó aparte por un error técnico: no se vuelve a enviar hasta que el paciente lo pida.
       return;
     }
     const expected = {

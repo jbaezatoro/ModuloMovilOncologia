@@ -4,7 +4,7 @@ import { useAppTheme } from '../providers/ThemeProvider';
 import { theme } from '../theme';
 import { AppIcon } from './AppIcon';
 
-/** La información secundaria se consulta a petición; nunca oculta acciones urgentes. */
+/** Muestra información secundaria solo si el usuario la abre. Nunca se usa para esconder acciones urgentes. */
 export function DetailsDisclosure({
   title = 'Más información',
   children,

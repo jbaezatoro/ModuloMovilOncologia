@@ -28,7 +28,7 @@ describe('versioned operation boundary', () => {
     expect(operations).toHaveLength(37);
     expect(new Set(operations.map((op) => op.id)).size).toBe(37);
     expect(operations.filter((op) => op.service === 'clinical')).toHaveLength(17);
-    // Enmienda del 01-12-2026: la lectura propia continúa la numeración después del inventario.
+    // La operación de lectura nuestra sigue la numeración de la lista original.
     expect(findOperation('clinical', 'GET', '/api/v1/pacientes/me/signos-vitales')?.id).toBe(
       'C-17',
     );
@@ -54,7 +54,7 @@ describe('versioned operation boundary', () => {
       expect(op).toBeDefined();
       const result = validateResponse(op!.id, fixture.response_status, fixture.response);
       if (op!.id === 'C-11' || op!.id === 'C-13') {
-        // These upstream examples explicitly predate the required archivo_* publication metadata.
+        // Estos ejemplos del contrato original son anteriores a los campos archivo_* obligatorios.
         expect(result.valid).toBe(false);
         expect(result.errors.some((error) => error.keyword === 'required')).toBe(true);
       } else expect(result.errors).toEqual([]);

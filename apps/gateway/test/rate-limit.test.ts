@@ -18,7 +18,7 @@ describe('Balde de fichas por cuenta', () => {
     expect([1, 2, 3].map(() => limiter.take('a').allowed)).toEqual([true, true, true]);
     const blocked = limiter.take('a');
     expect(blocked.allowed).toBe(false);
-    // 3 por minuto: una ficha nueva cada 20 s.
+    // Con 3 por minuto, se recupera una ficha cada 20 s.
     expect(blocked.retryAfterSeconds).toBe(20);
     now = 20_000;
     expect(limiter.take('a').allowed).toBe(true);
@@ -94,7 +94,7 @@ describe('Límite de solicitudes en el gateway', () => {
 
   it('responde 429 con Retry-After y error contractual al superar el límite del asistente', async () => {
     const jwt = await token(randomUUID());
-    // La primera consulta pasa el límite (la IA de prueba no existe, así que falla por otra causa).
+    // La primera pregunta pasa el límite, después falla por otro motivo, porque en la prueba no hay IA.
     expect((await ask(jwt)).status).not.toBe(429);
     const limited = await ask(jwt);
     expect(limited.status).toBe(429);

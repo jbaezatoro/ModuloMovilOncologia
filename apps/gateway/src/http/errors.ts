@@ -43,7 +43,7 @@ export class GatewayError extends Error {
   constructor(
     readonly status: number,
     readonly code: ErrorCode,
-    /** Solo para 429: segundos sugeridos antes de reintentar (cabecera Retry-After). */
+    /** Solo para el error 429: cuántos segundos esperar antes de reintentar. */
     readonly retryAfterSeconds?: number,
   ) {
     super(messages[code]);

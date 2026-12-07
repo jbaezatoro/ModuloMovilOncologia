@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('..', import.meta.url));
 const read = (path) => readFileSync(root + path, 'utf8');
 
-/** Segundos de proxy_read_timeout de cada bloque `location` que atiende la API del gateway. */
+/** Lee cuántos segundos espera el proxy (proxy_read_timeout) en cada `location` que atiende la API del gateway. */
 function gatewayApiTimeouts(conf) {
   const blocks = [...conf.matchAll(/location\s+[^{]*api\/gateway\/[^{]*\{([^}]*)\}/g)];
   return blocks.map((block) => {

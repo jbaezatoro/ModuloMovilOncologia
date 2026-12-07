@@ -104,7 +104,7 @@ describe('validación de respuestas de cuestionarios médicos', () => {
   });
 
   it('valida tipos y opciones en preguntas opcionales contestadas', () => {
-    // Si la opcional tiene valor inválido (ej. no string o escala inválida)
+    // Si la opcional tiene un valor que no sirve (por ejemplo, no es texto o la escala está fuera de rango)
     const invalidOptional = {
       q1: 'nada',
       q2: 'un_poco',
@@ -230,11 +230,11 @@ describe('almacenamiento de borradores con adaptador y reemplazo seguro', () => 
     expect(loadedA?.respuestas.q1).toBe('nada');
     expect(loadedA?.completado).toBe(false);
 
-    // 3. Aislamiento por versión: v2.0 no debe cargar el borrador de v1.0
+    // 3. Separado por versión: la v2.0 no debe cargar el borrador de la v1.0
     const loadedV2 = await loadFormDraft(patientA, 'form-qlq30-muestra', '2.0', adapter, resolver);
     expect(loadedV2).toBeNull();
 
-    // 4. Aislamiento por paciente: Paciente B no ve el borrador de Paciente A
+    // 4. Separado por paciente: el Paciente B no ve el borrador del Paciente A
     const loadedB = await loadFormDraft(patientB, 'form-qlq30-muestra', '1.0', adapter, resolver);
     expect(loadedB).toBeNull();
 
@@ -274,7 +274,7 @@ describe('almacenamiento de borradores con adaptador y reemplazo seguro', () => 
     // Guardado inicial
     await saveFormDraft(initialDraft, adapter, resolver);
 
-    // Creamos un adaptador con fallo simulado en moveFile al reemplazar
+    // Adaptador que hace fallar moveFile al reemplazar
     let moveCount = 0;
     const faultyAdapter: FileStorageAdapter = {
       ...adapter,
@@ -286,8 +286,8 @@ describe('almacenamiento de borradores con adaptador y reemplazo seguro', () => 
       ensureDirectory: (p) => adapter.ensureDirectory(p),
       moveFile: async (src, dst, opts) => {
         moveCount++;
-        // El primer move es renombrar target a .bak
-        // El segundo move es mover .tmp a target (aquí simulamos error)
+        // El primer movimiento cambia el nombre del archivo a .bak
+        // El segundo mueve el .tmp al archivo final (aquí se simula el error)
         if (moveCount === 2) {
           throw new Error('Fallo simulado de E/S al reemplazar archivo destino.');
         }
@@ -308,7 +308,7 @@ describe('almacenamiento de borradores con adaptador y reemplazo seguro', () => 
       'Fallo simulado de E/S',
     );
 
-    // Verificar que el borrador inicial se restauró íntegramente
+    // Revisar que el borrador inicial volvió completo
     const restored = await loadFormDraft(patientA, 'form-esas-muestra', '1.0', adapter, resolver);
     expect(restored).not.toBeNull();
     expect(restored?.respuestas.esas_dolor).toBe(2);
@@ -321,7 +321,7 @@ describe('almacenamiento de borradores con adaptador y reemplazo seguro', () => 
     const resolver = (pId: string) => join(baseDir, pId, 'borradores');
     await adapter.ensureDirectory(patientDir);
 
-    // Escribir un archivo corrupto y un temporal abandonado
+    // Escribir un archivo dañado y un temporal que quedó abandonado
     writeFileSync(join(patientDir, 'corrupto_v1.0.json'), '{ invalid json ...', 'utf-8');
     writeFileSync(join(patientDir, 'form_abandonado.12345.tmp'), 'temporal no finalizado', 'utf-8');
 
@@ -329,7 +329,7 @@ describe('almacenamiento de borradores con adaptador y reemplazo seguro', () => 
     const drafts = await listPatientDrafts(patientA, adapter, resolver);
     expect(drafts).toEqual([]);
 
-    // El temporal abandonado debió ser limpiado automáticamente
+    // El temporal abandonado se debió borrar solo
     const files = await adapter.listDirectory(patientDir);
     expect(files.some((f) => f.endsWith('.tmp'))).toBe(false);
   });
@@ -349,14 +349,14 @@ describe('almacenamiento de borradores con adaptador y reemplazo seguro', () => 
       guardadoEn: '2026-10-06T12:00:00Z',
     };
 
-    // Simular estado posterior al movimiento de .json a .bak justo antes del cierre inesperado:
-    // Solo existe el archivo .bak y un .tmp no movido, pero NO existe el .json final
+    // Simular que la app se cerró justo después de mover el .json a .bak:
+    // Solo existe el archivo .bak y un .tmp no movido, pero no existe el .json final
     const bakFile = join(patientDir, 'form-esas-muestra_v1.0.bak');
     const tmpFile = join(patientDir, 'form-esas-muestra_v1.0.999.tmp');
     writeFileSync(bakFile, JSON.stringify(savedDraft, null, 2), 'utf-8');
     writeFileSync(tmpFile, 'contenido temporal no completado', 'utf-8');
 
-    // 1. loadFormDraft debe detectar el .bak huérfano, restaurarlo a .json y retornar los datos intactos
+    // 1. loadFormDraft debe encontrar el .bak suelto, devolverlo a .json y entregar los datos intactos
     const loaded = await loadFormDraft(patientA, 'form-esas-muestra', '1.0', adapter, resolver);
     expect(loaded).not.toBeNull();
     expect(loaded?.respuestas.esas_dolor).toBe(4);
@@ -382,7 +382,7 @@ describe('almacenamiento de borradores con adaptador y reemplazo seguro', () => 
       guardadoEn: '2026-10-06T14:00:00Z',
     };
 
-    // Dejar un .bak huérfano y un .tmp
+    // Dejar un .bak suelto y un .tmp
     writeFileSync(
       join(patientDir, 'form-qlq30-muestra_v1.0.bak'),
       JSON.stringify(savedDraft, null, 2),
@@ -390,7 +390,7 @@ describe('almacenamiento de borradores con adaptador y reemplazo seguro', () => 
     );
     writeFileSync(join(patientDir, 'incompleto.tmp'), 'residuo', 'utf-8');
 
-    // Listar borradores debe recuperar el respaldo a .json, limpiar el .tmp y devolver el borrador
+    // Listar borradores debe devolver el respaldo a .json, borrar el .tmp y entregar el borrador
     const drafts = await listPatientDrafts(patientA, adapter, resolver);
     expect(drafts).toHaveLength(1);
     expect(drafts[0].formularioId).toBe('form-qlq30-muestra');
@@ -444,7 +444,7 @@ describe('almacenamiento de borradores con adaptador y reemplazo seguro', () => 
       guardadoEn: '2026-10-06T15:00:00Z',
     };
 
-    // Debe abortar con error
+    // Debe detenerse con error
     await expect(saveFormDraft(updateAttempt, backupFailAdapter, resolver)).rejects.toThrow(
       'Fallo de permisos simulado al crear respaldo .bak',
     );
@@ -529,11 +529,11 @@ describe('almacenamiento de borradores con adaptador y reemplazo seguro', () => 
     const activeTmp = filesDuringPause.find((f) => f.endsWith('.tmp'));
     expect(activeTmp).toBeDefined();
 
-    // Ejecutar listPatientDrafts concurrentemente
+    // Ejecutar listPatientDrafts al mismo tiempo
     const draftsFound = await listPatientDrafts(patientA, adapter, resolver);
     expect(draftsFound).toHaveLength(0);
 
-    // Comprobar que listPatientDrafts NO eliminó el archivo .tmp en vuelo
+    // Comprobar que listPatientDrafts no eliminó el archivo .tmp en curso
     expect(await adapter.exists(activeTmp!)).toBe(true);
 
     // Reanudar el guardado
@@ -601,7 +601,7 @@ describe('almacenamiento de borradores con adaptador y reemplazo seguro', () => 
     // .json corrupto o truncado (ej. corte de energía a mitad de escritura)
     await adapter.writeText(jsonPath, '{"formularioId": "form-esas-muestra", "incompleto":');
 
-    // .bak válido y saludable
+    // .bak válido y sin daños
     const validDraft: MedicalFormDraft = {
       formularioId: 'form-esas-muestra',
       version: '1.0',
@@ -632,7 +632,7 @@ describe('almacenamiento de borradores con adaptador y reemplazo seguro', () => 
     const jsonPath = join(patientDir, 'form-esas-muestra_v1.0.json');
     const bakPath = join(patientDir, 'form-esas-muestra_v1.0.bak');
 
-    // .json parseable pero inválido: respuestas es null (typeof null === 'object')
+    // .json que se puede leer pero no sirve: respuestas es null (typeof null === 'object')
     const invalidJsonPayload = {
       formularioId: 'form-esas-muestra',
       version: '1.0',
@@ -654,7 +654,7 @@ describe('almacenamiento de borradores con adaptador y reemplazo seguro', () => 
     };
     await adapter.writeText(bakPath, JSON.stringify(validDraft));
 
-    // Comprobar directamente el validador estricto
+    // Probar directo el validador
     expect(isValidDraftPayload(JSON.stringify(invalidJsonPayload))).toBe(false);
     expect(isValidDraftPayload(JSON.stringify(validDraft))).toBe(true);
 
@@ -700,7 +700,7 @@ describe('almacenamiento de borradores con adaptador y reemplazo seguro', () => 
       recoveryStartedResolve = r;
     });
 
-    // Adaptador donde la lectura de .json durante la recuperación se pausa deliberadamente dentro del bloqueo
+    // Adaptador que pausa a propósito la lectura del .json durante la recuperación, con el bloqueo tomado
     const pausedRecoveryAdapter: FileStorageAdapter = {
       exists: (p) => adapter.exists(p),
       readText: async (p) => {
@@ -721,7 +721,7 @@ describe('almacenamiento de borradores con adaptador y reemplazo seguro', () => 
     // Iniciar PRIMERO la recuperación
     const recoveryPromise = recoverOrphanDraftBackups(patientDir, pausedRecoveryAdapter);
 
-    // Esperar a que la recuperación haya comenzado a leer el .json y adquirido el bloqueo
+    // Esperar a que la recuperación tome el bloqueo y empiece a leer el .json
     await recoveryStartedPromise;
 
     // Iniciar DESPUÉS el guardado mientras la recuperación está pausada
@@ -744,7 +744,7 @@ describe('almacenamiento de borradores con adaptador y reemplazo seguro', () => 
       },
       deleteFile: (p) => adapter.deleteFile(p),
       moveFile: async (src, dst, opts) => {
-        // Al intentar mover .tmp a target .json, simulamos fallo de E/S
+        // Al mover el .tmp al .json final, se simula un error de disco
         if (src.endsWith('.tmp') && dst.endsWith('.json')) {
           throw new Error('Fallo simulado de E/S al reemplazar temporal por destino');
         }
@@ -769,7 +769,7 @@ describe('almacenamiento de borradores con adaptador y reemplazo seguro', () => 
     );
     expect(saveStarted).toBe(true);
 
-    // El borrador anterior se conservó íntegramente gracias al bloqueo mutuo
+    // El borrador anterior quedó completo gracias al bloqueo
     const finalLoaded = await loadFormDraft(
       patientA,
       'form-esas-muestra',
@@ -803,7 +803,7 @@ describe('importación legacy de borradores y respuestas a SQLite', () => {
     await migrateDatabase(db);
     await seedPatientContextIfEmpty(db, patientA, patientB);
 
-    // Crear archivo JSON legacy de borrador incompleto
+    // Crear un borrador incompleto en el formato JSON antiguo
     const draftContent: MedicalFormDraft = {
       formularioId: 'form-esas-muestra',
       version: '1.0',
@@ -830,7 +830,7 @@ describe('importación legacy de borradores y respuestas a SQLite', () => {
     expect(draftInSql).toBeTruthy();
     expect(JSON.parse(draftInSql!.respuestas_json)).toEqual({ esas_dolor: 4 });
 
-    // Verificar trazabilidad
+    // Revisar que se puede saber de dónde vino
     const tracking = await db.first<{ estado: string }>(
       'SELECT estado FROM importacion_formularios_legacy WHERE paciente_id = ? AND archivo_relativo = ?',
       [patientA, 'form-esas-muestra_v1.0.json'],
@@ -955,7 +955,7 @@ describe('importación legacy de borradores y respuestas a SQLite', () => {
     const jsonPath = join(dir, 'form-esas-muestra_v1.0.json');
     writeFileSync(jsonPath, JSON.stringify(completedContent, null, 2));
 
-    // Adapter que simula fallo al eliminar el archivo físico
+    // Adaptador que hace fallar el borrado del archivo
     class FailingDeleteAdapter extends NodeFileStorageAdapter {
       override async deleteFile(): Promise<boolean> {
         return false;
@@ -980,7 +980,7 @@ describe('importación legacy de borradores y respuestas a SQLite', () => {
     );
     expect(queueBefore).toHaveLength(1);
 
-    // Segundo intento con adapter funcional
+    // Segundo intento con un adaptador que funciona
     const secondRun = await importLegacyDrafts(patientA, db, baseAdapter, resolver);
     expect(secondRun.cleaned).toBe(1);
 
@@ -992,7 +992,7 @@ describe('importación legacy de borradores y respuestas a SQLite', () => {
     expect(trackingAfter?.estado).toBe('importado');
     expect(await baseAdapter.exists(jsonPath)).toBe(false);
 
-    // NO duplicó cola_envio ni respuesta_formulario
+    // no duplicó cola_envio ni respuesta_formulario
     const queueAfter = await db.all(
       "SELECT * FROM cola_envio WHERE tipo_entidad = 'respuesta_formulario'",
     );
@@ -1046,7 +1046,7 @@ describe('importación legacy de borradores y respuestas a SQLite', () => {
     await migrateDatabase(db);
     await seedPatientContextIfEmpty(db, patientA, patientB);
 
-    // Insertar previamente borrador en SQLite
+    // Insertar antes borrador en SQLite
     await db.run(
       `INSERT INTO borrador_formulario (
         paciente_id, formulario_id, version, periodo_clave, entrega_id, respuestas_json, guardado_en, version_payload
@@ -1061,7 +1061,7 @@ describe('importación legacy de borradores y respuestas a SQLite', () => {
       ],
     );
 
-    // Archivo legacy con respuesta diferente
+    // Archivo antiguo con una respuesta distinta
     const legacyContent: MedicalFormDraft = {
       formularioId: 'form-esas-muestra',
       version: '1.0',
@@ -1075,14 +1075,14 @@ describe('importación legacy de borradores y respuestas a SQLite', () => {
 
     const result = await importLegacyDrafts(patientA, db, adapter, resolver);
 
-    // SQLite conserva { esas_dolor: 9 } sin ser sobrescrito por el legacy
+    // SQLite mantiene { esas_dolor: 9 }; el archivo antiguo no lo pisa
     const draftInSql = await db.first<{ respuestas_json: string }>(
       'SELECT respuestas_json FROM borrador_formulario WHERE paciente_id = ? AND formulario_id = ?',
       [patientA, 'form-esas-muestra'],
     );
     expect(JSON.parse(draftInSql!.respuestas_json)).toEqual({ esas_dolor: 9 });
 
-    // Corrección crítica: Como las respuestas difieren, el archivo físico se conserva y se registra en revision_requerida
+    // Clave: como las respuestas no coinciden, el archivo se guarda y queda en revision_requerida
     expect(await adapter.exists(jsonPath)).toBe(true);
     const tracking = await db.first<{ estado: string; ultimo_error: string }>(
       'SELECT estado, ultimo_error FROM importacion_formularios_legacy WHERE paciente_id = ? AND archivo_relativo = ?',
@@ -1119,7 +1119,7 @@ describe('importación legacy de borradores y respuestas a SQLite', () => {
       ],
     );
 
-    // Archivo legacy con las mismas respuestas
+    // Archivo antiguo con las mismas respuestas
     const legacyContent: MedicalFormDraft = {
       formularioId: 'form-esas-muestra',
       version: '1.0',
@@ -1135,7 +1135,7 @@ describe('importación legacy de borradores y respuestas a SQLite', () => {
     expect(result.imported).toBe(1);
     expect(result.cleaned).toBe(1);
 
-    // Archivo físico eliminado con éxito
+    // El archivo se borró
     expect(await adapter.exists(jsonPath)).toBe(false);
     const tracking = await db.first<{ estado: string }>(
       'SELECT estado FROM importacion_formularios_legacy WHERE paciente_id = ? AND archivo_relativo = ?',
@@ -1150,7 +1150,7 @@ describe('importación legacy de borradores y respuestas a SQLite', () => {
 
     expect(hashAa).toHaveLength(64);
     expect(hashBb).toHaveLength(64);
-    // Un hash de 32 bits de tipo sdbm/djb2 colisionaba en Aa y BB; SHA-256 jamás colisiona
+    // Un hash corto de 32 bits (sdbm/djb2) daba lo mismo para «Aa» y «BB»; con SHA-256 eso no pasa en la práctica
     expect(hashAa).not.toBe(hashBb);
   });
 
@@ -1173,7 +1173,7 @@ describe('importación legacy de borradores y respuestas a SQLite', () => {
     writeFileSync(jsonPath, content);
     const fileHash = await computeSha256(content);
 
-    // Registrar previamente en limpieza_pendiente
+    // Registrar antes en limpieza_pendiente
     await db.run(
       `INSERT INTO importacion_formularios_legacy (
         paciente_id, archivo_relativo, huella_sha256, huella_bak_sha256,
@@ -1195,7 +1195,7 @@ describe('importación legacy de borradores y respuestas a SQLite', () => {
     expect(result.cleaned).toBe(0);
     expect(result.pendingCleanups).toBe(1);
 
-    // Debe permanecer en limpieza_pendiente y NO pasar a importado
+    // Debe permanecer en limpieza_pendiente y no pasar a importado
     const tracking = await db.first<{ estado: string }>(
       'SELECT estado FROM importacion_formularios_legacy WHERE paciente_id = ? AND archivo_relativo = ?',
       [patientA, 'form-esas-muestra_v1.0.json'],
@@ -1229,7 +1229,7 @@ describe('importación legacy de borradores y respuestas a SQLite', () => {
     expect(result.errors).toBe(1);
     expect(result.imported).toBe(0);
 
-    // NO se insertó en respuesta_formulario
+    // no se insertó en respuesta_formulario
     const submissions = await db.all('SELECT * FROM respuesta_formulario WHERE paciente_id = ?', [
       patientA,
     ]);
@@ -1278,8 +1278,8 @@ describe('importación legacy de borradores y respuestas a SQLite', () => {
         return super.directoryExists(p);
       }
       override exists(p: string): boolean {
-        // Simular el contrato estricto de ExpoFileStorageAdapter:
-        // si la ruta es un directorio, llamar a exists() lanza una excepción
+        // Imitar a ExpoFileStorageAdapter:
+        // si la ruta es una carpeta, exists() lanza un error
         if (existsSync(p) && statSync(p).isDirectory()) {
           throw new Error(`EISDIR: illegal operation on a directory, read '${p}'`);
         }
@@ -1360,7 +1360,7 @@ describe('importación legacy de borradores y respuestas a SQLite', () => {
       ),
     );
 
-    // Simular que el commit previo registró el archivo en limpieza_pendiente con una huella previa
+    // Simular que un guardado anterior dejó el archivo en limpieza_pendiente con su huella (hash) de ese momento
     await db.run(
       `INSERT INTO importacion_formularios_legacy (
         paciente_id, archivo_relativo, huella_sha256, huella_bak_sha256,
@@ -1418,7 +1418,7 @@ describe('importación legacy de borradores y respuestas a SQLite', () => {
     }
     const failDeleteAdapter = new FailDeleteAdapter();
 
-    // Primera ejecución: se inserta en SQLite y queda en limpieza_pendiente al fallar el borrado
+    // Primera vez: se guarda en SQLite y queda en limpieza_pendiente porque falla el borrado
     const result1 = await importLegacyDrafts(patientA, db, failDeleteAdapter, resolver);
     expect(result1.imported).toBe(1);
     expect(result1.pendingCleanups).toBe(1);
@@ -1429,7 +1429,7 @@ describe('importación legacy de borradores y respuestas a SQLite', () => {
     );
     expect(record1?.estado).toBe('limpieza_pendiente');
 
-    // Segunda ejecución (reintento con misma huella): permanece en limpieza_pendiente
+    // Segunda vez (mismo archivo, misma huella): sigue en limpieza_pendiente
     const result2 = await importLegacyDrafts(patientA, db, failDeleteAdapter, resolver);
     expect(result2.pendingCleanups).toBe(1);
     expect(result2.errors).toBe(0);
@@ -1475,7 +1475,7 @@ describe('importación legacy de borradores y respuestas a SQLite', () => {
     const failDeleteAdapter = new FailDeleteAdapter();
     const normalAdapter = new NodeFileStorageAdapter();
 
-    // Ejecución 1: Se importa la entrega completada. Falla la eliminación del JSON y queda en limpieza_pendiente.
+    // Vez 1: se importa la entrega completa. Falla el borrado del JSON y queda en limpieza_pendiente.
     const result1 = await importLegacyDrafts(patientA, db, failDeleteAdapter, resolver);
     expect(result1.imported).toBe(1);
     expect(result1.pendingCleanups).toBe(1);
@@ -1491,7 +1491,7 @@ describe('importación legacy de borradores y respuestas a SQLite', () => {
     ]);
     expect(queue1).toHaveLength(1);
 
-    // Modificar el contenido del archivo en disco tras el commit previo
+    // Cambiar el archivo en disco después de ese guardado
     writeFileSync(
       jsonPath,
       JSON.stringify(
@@ -1508,7 +1508,7 @@ describe('importación legacy de borradores y respuestas a SQLite', () => {
       ),
     );
 
-    // Ejecución 2: Detecta cambio de huella tras el commit, lo conserva y marca revision_requerida.
+    // Vez 2: ve que la huella cambió, guarda el archivo y lo marca revision_requerida.
     const result2 = await importLegacyDrafts(patientA, db, normalAdapter, resolver);
     expect(result2.errors).toBe(1);
     expect(result2.imported).toBe(0);
@@ -1521,8 +1521,8 @@ describe('importación legacy de borradores y respuestas a SQLite', () => {
     expect(record2?.ultimo_error).toContain('huella modificada');
     expect(await normalAdapter.exists(jsonPath)).toBe(true);
 
-    // Ejecución 3: Tercera ejecución consecutiva con adaptador normal donde deleteFile funcionaría.
-    // La marca revision_requerida debe detener el procesamiento, conservando el archivo sin crear otra entrega.
+    // Vez 3: con un adaptador normal, donde deleteFile sí funcionaría.
+    // La marca revision_requerida debe frenar todo: el archivo se mantiene y no se crea otra entrega.
     const result3 = await importLegacyDrafts(patientA, db, normalAdapter, resolver);
     expect(result3.errors).toBe(1);
     expect(result3.imported).toBe(0);
@@ -1595,7 +1595,7 @@ describe('importación legacy de borradores y respuestas a SQLite', () => {
     expect(storedAnswers).toHaveProperty('esas_dolor', 2);
     expect(storedAnswers).toHaveProperty('esas_fatiga', 1);
     expect(storedAnswers).toHaveProperty('esas_nauseas', 0);
-    // Respuestas opcionales vacías se normalizan como ausencia
+    // Las respuestas opcionales vacías se guardan como no respondidas
     expect(storedAnswers).not.toHaveProperty('esas_notas');
     expect(storedAnswers).not.toHaveProperty('esas_sintomas_secundarios');
 
@@ -1617,7 +1617,7 @@ describe('importación legacy de borradores y respuestas a SQLite', () => {
     await migrateDatabase(db);
     await seedPatientContextIfEmpty(db, patientA, patientB);
 
-    // 1. Borrador con clave ajena a la definición (respuesta conocida + clave inexistente)
+    // 1. Borrador con una pregunta que no existe (una respuesta conocida y otra desconocida)
     const incompatibleDraft = {
       formularioId: 'form-esas-muestra',
       version: '1.0',
@@ -1639,14 +1639,14 @@ describe('importación legacy de borradores y respuestas a SQLite', () => {
     // El archivo físico debe conservarse en disco para evitar pérdida de datos
     expect(await adapter.exists(jsonPathIncompatible)).toBe(true);
 
-    // No debe haberse insertado borrador incompleto con claves descartadas en borrador_formulario
+    // No se debe haber guardado en borrador_formulario un borrador al que le faltan respuestas
     const draftInDb = await db.first(
       'SELECT * FROM borrador_formulario WHERE paciente_id = ? AND formulario_id = ?',
       [patientA, 'form-esas-muestra'],
     );
     expect(draftInDb).toBeNull();
 
-    // Debe registrarse como revision_requerida con mensaje descriptivo
+    // Debe quedar como revision_requerida, con un mensaje que explique por qué
     const trackingIncompatible = await db.first<{ estado: string; ultimo_error: string }>(
       'SELECT estado, ultimo_error FROM importacion_formularios_legacy WHERE paciente_id = ? AND archivo_relativo = ?',
       [patientA, 'form-esas-muestra_v1.0.json'],
@@ -1654,7 +1654,7 @@ describe('importación legacy de borradores y respuestas a SQLite', () => {
     expect(trackingIncompatible?.estado).toBe('revision_requerida');
     expect(trackingIncompatible?.ultimo_error).toContain('clave_inexistente_en_definicion');
 
-    // Comprobar persistencia ante ejecuciones posteriores: se sigue conservando el archivo
+    // Revisar que en las siguientes veces el archivo se sigue guardando
     const resultRetry = await importLegacyDrafts(patientA, db, adapter, resolver);
     expect(resultRetry.errors).toBe(1);
     expect(await adapter.exists(jsonPathIncompatible)).toBe(true);
@@ -1690,7 +1690,7 @@ describe('importación legacy de borradores y respuestas a SQLite', () => {
     const parsedSaved = JSON.parse(savedDraft!.respuestas_json);
     expect(parsedSaved).toEqual({ esas_dolor: 3 });
 
-    // El archivo legacy se eliminó tras la importación exitosa
+    // El archivo antiguo se borró después de importarlo bien
     expect(await adapter.exists(jsonPathPartial)).toBe(false);
 
     // El seguimiento quedó en 'importado'
