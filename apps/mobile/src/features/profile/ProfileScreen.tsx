@@ -15,7 +15,7 @@ import { PALETTE_OPTIONS, theme } from '../../theme';
 import { registerNativePush } from '../../services/session/native-session';
 import { ReliableNoticesCard } from '../reminders/ReliableNoticesCard';
 
-export { ProfileScreen, PersonalDataScreen, ClinicalProfileScreen } from './IdentityProfileScreens';
+export { ProfileScreen, ClinicalProfileScreen } from './IdentityProfileScreens';
 
 export { LinkCodeScreen } from './LinkCodeScreen';
 

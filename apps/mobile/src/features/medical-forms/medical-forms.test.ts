@@ -19,8 +19,12 @@ import {
 } from './form-draft-storage';
 import { importLegacyDrafts } from './form-legacy-import';
 import { computeSha256 } from '../../utils/crypto';
-import type { MedicalFormDraft } from './medical-form-types';
-import { validateFormAnswers } from './medical-form-validation';
+import type {
+  FormAnswerValue,
+  MedicalFormDefinition,
+  MedicalFormDraft,
+} from './medical-form-types';
+import { validateFormAnswers as validateWithBase } from '../../data/local/forms/form-validation';
 import { SAMPLE_MEDICAL_FORMS } from '../../data/local/testing/sample-medical-forms';
 
 const patientA = '11111111-1111-4111-8111-111111111111';
@@ -75,6 +79,31 @@ afterEach(() => {
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+// Pasa un cuestionario de muestra al formato que recibe el validador clínico general.
+function validateFormAnswers(
+  form: MedicalFormDefinition,
+  answers: Record<string, FormAnswerValue>,
+) {
+  return validateWithBase(
+    {
+      id: form.id,
+      titulo: form.titulo,
+      preguntas: form.preguntas.map((q) => ({
+        id: q.id,
+        texto: q.pregunta,
+        tipo: q.tipo,
+        requerida: q.requerida,
+        opciones: q.opciones,
+        min: 0,
+        max: 10,
+        minEtiqueta: q.minEtiqueta,
+        maxEtiqueta: q.maxEtiqueta,
+      })),
+    },
+    answers,
+  );
+}
 
 describe('validación de respuestas de cuestionarios médicos', () => {
   const qlqForm = SAMPLE_MEDICAL_FORMS.find((f) => f.id === 'form-qlq30-muestra')!;

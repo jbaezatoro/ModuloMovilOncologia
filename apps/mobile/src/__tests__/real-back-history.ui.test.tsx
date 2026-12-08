@@ -1,5 +1,4 @@
 /// <reference types="jest" />
-import React from 'react';
 import { Text } from 'react-native';
 import { Stack } from 'expo-router';
 import { renderRouter } from 'expo-router/testing-library';

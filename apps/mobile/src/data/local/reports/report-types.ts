@@ -5,8 +5,6 @@ import type {
   VitalRecord,
 } from '../repository';
 
-export type ReportFormat = 'pdf' | 'xlsx';
-
 export type LinkingCodeStatus =
   | 'active_link'
   | 'cached_pending'

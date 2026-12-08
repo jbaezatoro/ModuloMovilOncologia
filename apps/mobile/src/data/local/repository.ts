@@ -418,11 +418,3 @@ export function formatDate(iso: string): string {
 export function formatVital(value: number | null, unit: string): string {
   return value === null ? 'Sin registro' : `${value.toLocaleString('es-CL')} ${unit}`;
 }
-
-export function formatLinkCode(code: string): string {
-  const clean = code.replace(/\s+/g, '').toUpperCase();
-  if (clean.length === 6) {
-    return `${clean.slice(0, 3)} ${clean.slice(3)}`;
-  }
-  return clean;
-}

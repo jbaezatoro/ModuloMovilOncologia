@@ -1,4 +1,3 @@
-export type Json = null | boolean | number | string | Json[] | { [key: string]: Json };
 export type ObjectValue = Record<string, unknown>;
 export type DemoPatient = 'A' | 'B';
 

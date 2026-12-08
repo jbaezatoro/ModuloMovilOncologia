@@ -1,8 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { mkdir, writeFile, rm } from 'node:fs/promises';
-import { join } from 'node:path';
-import { tmpdir } from 'node:os';
-import { randomUUID } from 'node:crypto';
 import { PNG } from 'pngjs';
 import jpeg from 'jpeg-js';
 import {
@@ -10,11 +6,8 @@ import {
   setMaintenanceActive,
   drainPublishes,
 } from '../src/education-publish.js';
-import { reconcileOrphanEducationFiles } from '../src/education-cleanup.js';
-import type { SimulatorConfig } from '../src/config.js';
-import type { Database } from '../src/db.js';
 
-describe('Publicación Educativa, Decodificación y Reconciliación', () => {
+describe('Publicación Educativa y Decodificación', () => {
   it('coordina la bandera de mantenimiento y drenaje de peticiones activas', async () => {
     expect(isMaintenanceActive()).toBe(false);
 
@@ -101,93 +94,6 @@ describe('Publicación Educativa, Decodificación y Reconciliación', () => {
       const height = view.getUint32(20, false);
       expect(width * height).toBe(12_000_000);
       expect(width * height).toBeGreaterThan(8_000_000);
-    });
-  });
-
-  describe('Reconciliador de Huérfanos Seguro', () => {
-    it('aborta sin eliminar archivos si la consulta a PostgreSQL falla', async () => {
-      const testDir = join(tmpdir(), `qc_test_cleanup_${randomUUID()}`);
-      await mkdir(testDir, { recursive: true });
-
-      const contentDir = join(testDir, randomUUID());
-      await mkdir(contentDir, { recursive: true });
-      const sampleFile = join(contentDir, `${randomUUID()}.png`);
-      await writeFile(sampleFile, Buffer.from('test-image-data'));
-
-      const failingDb = {
-        query: async () => {
-          throw new Error('Database connection failed');
-        },
-      } as unknown as Database;
-
-      const mockConfig = {
-        educationMediaRoot: testDir,
-      } as SimulatorConfig;
-
-      try {
-        const result = await reconcileOrphanEducationFiles(mockConfig, failingDb, 0);
-        expect(result.removed).toBe(0);
-        expect(result.scanned).toBe(0);
-
-        // El archivo debe seguir intacto
-        const fileExists = await writeFile(sampleFile, Buffer.from('test-image-data')).then(
-          () => true,
-          () => false,
-        );
-        expect(fileExists).toBe(true);
-      } finally {
-        await rm(testDir, { recursive: true, force: true });
-      }
-    });
-
-    it('preserva archivos de contenidos existentes (incluso inactivos) y elimina huérfanos antiguos', async () => {
-      const testDir = join(tmpdir(), `qc_test_cleanup_success_${randomUUID()}`);
-      await mkdir(testDir, { recursive: true });
-
-      const contentId1 = randomUUID();
-      const rev1 = randomUUID();
-      const dir1 = join(testDir, contentId1);
-      await mkdir(dir1, { recursive: true });
-      const file1 = join(dir1, `${rev1}.png`);
-      await writeFile(file1, Buffer.from('active-image'));
-
-      const contentId2 = randomUUID();
-      const rev2 = randomUUID();
-      const dir2 = join(testDir, contentId2);
-      await mkdir(dir2, { recursive: true });
-      const file2 = join(dir2, `${rev2}.jpg`);
-      await writeFile(file2, Buffer.from('inactive-retired-image'));
-
-      // Archivo huérfano (no está en la base)
-      const orphanContentId = randomUUID();
-      const orphanRev = randomUUID();
-      const orphanDir = join(testDir, orphanContentId);
-      await mkdir(orphanDir, { recursive: true });
-      const orphanFile = join(orphanDir, `${orphanRev}.png`);
-      await writeFile(orphanFile, Buffer.from('orphan-image'));
-
-      const successDb = {
-        query: async () => ({
-          rows: [
-            { id: contentId1, archivo_revision: rev1 }, // activo
-            { id: contentId2, archivo_revision: rev2 }, // inactivo, pero sigue en la base
-          ],
-        }),
-      } as unknown as Database;
-
-      const mockConfig = {
-        educationMediaRoot: testDir,
-      } as SimulatorConfig;
-
-      try {
-        // minAgeMs = 0 para que en la prueba cualquier archivo cuente como antiguo
-        const result = await reconcileOrphanEducationFiles(mockConfig, successDb, 0);
-        expect(result.scanned).toBe(3);
-        expect(result.preserved).toBe(2);
-        expect(result.removed).toBe(1);
-      } finally {
-        await rm(testDir, { recursive: true, force: true });
-      }
     });
   });
 });

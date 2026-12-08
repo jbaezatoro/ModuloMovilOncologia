@@ -195,21 +195,6 @@ export async function logMedicationIntake(
   });
 }
 
-export async function getRecentMedicationIntakes(
-  connection: SqlConnection,
-  pacienteId: string,
-  limit = 20,
-): Promise<MedicationIntakeLogEntry[]> {
-  return connection.all<MedicationIntakeLogEntry>(
-    `SELECT id, paciente_id, medicamento_id, medicamento_nombre, dosis, fecha_civil, horario_programado, es_programado, fecha_hora, estado, notas, registrado_en, rectificado_en, estado_anterior, notas_anteriores
-     FROM qc_medication_intake_log
-     WHERE paciente_id = ?
-     ORDER BY fecha_hora DESC
-     LIMIT ?`,
-    [pacienteId, limit],
-  );
-}
-
 export async function getMedicationIntakesForDate(
   connection: SqlConnection,
   pacienteId: string,
@@ -233,20 +218,5 @@ export async function getIntakeEventsForToma(
      WHERE toma_id = ?
      ORDER BY creado_en ASC`,
     [tomaId],
-  );
-}
-
-export async function getIntakeEventsForPatient(
-  connection: SqlConnection,
-  pacienteId: string,
-  limit = 50,
-): Promise<MedicationIntakeEvent[]> {
-  return connection.all<MedicationIntakeEvent>(
-    `SELECT id, toma_id, paciente_id, medicamento_id, tipo_evento, estado_nuevo, estado_anterior, notas, creado_en
-     FROM qc_medication_intake_events
-     WHERE paciente_id = ?
-     ORDER BY creado_en DESC
-     LIMIT ?`,
-    [pacienteId, limit],
   );
 }

@@ -12,7 +12,6 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
   getItem: jest.fn(async () => null),
   setItem: jest.fn(async () => undefined),
 }));
-import React from 'react';
 import { act, render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react-native';
 import { normalizedReminder } from '@quimiocare/contracts/agenda';
 import type { GatewayRecordatorio } from '@quimiocare/contracts';

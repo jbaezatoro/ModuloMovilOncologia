@@ -1,7 +1,7 @@
 /// <reference types="jest" />
 
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import React, { createRef } from 'react';
+import { createRef } from 'react';
 import * as ReactNative from 'react-native';
 import { Text, type TextInput } from 'react-native';
 

@@ -1,5 +1,4 @@
 /// <reference types="jest" />
-import React from 'react';
 import {
   act,
   cleanup,

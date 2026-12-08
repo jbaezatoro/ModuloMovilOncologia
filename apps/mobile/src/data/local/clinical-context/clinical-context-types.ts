@@ -4,24 +4,6 @@ export type ClinicalFileRecord = {
   obtenido_en: string;
 };
 
-export type MedicalProfessionalRecord = {
-  id: string;
-  nombre: string;
-  especialidad: string;
-  email: string | null;
-  obtenido_en: string;
-};
-
-export type PatientClinicalLinkRecord = {
-  id: string;
-  paciente_id: string;
-  profesional_id: string;
-  estado_conocido: 'activo' | 'inactivo' | 'revocado';
-  fecha_vinculacion: string;
-  codigo_origen: string | null;
-  obtenido_en: string;
-};
-
 export type ActiveMedicationRecord = {
   id: string;
   paciente_id: string;

@@ -1,6 +1,6 @@
 import { AppIcon as Feather } from './AppIcon';
 import { router } from 'expo-router';
-import React, { useEffect, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Keyboard, Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { usePodcastPlayback } from '../features/education/PodcastPlaybackContext';

@@ -67,10 +67,6 @@ interface ActiveDownloadInternalEntry extends ActiveBulkDownloadSession {
 
 const activeDownloadsByPatient = new Map<string, ActiveDownloadInternalEntry>();
 
-export function getActiveBulkDownload(patientId: string): ActiveBulkDownloadSession | undefined {
-  return activeDownloadsByPatient.get(patientId);
-}
-
 export function cancelActiveBulkDownload(patientId: string): boolean {
   const session = activeDownloadsByPatient.get(patientId);
   if (session) {
@@ -78,10 +74,6 @@ export function cancelActiveBulkDownload(patientId: string): boolean {
     return true;
   }
   return false;
-}
-
-export function resetActiveBulkDownloadsForTesting(): void {
-  activeDownloadsByPatient.clear();
 }
 
 /**

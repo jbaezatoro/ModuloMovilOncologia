@@ -77,30 +77,3 @@ export const EDUCATIONAL_CATEGORIES: readonly EducationalCategoryDefinition[] = 
     description: 'Acompañamiento, coordinación de horas médicas y orientación de trámites.',
   },
 ] as const;
-
-export function getCategoryByIdOrSlug(
-  identifier: number | string | undefined | null,
-): EducationalCategoryDefinition {
-  if (identifier === undefined || identifier === null) {
-    return EDUCATIONAL_CATEGORIES[0];
-  }
-
-  if (typeof identifier === 'number') {
-    const found = EDUCATIONAL_CATEGORIES.find((c) => c.id === identifier);
-    return found ?? EDUCATIONAL_CATEGORIES[0];
-  }
-
-  const num = Number(identifier);
-  if (!Number.isNaN(num) && num >= 0 && num < EDUCATIONAL_CATEGORIES.length) {
-    const found = EDUCATIONAL_CATEGORIES.find((c) => c.id === num);
-    if (found) return found;
-  }
-
-  const bySlug = EDUCATIONAL_CATEGORIES.find((c) => c.slug === identifier);
-  return bySlug ?? EDUCATIONAL_CATEGORIES[0];
-}
-
-export function getCategoryTitle(categoryId: number): string {
-  const cat = EDUCATIONAL_CATEGORIES.find((c) => c.id === categoryId);
-  return cat ? cat.title : 'Contenido educativo';
-}

@@ -92,22 +92,6 @@ export type FormSubmissionDetail = FormSubmissionRecord & {
   respuestas: Record<string, FormAnswerValue>;
 };
 
-export function normalizeAnswers(
-  answers: Record<string, FormAnswerValue>,
-): Record<string, FormAnswerValue> {
-  const sortedKeys = Object.keys(answers).sort();
-  const normalized: Record<string, FormAnswerValue> = {};
-  for (const key of sortedKeys) {
-    const val = answers[key];
-    if (Array.isArray(val)) {
-      normalized[key] = [...val].sort();
-    } else {
-      normalized[key] = val;
-    }
-  }
-  return normalized;
-}
-
 export function createFormRepository(
   database: SqlConnection,
   patientId: string,

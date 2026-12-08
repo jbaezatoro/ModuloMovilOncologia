@@ -4,7 +4,7 @@ import type { ClinicalMedicamentoResponse } from '@quimiocare/contracts';
 import { cacheMedicationForReminder } from '../../data/local/clinical-context/medication-cache';
 import { formatCivilDateDisplay } from '../../services/reminders/reminder-status';
 import { useState, useSyncExternalStore } from 'react';
-import { Text, View } from 'react-native';
+import { Text } from 'react-native';
 import { Screen } from '../../components/Screen';
 import { MascotHero } from '../../components/MascotAvatar';
 import { DetailsDisclosure } from '../../components/DetailsDisclosure';
@@ -151,21 +151,6 @@ export function ProfileScreen() {
         href="/perfil/almacenamiento"
       />
       <ConfirmLogoutButton />
-    </Screen>
-  );
-}
-export function PersonalDataScreen() {
-  return (
-    <Screen mascotPose="resumen" title="Datos personales">
-      <PersonalFields />
-      <View style={{ marginVertical: 12 }}>
-        <VisualButton
-          label="Actualizar mis datos"
-          secondary
-          onPress={() => router.push('/perfil/completar')}
-        />
-      </View>
-      <SourceNotice />
     </Screen>
   );
 }

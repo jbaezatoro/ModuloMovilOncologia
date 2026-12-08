@@ -242,34 +242,6 @@ export function isPathInPatientResourceDirectory(
 }
 
 /**
- * Escribe una copia educativa en un archivo temporal y luego le pone su nombre final.
- */
-export async function writeResourceFile(
-  pacienteId: string,
-  contenidoId: string,
-  content: string,
-): Promise<string> {
-  assertSafeId(pacienteId, 'pacienteId');
-  assertSafeId(contenidoId, 'contenidoId');
-
-  const dir = getPatientResourceDirectory(pacienteId);
-  dir.create({ intermediates: true, idempotent: true });
-
-  const timestamp = Date.now();
-  const token = `${contenidoId}.${timestamp}`;
-  const tmpName = `${token}.tmp`;
-  const finalName = `${token}.md`;
-
-  const tmpFile = new File(dir, tmpName);
-  await tmpFile.write(content);
-
-  const finalFile = new File(dir, finalName);
-  await tmpFile.move(finalFile);
-
-  return finalFile.uri;
-}
-
-/**
  * Guarda una copia educativa de forma segura, de a una a la vez por paciente:
  * 1. Toma el candado del paciente (withPatientResourceLock), para no chocar con la limpieza o una lectura.
  * 2. Anota el .tmp y el .md en activeWrites, para que la limpieza no los borre antes de tiempo.
@@ -364,21 +336,6 @@ export async function cleanDanglingTempFiles(
     // Si falla, no se hace nada más
   }
   return cleaned;
-}
-
-/**
- * Borra un archivo según su ruta local.
- */
-export async function deleteFileByUri(uri: string): Promise<boolean> {
-  try {
-    const file = new File(uri);
-    if (file.exists) {
-      await file.delete();
-    }
-    return true;
-  } catch {
-    return false;
-  }
 }
 
 /**

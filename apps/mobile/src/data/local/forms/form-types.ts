@@ -100,15 +100,6 @@ export type FormQuestionRecord = {
   retirado: number;
 };
 
-export type FormAssignmentRecord = {
-  paciente_id: string;
-  formulario_id: string;
-  version: string;
-  estado_conocido: 'activa' | 'retirada';
-  asignacion_origen_id: string | null;
-  obtenido_en: string;
-};
-
 export type FormDraftRecord = {
   paciente_id: string;
   formulario_id: string;
@@ -164,18 +155,6 @@ export type DailyDraftData = {
   pasoActual: string | null;
   respuestas: Record<string, FormAnswerValue>;
   guardadoEn: string;
-};
-
-export type FormLegacyImportRecord = {
-  paciente_id: string;
-  archivo_relativo: string;
-  huella_sha256: string;
-  huella_bak_sha256: string | null;
-  destino_tipo: 'borrador' | 'respuesta' | 'invalido';
-  destino_id: string | null;
-  estado: 'importado' | 'limpieza_pendiente' | 'fallido' | 'revision_requerida';
-  fecha_importacion: string;
-  ultimo_error: string | null;
 };
 
 export type MedicalFormChoice = {

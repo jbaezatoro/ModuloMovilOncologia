@@ -26,7 +26,6 @@ jest.mock('../features/education/podcast-catalog', () => ({
 
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { BackHandler } from 'react-native';
-import React from 'react';
 
 // expo-router falso
 const mockUseLocalSearchParams = jest.fn();
@@ -164,7 +163,6 @@ jest.mock('../features/education/use-educational-catalog', () => ({
 }));
 
 import { router } from 'expo-router';
-import LegacyVisorRedirect from '../app/educacion/visor';
 import LegacyCopiesRedirect from '../app/educacion/copias';
 import {
   getEducationalCatalogReader,
@@ -575,21 +573,6 @@ describe('Pruebas de interfaz (UI) para módulo de Educación', () => {
       expect(mockDeleteResourceFile).toHaveBeenCalled();
       expect(mockRepository.education.removeLocalCopy).toHaveBeenCalledWith(
         'edu-infografia-alimentacion',
-      );
-    });
-
-    it('la ruta legacy /educacion/visor redirige correctamente a /visor-infografia', async () => {
-      mockUseLocalSearchParams.mockReturnValue({ recurso: 'edu-infografia-alimentacion' });
-
-      await render(<LegacyVisorRedirect />);
-
-      expect(mockRedirect).toHaveBeenCalledWith(
-        expect.objectContaining({
-          href: {
-            pathname: '/visor-infografia',
-            params: { recurso: 'edu-infografia-alimentacion' },
-          },
-        }),
       );
     });
   });

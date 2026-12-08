@@ -19,7 +19,6 @@ jest.mock('../features/profile/IdentityProfileScreens', () => {
 /// <reference types="jest" />
 
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import React from 'react';
 import { Linking } from 'react-native';
 
 const mockRouterPush = jest.fn();

@@ -1,5 +1,4 @@
 /// <reference types="jest" />
-import React from 'react';
 import { Linking } from 'react-native';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react-native';
 import { PreferencesScreen } from '../features/profile/ProfileScreen';
