@@ -1,7 +1,6 @@
 /// <reference types="jest" />
 
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import React from 'react';
 import { AccessibilityInfo, Alert } from 'react-native';
 
 // El aviso de identificación aparece antes de cada «Compartir». Por defecto las pruebas lo confirman.

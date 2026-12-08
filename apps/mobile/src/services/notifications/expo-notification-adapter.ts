@@ -12,8 +12,6 @@ import type {
 const CHANNEL_ID = 'recordatorios_salud';
 
 export class ExpoNotificationAdapter implements LocalNotificationAdapter {
-  private channelEnsured = false;
-
   private async ensureChannel(): Promise<'ok' | 'blocked' | 'missing'> {
     if (Platform.OS !== 'android') return 'ok';
     try {
@@ -33,7 +31,6 @@ export class ExpoNotificationAdapter implements LocalNotificationAdapter {
         sound: undefined,
         showBadge: false,
       });
-      this.channelEnsured = true;
       return 'ok';
     } catch {
       return 'missing';

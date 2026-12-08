@@ -1,5 +1,4 @@
 /// <reference types="jest" />
-import React from 'react';
 import { render, screen, fireEvent, waitFor } from '@testing-library/react-native';
 import { HttpSessionAdapter } from '../services/session/http-session-adapter';
 import { sessionConfig } from '../services/session/session-config';

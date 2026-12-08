@@ -1,7 +1,7 @@
 /// <reference types="jest" />
 
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import React, { createRef } from 'react';
+import { createRef } from 'react';
 import { AccessibilityInfo } from 'react-native';
 
 import {

@@ -1,13 +1,4 @@
 import type { EducationalResource } from '../../data/local/education/education-types';
-import { EDUCATIONAL_CATEGORIES } from './educational-categories';
-
-export interface EducationalCategoryItem {
-  id: number;
-  slug: string;
-  title: string;
-  icon: string;
-  count: string;
-}
 
 export const SAMPLE_EDUCATIONAL_CATALOG: readonly EducationalResource[] = [
   // Categoría 2: Conociendo la quimioterapia
@@ -102,15 +93,3 @@ export const SAMPLE_EDUCATIONAL_CATALOG: readonly EducationalResource[] = [
     youtubeVideoId: 'psfP_n8eP40',
   },
 ] as const;
-
-export const SAMPLE_EDUCATIONAL_CATEGORIES: readonly EducationalCategoryItem[] =
-  EDUCATIONAL_CATEGORIES.map((c) => {
-    const count = SAMPLE_EDUCATIONAL_CATALOG.filter((item) => item.categorySlug === c.slug).length;
-    return {
-      id: c.id,
-      slug: c.slug,
-      title: c.title,
-      icon: c.icon,
-      count: count === 0 ? '0 contenidos' : count === 1 ? '1 contenido' : `${count} contenidos`,
-    };
-  });

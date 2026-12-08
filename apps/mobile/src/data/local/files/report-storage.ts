@@ -702,10 +702,6 @@ export async function shareReportFile(
   }
 }
 
-export async function shareReportPdf(pdfUri: string): Promise<ShareReportResult> {
-  return shareReportFile(pdfUri, 'pdf');
-}
-
 /** Borra las copias sin cifrar que se hicieron para compartir en una sesión anterior. Los originales cifrados se quedan. */
 export function cleanupTransientReportExports() {
   const directory = new Directory(Paths.cache, 'qc_share');

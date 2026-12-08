@@ -1,5 +1,4 @@
 /// <reference types="jest" />
-import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 jest.mock('../components/AppIcon', () => ({ AppIcon: () => null }));
 import {

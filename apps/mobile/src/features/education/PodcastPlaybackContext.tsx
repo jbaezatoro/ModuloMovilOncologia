@@ -4,7 +4,7 @@ import {
   type AudioPlayer,
   type AudioStatus,
 } from 'expo-audio';
-import React, {
+import {
   createContext,
   useCallback,
   useContext,

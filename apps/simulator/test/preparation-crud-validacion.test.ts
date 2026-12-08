@@ -54,7 +54,7 @@ describe('gestión de profesionales', () => {
   });
 
   it('lista todos y exige existencia al consultar uno', async () => {
-    const { db, query } = cliente((sql, [id]) => (id ? [] : [{ operador_id: operador }]));
+    const { db, query } = cliente((_sql, [id]) => (id ? [] : [{ operador_id: operador }]));
     const lista = await clinicalCrud(db, 'GET', 'profesionales', {});
     expect(lista.body).toEqual({ items: [{ operador_id: operador }] });
     expect(query.mock.calls[0]![1]).toEqual([null]);

@@ -1,5 +1,4 @@
 /// <reference types="jest" />
-import React from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Alert, type AlertButton } from 'react-native';
 

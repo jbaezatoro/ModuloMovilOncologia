@@ -3,7 +3,6 @@ jest.mock('../features/sync/GlobalStatusNotice', () => ({ RecordsStatusCard: () 
 jest.mock('../services/session/native-session', () => ({ registerNativePush: jest.fn() }));
 
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react-native';
-import React from 'react';
 import { Alert, Linking } from 'react-native';
 
 import { formatDate } from '../data/local/repository';
