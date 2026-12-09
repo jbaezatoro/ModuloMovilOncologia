@@ -96,70 +96,6 @@ jest.mock('react-native-webview', () => {
   };
 });
 
-const mockSnapshotData = {
-  patientId: 'paciente-a',
-  periodDays: 30 as const,
-  generatedAt: '2026-10-16T12:00:00.000Z',
-  timeZone: 'America/Santiago',
-  periodStart: '2026-09-16T12:00:00.000Z',
-  periodEnd: '2026-10-16T12:00:00.000Z',
-  profile: {
-    paciente_id: 'paciente-a',
-    nombre: 'María González',
-    rut: '12.345.678-9',
-    email: 'maria@ejemplo.com',
-    telefono: '+56912345678',
-    fecha_nacimiento: '1975-04-12',
-    obtenido_en: '2026-10-15T00:00:00.000Z',
-  },
-  treatment: null,
-  linkingCode: {
-    status: 'active_link' as const,
-    displayText: 'Enlace activo',
-    code: null,
-    expiresAt: null,
-    obtainedAt: '2026-10-15T00:00:00.000Z',
-  },
-  summary: {
-    vitalsCount: 5,
-    symptomsCount: 2,
-    avgTemperature: 36.6,
-    avgPulse: 74,
-    avgSystolic: 120,
-    avgDiastolic: 80,
-    avgOxygenSaturation: 98,
-    minTemperature: 36.2,
-    maxTemperature: 37.1,
-    minPulse: 70,
-    maxPulse: 78,
-  },
-  vitals: [
-    {
-      id: 'vit-1',
-      paciente_id: 'paciente-a',
-      fecha_registro: '2026-10-16T08:00:00.000Z',
-      fecha_subida: null,
-      temperatura: 36.5,
-      presion_sistolica: 118,
-      presion_diastolica: 76,
-      pulso: 72,
-      saturacion_o2: 98,
-    },
-  ],
-  symptoms: [
-    {
-      id: 'sym-1',
-      paciente_id: 'paciente-a',
-      fecha_registro: '2026-10-15T18:00:00.000Z',
-      fecha_subida: null,
-      descripcion: 'Náuseas',
-    },
-  ],
-};
-
-let mockReadPatientReportA11ySnapshotImpl: () => Promise<unknown> = () =>
-  Promise.resolve(mockSnapshotData);
-
 let mockFileBytesImpl: () => Promise<Uint8Array> = () =>
   Promise.resolve(new Uint8Array([37, 80, 68, 70, 45, 49, 46, 52])); // %PDF-1.4
 
@@ -186,7 +122,6 @@ jest.mock('../data/sync/file-protection', () => ({
 }));
 
 jest.mock('../data/local/files/report-storage', () => ({
-  readPatientReportA11ySnapshot: () => mockReadPatientReportA11ySnapshotImpl(),
   shareReportFile: jest.fn().mockResolvedValue('shared_sheet_opened'),
 }));
 
@@ -212,7 +147,6 @@ describe('Document Viewers UI (Etapa 5)', () => {
       filename: 'reporte_paciente-a_30d_2026-10-16T12-00-00.pdf',
       periodDays: '30',
     };
-    mockReadPatientReportA11ySnapshotImpl = () => Promise.resolve(mockSnapshotData);
     mockFileBytesImpl = () => Promise.resolve(new Uint8Array([37, 80, 68, 70, 45, 49, 46, 52]));
     mockXlsxBytesImpl = null;
   });
@@ -244,21 +178,11 @@ describe('Document Viewers UI (Etapa 5)', () => {
       expect(allow({ url: 'file:///data/user/0/cl.quimiocare/files/reporte.pdf' })).toBe(false);
     });
 
-    it('no carga la instantánea ni presenta datos del perfil en el visor simplificado', async () => {
-      const readSnapshot = jest.fn().mockResolvedValue(mockSnapshotData);
-      mockReadPatientReportA11ySnapshotImpl = readSnapshot;
+    it('no presenta datos del perfil en el visor simplificado', async () => {
       await render(<PdfReportViewer />);
       expect(await screen.findByTestId('mock-webview')).toBeTruthy();
-      expect(readSnapshot).not.toHaveBeenCalled();
       expect(screen.queryByText(/María González/)).toBeNull();
       expect(screen.queryByText('12.345.678-9')).toBeNull();
-    });
-
-    it('abre también PDFs antiguos que no tienen instantánea', async () => {
-      mockReadPatientReportA11ySnapshotImpl = () => Promise.resolve(null);
-      await render(<PdfReportViewer />);
-      expect(await screen.findByTestId('mock-webview')).toBeTruthy();
-      expect(screen.queryByText('Lectura accesible por voz')).toBeNull();
     });
 
     it('comparte únicamente cuando se pulsa el botón superior', async () => {

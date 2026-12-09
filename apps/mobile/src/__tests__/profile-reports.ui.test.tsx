@@ -138,7 +138,6 @@ jest.mock('../data/local/files/report-storage', () => ({
   assertSafeReportFileName: jest.fn(),
   getPatientReportDirectory: () => '/mock/reports/paciente-a',
   parseFormatFromReportFilename: () => 'pdf',
-  parseTimestampFromReportFilename: () => '2026-10-16T12:00:00.000Z',
 }));
 
 jest.mock('../features/reports/report-pdf', () => ({

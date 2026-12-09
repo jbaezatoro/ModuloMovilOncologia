@@ -1,13 +1,22 @@
 import { afterEach, describe, expect, it } from 'vitest';
 
+import type { SqlConnection } from './core/sql';
 import { migrateDatabase } from './migrations';
-import { ingestClinicalContextBundle } from './clinical-context/clinical-context-ingestion';
+import { ingestClinicalContextInTransaction } from './clinical-context/clinical-context-ingestion';
 import { ConflictoIdentidadError } from './clinical-context/clinical-context-types';
 import { createPatientRepository } from './repository';
 import { seedPatientContextIfEmpty } from './testing/seed-demo-patients';
 import { createSqliteTestHarness, ids, patientA, patientB } from './testing/sqlite-test-harness';
 
 const harness = createSqliteTestHarness();
+
+// Ingresa el lote completo en una sola transacción, como lo hace la app.
+function ingestBundle(
+  database: SqlConnection,
+  bundle: Parameters<typeof ingestClinicalContextInTransaction>[1],
+): Promise<void> {
+  return database.transaction((tx) => ingestClinicalContextInTransaction(tx, bundle));
+}
 const { open } = harness;
 
 afterEach(() => {
@@ -135,14 +144,14 @@ describe('contexto clínico en SQLite', () => {
     expect(teamA.map((t) => t.id)).toEqual(['prof-2']);
   });
 
-  it('ingestClinicalContextBundle rechaza modificar la identidad de registros existentes (paciente o profesional) y revierte el lote completo', async () => {
+  it('la ingesta del contexto clínico rechaza modificar la identidad de registros existentes (paciente o profesional) y revierte el lote completo', async () => {
     const database = open();
     await migrateDatabase(database);
     await seedPatientContextIfEmpty(database, patientA, patientB);
 
     // Caso 1: Intentar reasignar un medicamento existente de Paciente A (med-a-1) al Paciente B
     await expect(
-      ingestClinicalContextBundle(database, {
+      ingestBundle(database, {
         medicamentos: [
           {
             id: 'med-a-1',
@@ -179,7 +188,7 @@ describe('contexto clínico en SQLite', () => {
 
     // Caso 2: Intentar modificar el vínculo vinc-a-1 de Paciente A asociándolo a Paciente B
     await expect(
-      ingestClinicalContextBundle(database, {
+      ingestBundle(database, {
         vinculos: [
           {
             id: 'vinc-a-1',
@@ -200,7 +209,7 @@ describe('contexto clínico en SQLite', () => {
     expect(vincA?.paciente_id).toBe(patientA);
   });
 
-  it('ingestClinicalContextBundle conserva estado inactivo al actualizar si se omite estadoActivo, y usa 1 solo para registros nuevos', async () => {
+  it('la ingesta del contexto clínico conserva estado inactivo al actualizar si se omite estadoActivo, y usa 1 solo para registros nuevos', async () => {
     const database = open();
     await migrateDatabase(database);
     await seedPatientContextIfEmpty(database, patientA, patientB);
@@ -211,7 +220,7 @@ describe('contexto clínico en SQLite', () => {
     ]);
 
     // 2. Actualizar su dosis omitiendo estadoActivo
-    await ingestClinicalContextBundle(database, {
+    await ingestBundle(database, {
       medicamentos: [
         {
           id: 'med-a-1',

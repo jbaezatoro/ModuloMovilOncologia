@@ -70,35 +70,6 @@ export function eligibleEducation(rows: readonly Record<string, unknown>[]): Pub
   );
 }
 
-export function selectEducation(
-  rows: readonly Record<string, unknown>[],
-  query: {
-    category?: string;
-    type?: 'imagen' | 'video';
-    q?: string;
-    limit?: number;
-    skip?: number;
-  } = {},
-) {
-  const eligible = eligibleEducation(rows);
-  const filtered = eligible.filter(
-    (row) =>
-      (query.category === undefined || row.categoria === query.category) &&
-      (query.type === undefined || row.tipo === query.type) &&
-      (query.q === undefined ||
-        (row.titulo + ' ' + row.descripcion).toLowerCase().includes(query.q.toLowerCase())),
-  );
-  const limit = query.limit ?? 20,
-    skip = query.skip ?? 0;
-  if (!Number.isInteger(limit) || limit < 1 || limit > 100 || !Number.isInteger(skip) || skip < 0)
-    throw new Error('Paginación educativa inválida.');
-  return {
-    total: filtered.length,
-    contenidos: filtered.slice(skip, skip + limit),
-    categorias: [...new Set(eligible.map((row) => row.categoria))].sort(),
-  };
-}
-
 /**
  * El texto puede cambiar por su cuenta. La revisión del archivo, que no cambia, incluye cómo
  * se descarga y los datos de sus bytes.

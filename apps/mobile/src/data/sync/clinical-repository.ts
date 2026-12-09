@@ -93,15 +93,3 @@ export async function saveContractEproInTransaction(
   }
   return request.id;
 }
-
-export async function saveContractEpro(
-  connection: SqlConnection,
-  scope: ClinicalScope,
-  definition: DefinitionSnapshot,
-  request: ClinicalResponderFormularioRequestSchema,
-) {
-  await connection.transaction((tx) =>
-    saveContractEproInTransaction(tx, scope, definition, request).then(() => undefined),
-  );
-  return request.id;
-}

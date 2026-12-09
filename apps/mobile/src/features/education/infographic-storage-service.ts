@@ -213,13 +213,6 @@ export async function verifiedLocalImageCopy(
   assertContext();
   return valid ? copy : { ...copy, estado: 'error' };
 }
-export async function verifiedLocalImageCopies(copies: EducationalLocalCopy[], patientId: string) {
-  const result: EducationalLocalCopy[] = [];
-  // Se revisa una imagen a la vez, para no llenar la memoria al revisar toda la biblioteca.
-  for (const copy of copies) result.push(await verifiedLocalImageCopy(copy, patientId));
-  return result;
-}
-
 export interface QuotaEnforcementResult {
   evictedCount: number;
   freedBytes: number;

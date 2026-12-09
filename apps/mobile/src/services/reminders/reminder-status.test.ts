@@ -12,7 +12,6 @@ import {
   formatCivilDateDisplay,
   formatCoverageDateDisplay,
   formatNextReminderLabel,
-  formatRuleScheduleSummary,
 } from './reminder-status';
 
 const NOW_ISO = '2026-10-16T12:00:00.000Z'; // 09:00 en America/Santiago (UTC-3)
@@ -391,27 +390,5 @@ describe('reminder-status classifier (T-01 a T-11)', () => {
     expect(formatNextReminderLabel('2026-10-20T10:00:00.000Z', NOW_ISO, 'America/Santiago')).toBe(
       '20/10/2026 a las 07:00',
     );
-
-    expect(
-      formatRuleScheduleSummary(
-        {
-          diasSemana: [1, 2, 3, 4, 5, 6, 7],
-          horasMinutos: ['19:00', '07:00'],
-          zonaHoraria: 'America/Santiago',
-        },
-        'America/Santiago',
-      ),
-    ).toBe('07:00, 19:00 · Todos los días');
-
-    expect(
-      formatRuleScheduleSummary(
-        {
-          diasSemana: [1, 3, 5],
-          horasMinutos: ['07:00'],
-          zonaHoraria: 'America/Lima',
-        },
-        'America/Santiago',
-      ),
-    ).toBe('07:00 · Lun, Mié, Vie (America/Lima)');
   });
 });

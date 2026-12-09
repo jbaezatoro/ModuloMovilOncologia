@@ -15,7 +15,6 @@ import type { ClinicalCommand, ClinicalScope } from './clinical-command';
 import { ClinicalConnector } from './clinical-connector';
 import {
   KEPT_ON_PHONE,
-  isKeptOnPhone,
   isSetAside,
   keepSetAsideOnPhone,
   listSetAside,
@@ -164,7 +163,7 @@ describe('registros apartados por un error técnico', () => {
     await setAside(db);
     await keepSetAsideOnPhone(db, scope, first, measured);
     const kept = await command(db);
-    expect(isKeptOnPhone(kept)).toBe(true);
+    expect(kept.status).toBe('rechazado');
     expect(JSON.parse(kept.error_json!)).toEqual({
       code: KEPT_ON_PHONE,
       previo: 'FORMULARIO_NO_ENCONTRADO',

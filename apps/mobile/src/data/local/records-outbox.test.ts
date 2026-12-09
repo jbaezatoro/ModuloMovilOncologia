@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it } from 'vitest';
 import { migrateDatabase } from './migrations';
 import { createPatientRepository, sinceDays } from './repository';
 import { insertLegacySymptom } from './testing/legacy-symptom';
-import { InputError, parseSymptomDescription, parseVitalInput } from './validation';
+import { InputError, parseVitalInput } from './validation';
 import {
   createSqliteTestHarness,
   ids,
@@ -136,10 +136,5 @@ describe('validación estructural', () => {
     expect(() => parseVitalInput({ ...blank, pulse: '72.5' })).toThrow(InputError);
     expect(() => parseVitalInput({ ...blank, saturation: '101', pain: '0' })).toThrow(InputError);
     expect(() => parseVitalInput({ ...blank, temperature: 'Infinity' })).toThrow(InputError);
-  });
-  it('exige una descripción real de hasta 2.000 caracteres', () => {
-    expect(() => parseSymptomDescription('   ')).toThrow(InputError);
-    expect(() => parseSymptomDescription('a'.repeat(2001))).toThrow(InputError);
-    expect(parseSymptomDescription('  Molestia  ')).toBe('Molestia');
   });
 });

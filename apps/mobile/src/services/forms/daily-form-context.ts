@@ -116,17 +116,3 @@ export function createDailyFormContext(options?: {
     ventanaHasta,
   };
 }
-
-/**
- * Dice si la clave del período corresponde a la fecha de hoy en la zona horaria del usuario.
- */
-export function isDailyPeriodCurrent(
-  periodoClave: string,
-  nowInput: Date | string = new Date(),
-  timeZone: string = DEFAULT_FORMS_TIMEZONE,
-): boolean {
-  const parsed = parseDailyPeriodKey(periodoClave);
-  if (!parsed) return false;
-  const today = getCivilDateInTimeZone(nowInput, timeZone);
-  return parsed.fechaSeguimiento === today;
-}

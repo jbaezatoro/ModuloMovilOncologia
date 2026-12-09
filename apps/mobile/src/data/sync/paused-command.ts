@@ -41,11 +41,6 @@ export function isSetAside(command: Pick<ClinicalCommand, 'status' | 'error_json
   return command.status === 'pausado' && storedSessionPause(command.error_json) === null;
 }
 
-/** Marca que indica «guardado solo en este teléfono» en un registro rechazado. */
-export function isKeptOnPhone(command: Pick<ClinicalCommand, 'status' | 'error_json'>): boolean {
-  return command.status === 'rechazado' && errorCode(command.error_json) === KEPT_ON_PHONE;
-}
-
 /** Registros que quedaron aparte, del paciente y entorno actuales (sin datos clínicos). */
 export async function listSetAside(
   connection: Pick<SqlConnection, 'all'>,

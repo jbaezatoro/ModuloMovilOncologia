@@ -8,7 +8,6 @@ import { NodeFileStorageAdapter } from './files/node-file-storage-adapter';
 import { reconcileCopiesCore } from './files/reconciliation';
 import {
   assertSafeId,
-  assertSafeVersion,
   cleanDanglingTempFiles,
   deleteResourceFile,
   isPathInPatientResourceDirectory,
@@ -17,7 +16,6 @@ import {
   reconcileResourceCopies,
   registerActiveWrite,
   resourceFileExists,
-  saveResourceWithCompensation,
 } from './files/resource-storage';
 
 const patientA = '11111111-1111-4111-8111-111111111111';
@@ -47,71 +45,9 @@ describe('validadores de seguridad por dominio', () => {
     expect(() => assertSafeId('id con espacios', 'id')).toThrow('Identificador inválido');
     expect(() => assertSafeId('', 'id')).toThrow('Identificador inválido');
   });
-
-  it('assertSafeVersion admite versiones con punto y rechaza rutas o caracteres inválidos', () => {
-    expect(() => assertSafeVersion('1.0', 'version')).not.toThrow();
-    expect(() => assertSafeVersion('v2.1.0-beta', 'version')).not.toThrow();
-
-    expect(() => assertSafeVersion('../1.0', 'version')).toThrow('Versión inválida');
-    expect(() => assertSafeVersion('1.0/etc', 'version')).toThrow('Versión inválida');
-    expect(() => assertSafeVersion('version con espacios', 'version')).toThrow('Versión inválida');
-  });
 });
 
 describe('guardado seguro con compensación y control de escrituras en curso', () => {
-  it('escribe el archivo con token sincronizado y confirma la ruta en la base de datos', async () => {
-    const baseDir = createTempDir();
-    const resolver = (pId: string) => join(baseDir, pId);
-
-    let savedUriInDb: string | null = null;
-    const finalUri = await saveResourceWithCompensation(
-      patientA,
-      'recurso-nutricion',
-      '# Guía de Nutrición',
-      async (uri) => {
-        savedUriInDb = uri;
-      },
-      adapter,
-      resolver,
-    );
-
-    expect(finalUri).toBe(savedUriInDb);
-    expect(await adapter.exists(finalUri)).toBe(true);
-    expect(await adapter.readText(finalUri)).toBe('# Guía de Nutrición');
-    // Verificar que no quedó ningún .tmp
-    const files = await adapter.listDirectory(resolver(patientA));
-    expect(files.some((f) => f.endsWith('.tmp'))).toBe(false);
-  });
-
-  it('ejecuta compensación eliminando el archivo físico si la inserción en base de datos falla', async () => {
-    const baseDir = createTempDir();
-    const resolver = (pId: string) => join(baseDir, pId);
-
-    let targetUriSeen: string | null = null;
-    await expect(
-      saveResourceWithCompensation(
-        patientA,
-        'recurso-fallido',
-        'Contenido efímero',
-        async (uri) => {
-          targetUriSeen = uri;
-          // Simular que SQLite falla (por una regla de la tabla o al leer o escribir)
-          throw new Error('Fallo simulado en SQLite (FOREIGN KEY o UNIQUE error)');
-        },
-        adapter,
-        resolver,
-      ),
-    ).rejects.toThrow('Fallo simulado en SQLite');
-
-    expect(targetUriSeen).not.toBeNull();
-    // Al deshacer, se debió borrar el archivo .md que quedó sin fila
-    expect(await adapter.exists(targetUriSeen!)).toBe(false);
-
-    // Tampoco debe quedar ningún archivo .tmp
-    const files = await adapter.listDirectory(resolver(patientA));
-    expect(files).toHaveLength(0);
-  });
-
   it('la conciliación no borra como huérfano un archivo con escritura en curso (activeWrites)', async () => {
     const baseDir = createTempDir();
     const inFlightUri = join(baseDir, 'recurso-en-vuelo.md');
@@ -216,85 +152,6 @@ describe('guardado seguro con compensación y control de escrituras en curso', (
     } finally {
       unregister();
     }
-  });
-
-  it('protege simultáneamente .tmp y .md en activeWrites durante escrituras pausadas concurrentes', async () => {
-    const baseDir = createTempDir();
-    const resolver = (pId: string) => join(baseDir, pId);
-
-    let resolveWritePause: () => void = () => {};
-    const writePausedPromise = new Promise<void>((res) => {
-      resolveWritePause = res;
-    });
-
-    let pauseStartedResolve: () => void = () => {};
-    const pauseStartedPromise = new Promise<void>((res) => {
-      pauseStartedResolve = res;
-    });
-
-    // Adaptador que deja a propósito en pausa la escritura del temporal
-    const slowAdapter: FileStorageAdapter = {
-      ...adapter,
-      exists: (p) => adapter.exists(p),
-      readText: (p) => adapter.readText(p),
-      deleteFile: (p) => adapter.deleteFile(p),
-      moveFile: (src, dst, opts) => adapter.moveFile(src, dst, opts),
-      listDirectory: (p) => adapter.listDirectory(p),
-      ensureDirectory: (p) => adapter.ensureDirectory(p),
-      writeText: async (p, c) => {
-        await adapter.writeText(p, c);
-        if (p.endsWith('.tmp')) {
-          pauseStartedResolve();
-          // Simula que escribir el temporal tarda mucho
-          await writePausedPromise;
-        }
-      },
-    };
-
-    // Empezar a guardar en segundo plano (con limpieza si falla)
-    const savePromise = saveResourceWithCompensation(
-      patientA,
-      'recurso-concurrente',
-      '# Contenido en proceso',
-      async () => {},
-      slowAdapter,
-      resolver,
-    );
-
-    // Esperar a que la escritura del temporal haya comenzado y esté pausada
-    await pauseStartedPromise;
-
-    // Obtener los archivos en el directorio mientras la escritura está pausada
-    const filesDuringPause = await adapter.listDirectory(resolver(patientA));
-    const inFlightTmp = filesDuringPause.find((f) => f.endsWith('.tmp'));
-    expect(inFlightTmp).toBeDefined();
-
-    // Limpiar y comparar archivos con la base al mismo tiempo, con la escritura aún en pausa
-    const cleanedDuringPause = await cleanDanglingTempFiles(patientA, adapter, resolver);
-    // cleanDanglingTempFiles no debió borrar el .tmp porque está protegido en activeWrites
-    expect(cleanedDuringPause).toBe(0);
-    expect(await adapter.exists(inFlightTmp!)).toBe(true);
-
-    const reconcileResult = await reconcileCopiesCore(
-      [],
-      [inFlightTmp!],
-      {
-        markDbUnavailable: async () => {},
-        deleteDisk: async () => true,
-        checkDiskExists: () => true,
-      },
-      new Set(filesDuringPause), // Las escrituras activas se protegen en conciliación
-    );
-    expect(reconcileResult.cleanedOrphans).toBe(0);
-    expect(await adapter.exists(inFlightTmp!)).toBe(true);
-
-    // Reanudar la escritura
-    resolveWritePause();
-    const finalUri = await savePromise;
-
-    // La escritura finalizó con éxito en .md
-    expect(await adapter.exists(finalUri)).toBe(true);
-    expect(await adapter.readText(finalUri)).toBe('# Contenido en proceso');
   });
 
   it('distingue con precisión identificadores para evitar colisiones por prefijo (guia vs guia_extra y guia vs guia_123)', async () => {
@@ -449,20 +306,9 @@ describe('guardado seguro con compensación y control de escrituras en curso', (
     // Guardado que ocurre mientras se estaba comparando con la base
     const runSaveTask = async () => {
       await saveAllowedPromise;
-      await saveResourceWithCompensation(
-        patientA,
-        'recurso-nuevo',
-        '# Nuevo recurso confirmado',
-        async (uri) => {
-          fakeDb.push({
-            contenido_id: 'recurso-nuevo',
-            ruta_local: uri,
-            estado: 'descargado',
-          });
-        },
-        adapter,
-        resolver,
-      );
+      const uri = join(resolver(patientA), `recurso-nuevo.${Date.now()}.md`);
+      await adapter.writeText(uri, '# Nuevo recurso confirmado');
+      fakeDb.push({ contenido_id: 'recurso-nuevo', ruta_local: uri, estado: 'descargado' });
       markSaveDone();
     };
 

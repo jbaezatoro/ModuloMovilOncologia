@@ -30,19 +30,6 @@ export interface MedicationIntakeLogEntry {
   notas_anteriores?: string | null;
 }
 
-export interface MedicationIntakeEvent {
-  avisos_confirmados_json?: string | null;
-  id: string;
-  toma_id: string;
-  paciente_id: string;
-  medicamento_id: string;
-  tipo_evento: 'registro_inicial' | 'rectificacion';
-  estado_nuevo: 'taken' | 'omitted';
-  estado_anterior: 'taken' | 'omitted' | null;
-  notas: string | null;
-  creado_en: string;
-}
-
 export function generateIntakeLogId(
   pacienteId: string,
   medicamentoId: string,
@@ -205,18 +192,5 @@ export async function getMedicationIntakesForDate(
      WHERE paciente_id = ? AND fecha_civil = ?
      ORDER BY horario_programado ASC, fecha_hora ASC`,
     [pacienteId, datePrefix],
-  );
-}
-
-export async function getIntakeEventsForToma(
-  connection: SqlConnection,
-  tomaId: string,
-): Promise<MedicationIntakeEvent[]> {
-  return connection.all<MedicationIntakeEvent>(
-    `SELECT id, toma_id, paciente_id, medicamento_id, tipo_evento, estado_nuevo, estado_anterior, notas, creado_en
-     FROM qc_medication_intake_events
-     WHERE toma_id = ?
-     ORDER BY creado_en ASC`,
-    [tomaId],
   );
 }

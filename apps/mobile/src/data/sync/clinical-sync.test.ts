@@ -24,7 +24,7 @@ import { coherentAck, classifyClinicalError } from './ack';
 import { migrateOwner, migrationPhases } from './migration';
 import { sqlStatements } from './sql-connection';
 import type { SqlConnection } from '../local/core/sql';
-import { saveContractEpro } from './clinical-repository';
+import { saveContractEproInTransaction } from './clinical-repository';
 import type { DefinitionSnapshot } from './catalog';
 
 const harness = createSqliteTestHarness();
@@ -147,21 +147,23 @@ describe('P04 C10 immutable transport and owner states', () => {
   for (const value of [false, 0])
     it('preserves typed ' + String(value) + ' through C10, including lost ACK retry', async () => {
       const db = await database();
-      await saveContractEpro(
-        db,
-        scope,
-        {
-          ...definition,
-          questions: definition.questions.map((q) => ({
-            ...q,
-            tipo: typeof value === 'boolean' ? 'booleano' : 'numerico',
-          })),
-        },
-        {
-          id: capture,
-          fecha_respuesta: measured,
-          respuestas: [{ pregunta_id: question, valor: value }],
-        },
+      await db.transaction((tx) =>
+        saveContractEproInTransaction(
+          tx,
+          scope,
+          {
+            ...definition,
+            questions: definition.questions.map((q) => ({
+              ...q,
+              tipo: typeof value === 'boolean' ? 'booleano' : 'numerico',
+            })),
+          },
+          {
+            id: capture,
+            fecha_respuesta: measured,
+            respuestas: [{ pregunta_id: question, valor: value }],
+          },
+        ).then(() => undefined),
       );
       const original = await command(db),
         complete = vi.fn(async () => {});
