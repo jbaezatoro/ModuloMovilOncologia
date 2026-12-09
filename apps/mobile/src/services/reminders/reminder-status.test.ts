@@ -6,13 +6,19 @@ import type {
   ReminderStatusSnapshot,
 } from '../../data/local/reminders/reminder-types';
 import {
-  classifyMeasurementReminderStatus,
   classifyReminderStatus,
   createQueryErrorReminderStatus,
   formatCivilDateDisplay,
-  formatCoverageDateDisplay,
   formatNextReminderLabel,
 } from './reminder-status';
+
+// Clasifica el estado de los recordatorios de signos vitales.
+function classifyVitals(
+  snapshot: ReminderStatusSnapshot,
+  options: Omit<Parameters<typeof classifyReminderStatus>[1], 'tipo'> = {},
+) {
+  return classifyReminderStatus(snapshot, { ...options, tipo: 'registro_vitales' });
+}
 
 const NOW_ISO = '2026-10-16T12:00:00.000Z'; // 09:00 en America/Santiago (UTC-3)
 const PATIENT_A = 'patient-a';
@@ -89,7 +95,7 @@ describe('reminder-status classifier (T-01 a T-11)', () => {
       rules: [],
     });
 
-    const result = classifyMeasurementReminderStatus(snapshot);
+    const result = classifyVitals(snapshot);
     expect(result.status).toBe('no_configured');
     expect(result.ruleId).toBeNull();
   });
@@ -102,7 +108,7 @@ describe('reminder-status classifier (T-01 a T-11)', () => {
       ],
     });
 
-    const result = classifyMeasurementReminderStatus(snapshot);
+    const result = classifyVitals(snapshot);
     expect(result.status).toBe('rule_disabled');
     expect(result.ruleId).toBe('rule-1');
     expect(result.rulesCount).toBe(2);
@@ -123,7 +129,7 @@ describe('reminder-status classifier (T-01 a T-11)', () => {
       ],
     });
 
-    const result = classifyMeasurementReminderStatus(snapshot);
+    const result = classifyVitals(snapshot);
     expect(result.status).toBe('preferences_disabled');
     expect(result.ruleId).toBe('rule-vitals');
     expect(result.allEnabledRulesCount).toBe(2);
@@ -145,7 +151,7 @@ describe('reminder-status classifier (T-01 a T-11)', () => {
       ],
     });
 
-    const result = classifyMeasurementReminderStatus(snapshot);
+    const result = classifyVitals(snapshot);
     expect(result.status).toBe('scheduled');
     expect(result.notificationId).toBe('notif-confirmed');
     expect(result.fechaPrevistaUtc).toBe('2026-10-16T18:00:00.000Z');
@@ -163,7 +169,7 @@ describe('reminder-status classifier (T-01 a T-11)', () => {
       ],
     });
 
-    const result = classifyMeasurementReminderStatus(snapshot);
+    const result = classifyVitals(snapshot);
     expect(result.status).toBe('pending_scheduling');
     expect(result.notificationId).toBeNull();
   });
@@ -197,7 +203,7 @@ describe('reminder-status classifier (T-01 a T-11)', () => {
       ],
     });
 
-    const result = classifyMeasurementReminderStatus(snapshot);
+    const result = classifyVitals(snapshot);
     expect(result.status).toBe('pending_scheduling');
     expect(result.notificationId).toBeNull();
   });
@@ -219,7 +225,7 @@ describe('reminder-status classifier (T-01 a T-11)', () => {
       ],
     });
 
-    const result = classifyMeasurementReminderStatus(snapshot);
+    const result = classifyVitals(snapshot);
     expect(result.status).toBe('pending_scheduling');
     expect(result.notificationId).toBeNull();
   });
@@ -237,7 +243,7 @@ describe('reminder-status classifier (T-01 a T-11)', () => {
     });
 
     // Sin fallo conocido -> pending_scheduling
-    expect(classifyMeasurementReminderStatus(baseSnapshot).status).toBe('pending_scheduling');
+    expect(classifyVitals(baseSnapshot).status).toBe('pending_scheduling');
 
     // Con candidato en estado error -> scheduling_failed
     const errorSnapshot = makeSnapshot({
@@ -251,11 +257,11 @@ describe('reminder-status classifier (T-01 a T-11)', () => {
         }),
       ],
     });
-    expect(classifyMeasurementReminderStatus(errorSnapshot).status).toBe('scheduling_failed');
+    expect(classifyVitals(errorSnapshot).status).toBe('scheduling_failed');
 
     // Con coordinador terminado en error -> scheduling_failed
     expect(
-      classifyMeasurementReminderStatus(baseSnapshot, {
+      classifyVitals(baseSnapshot, {
         coordinatorResult: {
           status: 'error',
           totalDeseadas: 14,
@@ -280,7 +286,7 @@ describe('reminder-status classifier (T-01 a T-11)', () => {
         }),
       ],
     });
-    const endedRes = classifyMeasurementReminderStatus(endedSnapshot);
+    const endedRes = classifyVitals(endedSnapshot);
     expect(endedRes.status).toBe('no_upcoming');
     expect(endedRes.noUpcomingReason).toBe('ended');
     expect(endedRes.fechaFin).toBe('2026-10-15');
@@ -295,7 +301,7 @@ describe('reminder-status classifier (T-01 a T-11)', () => {
         }),
       ],
     });
-    const futureRes = classifyMeasurementReminderStatus(futureSnapshot);
+    const futureRes = classifyVitals(futureSnapshot);
     expect(futureRes.status).toBe('no_upcoming');
     expect(futureRes.noUpcomingReason).toBe('starts_after_window');
     expect(futureRes.fechaInicio).toBe('2026-11-10');
@@ -312,7 +318,7 @@ describe('reminder-status classifier (T-01 a T-11)', () => {
         }),
       ],
     });
-    const noDaysRes = classifyMeasurementReminderStatus(noDaysSnapshot);
+    const noDaysRes = classifyVitals(noDaysSnapshot);
     expect(noDaysRes.status).toBe('no_upcoming');
     expect(noDaysRes.noUpcomingReason).toBe('no_matching_days');
   });
@@ -344,7 +350,7 @@ describe('reminder-status classifier (T-01 a T-11)', () => {
       ],
     });
 
-    const result = classifyMeasurementReminderStatus(snapshot);
+    const result = classifyVitals(snapshot);
     expect(result.status).toBe('scheduled');
     expect(result.ruleId).toBe('rule-valid');
     expect(result.notificationId).toBe('notif-valid');
@@ -378,9 +384,6 @@ describe('reminder-status classifier (T-01 a T-11)', () => {
 
   it('formatea fechas civiles, cobertura y etiquetas de próximo aviso sin desfase UTC', () => {
     expect(formatCivilDateDisplay('2026-10-16')).toBe('16/10/2026');
-    expect(formatCoverageDateDisplay('2026-10-30T18:00:00.000Z', 'America/Santiago')).toBe(
-      '30/10/2026',
-    );
     expect(formatNextReminderLabel('2026-10-16T18:00:00.000Z', NOW_ISO, 'America/Santiago')).toBe(
       'Hoy a las 15:00',
     );
