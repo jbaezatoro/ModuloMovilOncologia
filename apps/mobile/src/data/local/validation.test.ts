@@ -1,7 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
   InputError,
-  parseSymptomDescription,
   parseVitalInput,
   normalizeVitalValues,
   validateCaptureTimestamp,
@@ -135,13 +134,5 @@ describe('validateVitalInput y parseVitalInput', () => {
     expect(res.errors.systolic).toBe('Presión sistólica: ingresa un número válido.');
     expect(res.errors.pulse).toBe('Pulso: ingresa un número válido.');
     expect(res.errors.saturation).toBe('Saturación: ingresa un valor entre 50 y 100.');
-  });
-
-  it('parseSymptomDescription valida longitud máxima de 2.000 caracteres', () => {
-    expect(() => parseSymptomDescription('')).toThrow(InputError);
-    expect(() => parseSymptomDescription('   ')).toThrow(InputError);
-    expect(parseSymptomDescription('Dolor de cabeza leve')).toBe('Dolor de cabeza leve');
-    const tooLong = 'a'.repeat(2001);
-    expect(() => parseSymptomDescription(tooLong)).toThrow(InputError);
   });
 });

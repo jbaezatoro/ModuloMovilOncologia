@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { eligibleEducation, selectEducation, assertEducationRevisions } from './education-catalog';
+import { eligibleEducation, assertEducationRevisions } from './education-catalog';
 const id = '8384c56c-0b01-5629-9108-0ec27217646e';
 const image = {
   id,
@@ -41,22 +41,6 @@ describe('published education subset', () => {
   ])('excludes an unpublished image: %j', (patch) =>
     expect(eligibleEducation([{ ...image, ...patch }])).toEqual([]),
   );
-  it('counts after filtering, before pagination, deduplicates and orders dates DESC/id ASC', () => {
-    const b = { ...image, id: '8384c56c-0b01-5629-9108-0ec27217646f' };
-    const older = {
-      ...image,
-      id: '8384c56c-0b01-5629-9108-0ec27217646a',
-      fecha_creacion: '2026-10-26T12:00:00Z',
-    };
-    const result = selectEducation([older, b, image, image, { ...image, activo: false }], {
-      limit: 1,
-      skip: 1,
-    });
-    expect(result.total).toBe(3);
-    expect(result.contenidos.map((x) => x.id)).toEqual([b.id]);
-    expect(result.categorias).toEqual([' Alimentación ']);
-    expect(selectEducation([image], { category: 'Alimentación' }).total).toBe(0);
-  });
   it('fails conflicting IDs instead of silently picking an arbitrary version', () => {
     expect(() => eligibleEducation([image, { ...image, titulo: 'different' }])).toThrow(
       'contradictorias',

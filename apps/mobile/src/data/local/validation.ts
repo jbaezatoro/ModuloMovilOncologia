@@ -181,11 +181,3 @@ export function validateCaptureTimestamp(value: string, referenceNow = Date.now(
     throw new InputError('La fecha de captura no es válida o supera cinco minutos en el futuro.');
   }
 }
-
-export function parseSymptomDescription(raw: string): string {
-  const value = raw.trim();
-  if (!value || value.length > 2000) {
-    throw new InputError('Describe el síntoma en un máximo de 2.000 caracteres.');
-  }
-  return value;
-}

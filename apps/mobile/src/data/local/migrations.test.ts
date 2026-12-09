@@ -20,6 +20,24 @@ import {
   validVitals,
   seedLegacyVital,
 } from './testing/sqlite-test-harness';
+import type { SqlConnection } from './core/sql';
+
+interface IntakeEvent {
+  tipo_evento: 'registro_inicial' | 'rectificacion';
+  estado_nuevo: 'taken' | 'omitted';
+  estado_anterior: 'taken' | 'omitted' | null;
+}
+
+// Historial de eventos de una toma, en el orden en que se crearon.
+function intakeEventsFor(database: SqlConnection, tomaId: string): Promise<IntakeEvent[]> {
+  return database.all<IntakeEvent>(
+    `SELECT tipo_evento, estado_nuevo, estado_anterior
+     FROM qc_medication_intake_events
+     WHERE toma_id = ?
+     ORDER BY creado_en ASC`,
+    [tomaId],
+  );
+}
 
 const harness = createSqliteTestHarness();
 const { open } = harness;
@@ -709,12 +727,8 @@ describe('migraciones SQLite', () => {
     const database = open();
     await migrateDatabase(database);
 
-    const {
-      logMedicationIntake,
-      getMedicationIntakesForDate,
-      getIntakeEventsForToma,
-      generateIntakeLogId,
-    } = await import('./medication-intake-log');
+    const { logMedicationIntake, getMedicationIntakesForDate, generateIntakeLogId } =
+      await import('./medication-intake-log');
 
     const fechaCivil = '2026-11-01';
     const horario = '08:00';
@@ -742,7 +756,7 @@ describe('migraciones SQLite', () => {
     expect(records[0].rectificado_en).toBeNull();
     expect(records[0].estado_anterior).toBeNull();
 
-    let events = await getIntakeEventsForToma(database, id);
+    let events = await intakeEventsFor(database, id);
     expect(events).toHaveLength(1);
     expect(events[0].tipo_evento).toBe('registro_inicial');
     expect(events[0].estado_nuevo).toBe('taken');
@@ -770,7 +784,7 @@ describe('migraciones SQLite', () => {
     expect(records[0].estado_anterior).toBe('taken');
     expect(records[0].notas_anteriores).toBe('Tomada con agua');
 
-    events = await getIntakeEventsForToma(database, id);
+    events = await intakeEventsFor(database, id);
     expect(events).toHaveLength(2); // Historial auditado completo
     expect(events[1].tipo_evento).toBe('rectificacion');
     expect(events[1].estado_nuevo).toBe('omitted');
@@ -825,7 +839,7 @@ describe('migraciones SQLite', () => {
     expect(v16Version).toBe(migrations[migrations.length - 1]!.version);
 
     // 4. Revisar que los registros anteriores se migraron, con sus datos nuevos, sin perder ninguno
-    const { getMedicationIntakesForDate, getIntakeEventsForToma, logMedicationIntake } =
+    const { getMedicationIntakesForDate, logMedicationIntake } =
       await import('./medication-intake-log');
 
     // Revisar la fecha en hora de Chile
@@ -849,7 +863,7 @@ describe('migraciones SQLite', () => {
     expect(migrated[1].estado).toBe('omitted');
 
     // Revisar que se creó el primer evento del historial para los dos
-    const initialEvents = await getIntakeEventsForToma(database, 'legacy-intake-001');
+    const initialEvents = await intakeEventsFor(database, 'legacy-intake-001');
     expect(initialEvents).toHaveLength(1);
     expect(initialEvents[0].tipo_evento).toBe('registro_inicial');
     expect(initialEvents[0].estado_nuevo).toBe('taken');

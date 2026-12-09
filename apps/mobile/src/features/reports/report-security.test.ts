@@ -3,22 +3,16 @@ import { beforeEach, afterEach, describe, expect, it, vi } from 'vitest';
 
 import {
   assertSafeReportFileName,
-  cleanOrphanedTempReports,
   clearAllPatientReports,
-  clearPendingReportCleanups,
   deletePatientReport,
   flushPendingReportCleanups,
   getPatientReportDirectory,
   getPatientReportList,
-  getPendingReportCleanups,
-  listPatientReports,
   parseFormatFromReportFilename,
   parsePeriodFromReportFilename,
-  parseTimestampFromReportFilename,
   persistReportFile,
   persistReportPdf,
   persistReportXlsx,
-  readPatientReportA11ySnapshot,
   registerPendingReportCleanup,
   withPatientReportLock,
   type BinaryReportStorageAdapter,
@@ -149,22 +143,6 @@ describe('validación de nombres de archivo y formatos de reporte', () => {
     expect(parsePeriodFromReportFilename('archivo_invalido.xlsx')).toBeNull();
     expect(parsePeriodFromReportFilename('')).toBeNull();
   });
-
-  it('obtiene la fecha ISO correcta para nombres con timestamp válido en ambos formatos', () => {
-    const timestampMs = 1791157123508;
-    const expectedDate = new Date(timestampMs).toISOString();
-
-    expect(parseTimestampFromReportFilename(`reporte_30d_${timestampMs}.pdf`)).toBe(expectedDate);
-    expect(parseTimestampFromReportFilename(`reporte_30d_${timestampMs}.xlsx`)).toBe(expectedDate);
-    expect(
-      parseTimestampFromReportFilename(`reporte_30d_juan_perez_2026-11-06_${timestampMs}.pdf`),
-    ).toBe(expectedDate);
-    expect(
-      parseTimestampFromReportFilename(`reporte_30d_juan_perez_2026-11-06_${timestampMs}.xlsx`),
-    ).toBe(expectedDate);
-    expect(parseTimestampFromReportFilename('archivo_invalido.pdf')).toBeNull();
-    expect(parseTimestampFromReportFilename('reporte_30d_invalido.xlsx')).toBeNull();
-  });
 });
 
 describe('aislamiento de directorios y listado de reportes por paciente', () => {
@@ -192,8 +170,8 @@ describe('aislamiento de directorios y listado de reportes por paciente', () => 
   });
 
   it('aísla el listado de reportes locales entre pacientes', async () => {
-    const reportsA = await listPatientReports(patientA);
-    const reportsB = await listPatientReports(patientB);
+    const reportsA = await getPatientReportList(patientA);
+    const reportsB = await getPatientReportList(patientB);
 
     expect(Array.isArray(reportsA)).toBe(true);
     expect(Array.isArray(reportsB)).toBe(true);
@@ -346,26 +324,23 @@ describe('exclusión mutua, concurrencia y coordinación de almacenamiento', () 
   });
 
   it('coordinación de limpiezas: flushPendingReportCleanups respeta el bloqueo y no causa deadlock reentrante', async () => {
-    clearPendingReportCleanups();
+    await flushPendingReportCleanups();
     const fakeUri = `${getPatientReportDirectory(patientA).uri}/reporte_30d_9999.pdf`;
     registerPendingReportCleanup(fakeUri, patientA);
-
-    expect(getPendingReportCleanups()).toContain(fakeUri);
 
     // Ejecutar flush dentro de withPatientReportLock para el mismo paciente, sin quedar trabado
     const cleanedInside = await withPatientReportLock(patientA, async () => {
       return await flushPendingReportCleanups(undefined, patientA);
     });
-    expect(typeof cleanedInside).toBe('number');
+    expect(cleanedInside).toBe(1);
 
     // Ejecutar flush solo: respeta el bloqueo del paciente sin quedar trabado
     const cleanedStandalone = await flushPendingReportCleanups();
-    expect(typeof cleanedStandalone).toBe('number');
-    clearPendingReportCleanups();
+    expect(cleanedStandalone).toBe(0);
   });
 
   it('previene deadlock cruzado (A/B) cuando dos operaciones concurrentes procesan limpiezas bajo bloqueos opuestos', async () => {
-    clearPendingReportCleanups();
+    await flushPendingReportCleanups();
     const uriA = `${getPatientReportDirectory(patientA).uri}/reporte_30d_1111.pdf`;
     const uriB = `${getPatientReportDirectory(patientB).uri}/reporte_30d_2222.pdf`;
 
@@ -396,10 +371,8 @@ describe('exclusión mutua, concurrencia y coordinación de almacenamiento', () 
       return await flushPendingReportCleanups(undefined, patientB);
     });
 
-    // Las dos deben terminar bien, sin trabarse entre ellas
-    await Promise.all([opA, opB]);
-
-    clearPendingReportCleanups();
+    // Las dos deben terminar bien, sin trabarse entre ellas, y cada una limpia lo suyo
+    await expect(Promise.all([opA, opB])).resolves.toEqual([1, 1]);
   });
 });
 
@@ -682,16 +655,7 @@ describe('gestión de reportes guardados, verificación y tolerancia a fallos', 
     const dir = getPatientReportDirectory(patientA);
     dir.create({ intermediates: true });
 
-    const orphanFile = new File(dir, `.tmp_reporte_30d_${Date.now()}_abc123.xlsx`);
-    await orphanFile.write('dos bytes residuales');
-    expect(orphanFile.exists).toBe(true);
-
-    // cleanOrphanedTempReports debe eliminarlo
-    const cleaned = await cleanOrphanedTempReports(patientA);
-    expect(cleaned).toBeGreaterThanOrEqual(1);
-    expect(orphanFile.exists).toBe(false);
-
-    // getPatientReportList también debe borrar solo los temporales que sobran
+    // Al listar los reportes se borran los temporales que sobran
     const orphanFile2 = new File(dir, `.tmp_reporte_7d_${Date.now()}_def456.pdf`);
     await orphanFile2.write('otro temporal');
     expect(orphanFile2.exists).toBe(true);
@@ -700,7 +664,7 @@ describe('gestión de reportes guardados, verificación y tolerancia a fallos', 
     expect(orphanFile2.exists).toBe(false);
   });
 
-  it('propaga errores de acceso y lectura del directorio en getPatientReportList y listPatientReports', async () => {
+  it('propaga errores de acceso y lectura del directorio en getPatientReportList', async () => {
     const errorAdapter: BinaryReportStorageAdapter = {
       async writeBytes() {},
       async copyFile() {},
@@ -722,9 +686,6 @@ describe('gestión de reportes guardados, verificación y tolerancia a fallos', 
     };
 
     await expect(getPatientReportList(patientA, errorAdapter)).rejects.toThrow(
-      'EACCES: permiso denegado al leer directorio',
-    );
-    await expect(listPatientReports(patientA, errorAdapter)).rejects.toThrow(
       'EACCES: permiso denegado al leer directorio',
     );
   });
@@ -762,11 +723,7 @@ describe('staging en dos fases de PDF y archivo compañero de accesibilidad (.pd
     expect(list.some((r) => r.filename === filename)).toBe(true);
     expect(list.some((r) => r.filename.includes('.a11y.json'))).toBe(false);
 
-    // La versión para TalkBack se descifra y queda igual a la original
-    const recovered = await readPatientReportA11ySnapshot<typeof snapshot>(patientA, filename);
-    expect(recovered).not.toBeNull();
-    expect(recovered?.summary.vitalsCount).toBe(10);
-    expect(recovered?.summary.symptomsCount).toBe(2);
+    expect(companionFile.size).toBeGreaterThan(0);
 
     // Borrar el reporte borra el PDF y también su .a11y.json
     const deleted = await deletePatientReport(patientA, filename);
@@ -775,14 +732,13 @@ describe('staging en dos fases de PDF y archivo compañero de accesibilidad (.pd
     expect(companionFile.exists).toBe(false);
   });
 
-  it('reporte legado sin instantánea devuelve null sin error ni consulta viva', async () => {
+  it('un reporte guardado sin instantánea no crea archivo compañero', async () => {
     const { File, Paths } = await import('expo-file-system');
     const dummyPdf = new File(Paths.cache, 'legacy_test_doc.pdf');
     await dummyPdf.write(new Uint8Array([9, 8, 7]));
 
-    const { filename } = await persistReportPdf(patientA, dummyPdf.uri, 7);
-    const a11y = await readPatientReportA11ySnapshot(patientA, filename);
-    expect(a11y).toBeNull();
+    const { persistentUri, filename } = await persistReportPdf(patientA, dummyPdf.uri, 7);
+    expect(new File(`${persistentUri}.a11y.json`).exists).toBe(false);
 
     await deletePatientReport(patientA, filename);
   });

@@ -150,7 +150,6 @@ jest.mock('../features/education/infographic-storage-service', () => {
   return {
     ...actual,
     verifiedLocalImageCopy: async (copy: unknown) => copy,
-    verifiedLocalImageCopies: async (copies: unknown) => copies,
   };
 });
 // Datos de ejemplo solo para estas pantallas. La app real lee el catálogo sincronizado de la cuenta.

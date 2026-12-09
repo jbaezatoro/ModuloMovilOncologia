@@ -21,14 +21,6 @@ export function assertSafeId(id: string, fieldName: string): void {
   }
 }
 
-export function assertSafeVersion(version: string, fieldName: string): void {
-  if (!version || !/^[a-zA-Z0-9._-]+$/.test(version)) {
-    throw new Error(
-      `Versión inválida para ${fieldName}: "${version}". Solo se permiten caracteres alfanuméricos, puntos y guiones.`,
-    );
-  }
-}
-
 function normalizePath(p: string): string {
   return p.replace(/\\/g, '/');
 }
@@ -239,70 +231,6 @@ export function isPathInPatientResourceDirectory(
   }
 
   return true;
-}
-
-/**
- * Guarda una copia educativa de forma segura, de a una a la vez por paciente:
- * 1. Toma el candado del paciente (withPatientResourceLock), para no chocar con la limpieza o una lectura.
- * 2. Anota el .tmp y el .md en activeWrites, para que la limpieza no los borre antes de tiempo.
- * 3. Escribe el archivo temporal .tmp.
- * 4. Lo renombra a .md, reemplazando si ya existía.
- * 5. Guarda o actualiza la fila en SQLite.
- * 6. Si SQLite falla, borra el archivo del disco para no dejarlo suelto.
- */
-export async function saveResourceWithCompensation(
-  pacienteId: string,
-  contenidoId: string,
-  content: string,
-  saveToDb: (rutaLocal: string) => Promise<void>,
-  adapter: FileStorageAdapter = defaultExpoAdapter,
-  baseDirResolver?: (pacienteId: string) => string,
-): Promise<string> {
-  assertSafeId(pacienteId, 'pacienteId');
-  assertSafeId(contenidoId, 'contenidoId');
-
-  return withPatientResourceLock(pacienteId, async () => {
-    const baseDir = baseDirResolver
-      ? baseDirResolver(pacienteId)
-      : getPatientResourceDirectory(pacienteId).uri;
-
-    await adapter.ensureDirectory(baseDir);
-
-    const baseDirClean = baseDir.replace(/\\/g, '/').replace(/\/+$/, '');
-    const timestamp = Date.now();
-    const token = `${contenidoId}.${timestamp}`;
-    const tmpUri = `${baseDirClean}/${token}.tmp`;
-    const finalUri = `${baseDirClean}/${token}.md`;
-
-    // Se anotan AMBOS archivos (.tmp y .md) en activeWrites mientras dure el guardado
-    const unregister = registerActiveWrite([tmpUri, finalUri]);
-
-    try {
-      // 1. Se escribe el temporal
-      await adapter.writeText(tmpUri, content);
-
-      // 2. Se renombra al nombre final
-      await adapter.moveFile(tmpUri, finalUri, { overwrite: true });
-
-      // 3. Se registra en SQLite
-      try {
-        await saveToDb(finalUri);
-        return finalUri;
-      } catch (dbError) {
-        // 4. Si SQLite falló, se borra el archivo del disco
-        try {
-          if (await adapter.exists(finalUri)) {
-            await adapter.deleteFile(finalUri);
-          }
-        } catch {
-          // No se pudo borrar, así que se deja aviso
-        }
-        throw dbError;
-      }
-    } finally {
-      unregister();
-    }
-  });
 }
 
 /**

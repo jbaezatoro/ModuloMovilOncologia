@@ -3,7 +3,6 @@ import {
   createDailyFormContext,
   formatDailyPeriodKey,
   getCivilDateInTimeZone,
-  isDailyPeriodCurrent,
   parseDailyPeriodKey,
   DEFAULT_FORMS_TIMEZONE,
 } from './daily-form-context';
@@ -73,15 +72,6 @@ describe('daily-form-context service', () => {
       const windowDiffMs =
         new Date(context.ventanaHasta).getTime() - new Date(context.ventanaDesde).getTime();
       expect(windowDiffMs).toBe(24 * 60 * 60 * 1000);
-    });
-  });
-
-  describe('isDailyPeriodCurrent', () => {
-    it('comprueba si el período corresponde al día de hoy', () => {
-      const fixedNow = new Date('2026-10-18T12:00:00.000Z');
-      expect(isDailyPeriodCurrent('dia:2026-10-18', fixedNow)).toBe(true);
-      expect(isDailyPeriodCurrent('dia:2026-10-17', fixedNow)).toBe(false);
-      expect(isDailyPeriodCurrent('legacy', fixedNow)).toBe(false);
     });
   });
 });

@@ -23,16 +23,6 @@ export function assertSafeReportFileName(fileName: string): void {
   }
 }
 
-export function parseTimestampFromReportFilename(fileName: string): string | null {
-  const match = fileName.match(REPORT_FILENAME_REGEX);
-  if (!match) return null;
-  const ms = Number(match[3]);
-  if (!Number.isFinite(ms)) return null;
-  const d = new Date(ms);
-  if (Number.isNaN(d.getTime())) return null;
-  return d.toISOString();
-}
-
 export function parsePeriodFromReportFilename(fileName: string): number | null {
   const match = fileName.match(REPORT_FILENAME_REGEX);
   if (!match) return null;
@@ -224,17 +214,9 @@ interface PendingCleanupItem {
  */
 const pendingReportCleanups = new Map<string, PendingCleanupItem>();
 
-export function getPendingReportCleanups(): string[] {
-  return Array.from(pendingReportCleanups.keys());
-}
-
 export function registerPendingReportCleanup(fileUri: string, pacienteId?: string): void {
   const resolvedPatientId = pacienteId ?? extractPatientIdFromReportUri(fileUri) ?? undefined;
   pendingReportCleanups.set(fileUri, { uri: fileUri, pacienteId: resolvedPatientId });
-}
-
-export function clearPendingReportCleanups(): void {
-  pendingReportCleanups.clear();
 }
 
 /**
@@ -342,20 +324,6 @@ async function cleanOrphanedTempReportsInternal(
     // Si no se puede listar la carpeta, se devuelven los que alcanzaron a borrarse
   }
   return cleaned;
-}
-
-/**
- * Borra los archivos temporales (.tmp_reporte_*) que quedaron abandonados porque la app se cerró
- * o falló a mitad de guardar. Primero toma el candado del paciente (`withPatientReportLock`).
- */
-export async function cleanOrphanedTempReports(
-  pacienteId: string,
-  adapter: BinaryReportStorageAdapter = defaultAdapter,
-): Promise<number> {
-  assertSafeId(pacienteId, 'pacienteId');
-  return withPatientReportLock(pacienteId, async () => {
-    return cleanOrphanedTempReportsInternal(pacienteId, adapter);
-  });
 }
 
 export type ReportFileSource =
@@ -713,25 +681,6 @@ export function cleanupTransientReportExports() {
 }
 
 /**
- * Lista las rutas de los reportes guardados del paciente (PDF y XLSX).
- * Si la carpeta aún no existe devuelve []. Otros errores de acceso se lanzan.
- */
-export async function listPatientReports(
-  pacienteId: string,
-  adapter: BinaryReportStorageAdapter = defaultAdapter,
-): Promise<string[]> {
-  assertSafeId(pacienteId, 'pacienteId');
-  return withPatientReportLock(pacienteId, async () => {
-    const dir = getPatientReportDirectory(pacienteId);
-    if (!(await adapter.directoryExists(dir.uri))) return [];
-    const entries = await adapter.listDirectory(dir.uri);
-    return entries
-      .filter((entry) => entry.isFile && REPORT_FILENAME_REGEX.test(entry.name))
-      .map((entry) => entry.uri);
-  });
-}
-
-/**
  * Lista los datos de los reportes guardados del paciente, del más nuevo al más antiguo.
  * Los archivos que no son reportes se saltan, pero los errores reales al leer la carpeta se lanzan.
  */
@@ -843,28 +792,5 @@ export async function clearAllPatientReports(
       }
     }
     return { deleted, freedBytes };
-  });
-}
-
-export async function readPatientReportA11ySnapshot<T = unknown>(
-  pacienteId: string,
-  fileName: string,
-  adapter: BinaryReportStorageAdapter = defaultAdapter,
-): Promise<T | null> {
-  assertSafeId(pacienteId, 'pacienteId');
-  assertSafeReportFileName(fileName);
-  return withPatientReportLock(pacienteId, async () => {
-    const dir = getPatientReportDirectory(pacienteId);
-    const a11yUri = `${dir.uri}/${fileName}.a11y.json`;
-    if (!(await adapter.fileExists(a11yUri))) return null;
-    try {
-      const file = new File(a11yUri);
-      const rawBytes = await file.bytes();
-      const decrypted = await readClinicalFile(a11yUri, rawBytes);
-      const jsonStr = new TextDecoder().decode(decrypted);
-      return JSON.parse(jsonStr) as T;
-    } catch {
-      return null;
-    }
   });
 }

@@ -158,13 +158,3 @@ export async function ingestClinicalContextInTransaction(
     }
   }
 }
-
-export async function ingestClinicalContextBundle(
-  database: SqlConnection,
-  bundle: ClinicalContextBundle,
-  now: () => string = () => new Date().toISOString(),
-): Promise<void> {
-  await database.transaction(async (tx) => {
-    await ingestClinicalContextInTransaction(tx, bundle, now);
-  });
-}
