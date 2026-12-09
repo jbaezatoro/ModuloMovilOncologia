@@ -110,7 +110,7 @@ pnpm --filter @modulo-movil-oncologia/mobile run doctor
 pnpm --filter @modulo-movil-oncologia/mobile run bundle:android
 ```
 
-Al 04-12-2026: **1.126 pruebas Vitest** y **379 pruebas Jest**, todas en verde. Las de SQLite usan
+Al 08-12-2026: **1.078 pruebas Vitest** y **346 pruebas Jest**, todas en verde. Las de SQLite usan
 una base real (`data/local/testing/sqlite-test-harness.ts`), no simulaciones.
 
 Las pruebas de extremo a extremo en Android (7 flujos de Maestro) están en [e2e/](e2e/README.md);
