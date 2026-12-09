@@ -1,4 +1,3 @@
-import { shareableReportSnapshot } from '../../../features/reports/report-privacy';
 import { afterEach, describe, expect, it } from 'vitest';
 import * as XLSX from 'xlsx';
 import fixture from '../../../../../../packages/contracts/fixtures/epro-seguimiento-domiciliario-v1_1_0.json';
@@ -168,9 +167,8 @@ describe('reportes P07 de capturas ePRO y estado de envío', () => {
         },
       ],
     };
-    const shareable = shareableReportSnapshot(report);
-    const html = buildReportHtml(shareable),
-      wb = XLSX.read(generateReportXlsxBytes(shareable), { type: 'array' }),
+    const html = buildReportHtml(report),
+      wb = XLSX.read(generateReportXlsxBytes(report), { type: 'array' }),
       serialized = JSON.stringify(wb);
     // Nombre y RUT identifican el reporte. Correo y código nunca salen.
     for (const secret of ['PRIVATE-EMAIL', 'PRIVATE-CODE']) {

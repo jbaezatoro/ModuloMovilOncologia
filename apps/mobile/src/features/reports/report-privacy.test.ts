@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import { shareableReportSnapshot } from './report-privacy';
 import { buildReportHtml, type GenerateReportParams } from './report-template';
 import { buildReportWorkbook } from './report-xlsx';
 import type { ReportData } from '../../data/local/reports/report-types';
@@ -49,7 +48,7 @@ const data: GenerateReportParams = {
 };
 // El reporte identifica al paciente con nombre y RUT para que el equipo
 // tratante lo archive en la ficha correcta. Correo, código de vinculación e identificadores internos
-// nunca salen del teléfono. PDF, Excel y lectura accesible aplican la misma política.
+// nunca salen del teléfono. PDF y Excel aplican la misma política.
 const omitted = [
   'PERSONAL_EMAIL_SENTINEL',
   'LINK_SECRET_SENTINEL',
@@ -57,24 +56,7 @@ const omitted = [
   'clinical-record-id',
   'another-clinical-id',
 ];
-describe('privacidad equivalente en archivo y lectura accesible', () => {
-  it('conserva nombre y RUT, y omite correo, código y metadatos internos sin alterar el original', () => {
-    const snapshot = shareableReportSnapshot(data);
-    const encoded = JSON.stringify(snapshot);
-    for (const value of omitted) expect(encoded).not.toContain(value);
-    expect(snapshot.profile).toEqual({
-      paciente_id: 'synthetic-minimal-id',
-      nombre: 'PERSONAL_NAME_SENTINEL',
-      rut: 'PERSONAL_RUT_SENTINEL',
-      email: null,
-      obtenido_en: '2026-11-02T12:00:00Z',
-    });
-    expect(data.profile?.email).toBe('PERSONAL_EMAIL_SENTINEL');
-    expect(snapshot.vitals[0].dolor_ena).toBe(0);
-    expect(snapshot.pacienteId).toBe('synthetic-minimal-id');
-    expect(snapshot.treatment?.nombre).toBe('Tratamiento sintético');
-  });
-
+describe('privacidad equivalente en PDF y Excel', () => {
   it('el PDF aplica la política aunque reciba los datos completos', () => {
     const html = buildReportHtml(data);
     expect(html).toContain('PERSONAL_NAME_SENTINEL');
