@@ -326,6 +326,22 @@ async function cleanOrphanedTempReportsInternal(
   return cleaned;
 }
 
+/**
+ * Las versiones anteriores de la app guardaban junto a cada PDF un archivo .a11y.json.
+ * Se borra junto con su reporte para no dejar datos del paciente en el teléfono.
+ */
+async function deleteLegacyCompanion(
+  reportUri: string,
+  adapter: BinaryReportStorageAdapter,
+): Promise<void> {
+  const companion = `${reportUri}.a11y.json`;
+  try {
+    if (await adapter.fileExists(companion)) await adapter.deleteFile(companion);
+  } catch {
+    // Si no se puede borrar, se sigue igual
+  }
+}
+
 export type ReportFileSource =
   | { type: 'temp_uri'; tempUri: string }
   | { type: 'bytes'; bytes: Uint8Array };
@@ -347,7 +363,6 @@ export async function persistReportFile(
   periodDays: number,
   format: ReportFileFormat,
   adapter: BinaryReportStorageAdapter = defaultAdapter,
-  a11ySnapshot?: unknown,
   patientName?: string,
 ): Promise<{ persistentUri: string; filename: string }> {
   assertSafeId(pacienteId, 'pacienteId');
@@ -380,8 +395,6 @@ export async function persistReportFile(
     const randSuffix = Math.random().toString(36).slice(2, 8);
     const tempFilename = `.tmp_reporte_${periodDays}d_${Date.now()}_${randSuffix}.${format}`;
     const tempFileUri = `${dir.uri}/${tempFilename}`;
-    const tempA11yFilename = a11ySnapshot ? `${tempFilename}.a11y.json.tmp` : null;
-    const tempA11yFileUri = tempA11yFilename ? `${dir.uri}/${tempA11yFilename}` : null;
 
     let tempMovedToTarget = false;
     let publishedTargetUri: string | null = null;
@@ -395,11 +408,6 @@ export async function persistReportFile(
         }
       } else {
         await adapter.copyFile(source.tempUri, tempFileUri);
-      }
-
-      if (a11ySnapshot && tempA11yFileUri) {
-        const a11yBytes = new TextEncoder().encode(JSON.stringify(a11ySnapshot));
-        await adapter.writeBytes(tempA11yFileUri, a11yBytes);
       }
 
       // Se revisa el temporal
@@ -420,16 +428,6 @@ export async function persistReportFile(
         if (!tempSize || tempSize <= 0) {
           throw new Error(
             `Fallo de verificación: tamaño de archivo temporal inválido (${tempSize}).`,
-          );
-        }
-      }
-
-      if (tempA11yFileUri) {
-        const a11yExists = await adapter.fileExists(tempA11yFileUri);
-        const a11ySize = await adapter.getFileSize(tempA11yFileUri);
-        if (!a11yExists || a11ySize === null || a11ySize <= 0) {
-          throw new Error(
-            'Fallo de almacenamiento: el archivo temporal de accesibilidad no pudo confirmarse.',
           );
         }
       }
@@ -470,10 +468,6 @@ export async function persistReportFile(
       await adapter.moveFile(tempFileUri, targetFileUri);
       tempMovedToTarget = true;
       publishedTargetUri = targetFileUri;
-      if (tempA11yFileUri) {
-        const targetA11yUri = `${targetFileUri}.a11y.json`;
-        await adapter.moveFile(tempA11yFileUri, targetA11yUri);
-      }
 
       // Se revisa el archivo final
       let finalVerified = false;
@@ -486,13 +480,6 @@ export async function persistReportFile(
           } else {
             finalVerified = true;
           }
-        }
-        if (finalVerified && tempA11yFileUri) {
-          const targetA11yUri = `${targetFileUri}.a11y.json`;
-          const a11yOk =
-            (await adapter.fileExists(targetA11yUri)) &&
-            ((await adapter.getFileSize(targetA11yUri)) ?? 0) > 0;
-          if (!a11yOk) finalVerified = false;
         }
       } catch {
         finalVerified = false;
@@ -520,10 +507,7 @@ export async function persistReportFile(
           if (await adapter.fileExists(prevUri)) {
             await adapter.deleteFile(prevUri);
           }
-          const prevA11y = `${prevUri}.a11y.json`;
-          if (await adapter.fileExists(prevA11y)) {
-            await adapter.deleteFile(prevA11y);
-          }
+          await deleteLegacyCompanion(prevUri, adapter);
         } catch {
           registerPendingReportCleanup(prevUri, pacienteId);
         }
@@ -552,25 +536,6 @@ export async function persistReportFile(
           // Si no se puede borrar, se sigue igual
         }
       }
-      if (tempA11yFileUri) {
-        try {
-          if (await adapter.fileExists(tempA11yFileUri)) {
-            await adapter.deleteFile(tempA11yFileUri);
-          }
-        } catch {
-          /* limpieza opcional: si falla, se sigue */
-        }
-      }
-      if (publishedTargetUri) {
-        try {
-          const pubA11y = `${publishedTargetUri}.a11y.json`;
-          if (await adapter.fileExists(pubA11y)) {
-            await adapter.deleteFile(pubA11y);
-          }
-        } catch {
-          /* limpieza opcional: si falla, se sigue */
-        }
-      }
       // Si el archivo final quedó sin revisar, se borra
       if (publishedTargetUri) {
         try {
@@ -591,7 +556,6 @@ export async function persistReportPdf(
   tempUri: string,
   periodDays: number,
   adapter: BinaryReportStorageAdapter = defaultAdapter,
-  a11ySnapshot?: unknown,
   patientName?: string,
 ): Promise<{ persistentUri: string; filename: string }> {
   return persistReportFile(
@@ -600,7 +564,6 @@ export async function persistReportPdf(
     periodDays,
     'pdf',
     adapter,
-    a11ySnapshot,
     patientName,
   );
 }
@@ -618,7 +581,6 @@ export async function persistReportXlsx(
     periodDays,
     'xlsx',
     adapter,
-    undefined,
     patientName,
   );
 }
@@ -750,14 +712,7 @@ export async function deletePatientReport(
     if (!(await adapter.fileExists(targetUri))) return false;
     try {
       await adapter.deleteFile(targetUri);
-      const companionA11y = `${targetUri}.a11y.json`;
-      if (await adapter.fileExists(companionA11y)) {
-        try {
-          await adapter.deleteFile(companionA11y);
-        } catch {
-          /* limpieza opcional: si falla, se sigue */
-        }
-      }
+      await deleteLegacyCompanion(targetUri, adapter);
       return true;
     } catch {
       return false;
@@ -779,14 +734,7 @@ export async function clearAllPatientReports(
         await adapter.deleteFile(report.uri);
         deleted++;
         freedBytes += report.sizeBytes || 0;
-        const companionA11y = `${report.uri}.a11y.json`;
-        if (await adapter.fileExists(companionA11y)) {
-          try {
-            await adapter.deleteFile(companionA11y);
-          } catch {
-            /* limpieza opcional: si falla, se sigue */
-          }
-        }
+        await deleteLegacyCompanion(report.uri, adapter);
       } catch {
         /* si uno falla, se sigue con los demás */
       }

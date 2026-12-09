@@ -691,117 +691,38 @@ describe('gestión de reportes guardados, verificación y tolerancia a fallos', 
   });
 });
 
-describe('staging en dos fases de PDF y archivo compañero de accesibilidad (.pdf.a11y.json)', () => {
-  it('guarda atómicamente el PDF y su instantánea accesible cifrada', async () => {
+describe('archivos .a11y.json de versiones anteriores', () => {
+  it('guarda el PDF sin archivo compañero', async () => {
     const { File, Paths } = await import('expo-file-system');
     const dummyPdf = new File(Paths.cache, 'source_test_doc.pdf');
     await dummyPdf.write(new Uint8Array([1, 2, 3, 4, 5, 6]));
 
-    const snapshot = {
-      pacienteId: patientA,
-      periodDays: 30,
-      summary: { vitalsCount: 10, symptomsCount: 2 },
-    };
-
-    const { persistentUri, filename } = await persistReportPdf(
-      patientA,
-      dummyPdf.uri,
-      30,
-      undefined,
-      snapshot,
-    );
-
+    const { persistentUri, filename } = await persistReportPdf(patientA, dummyPdf.uri, 30);
     expect(filename).toMatch(/^reporte_30d_\d+\.pdf$/);
-    const pdfFile = new File(persistentUri);
-    expect(pdfFile.exists).toBe(true);
-
-    const companionFile = new File(`${persistentUri}.a11y.json`);
-    expect(companionFile.exists).toBe(true);
-
-    // La lista de reportes de usuario no expone el .a11y.json como reporte duplicado
-    const list = await getPatientReportList(patientA);
-    expect(list.some((r) => r.filename === filename)).toBe(true);
-    expect(list.some((r) => r.filename.includes('.a11y.json'))).toBe(false);
-
-    expect(companionFile.size).toBeGreaterThan(0);
-
-    // Borrar el reporte borra el PDF y también su .a11y.json
-    const deleted = await deletePatientReport(patientA, filename);
-    expect(deleted).toBe(true);
-    expect(pdfFile.exists).toBe(false);
-    expect(companionFile.exists).toBe(false);
-  });
-
-  it('un reporte guardado sin instantánea no crea archivo compañero', async () => {
-    const { File, Paths } = await import('expo-file-system');
-    const dummyPdf = new File(Paths.cache, 'legacy_test_doc.pdf');
-    await dummyPdf.write(new Uint8Array([9, 8, 7]));
-
-    const { persistentUri, filename } = await persistReportPdf(patientA, dummyPdf.uri, 7);
+    expect(new File(persistentUri).exists).toBe(true);
     expect(new File(`${persistentUri}.a11y.json`).exists).toBe(false);
 
     await deletePatientReport(patientA, filename);
   });
 
-  it('recuperación ante interrupción: si falla la escritura del archivo compañero, elimina ambos temporales', async () => {
-    const { Directory, File, Paths } = await import('expo-file-system');
-    const dummyPdf = new File(Paths.cache, 'failing_test_doc.pdf');
-    await dummyPdf.write(new Uint8Array([1, 1, 1]));
+  it('al borrar un reporte también borra el .a11y.json que dejó una versión anterior', async () => {
+    const { File, Paths } = await import('expo-file-system');
+    const dummyPdf = new File(Paths.cache, 'legacy_test_doc.pdf');
+    await dummyPdf.write(new Uint8Array([9, 8, 7]));
 
-    let writeCount = 0;
-    const failingAdapter: BinaryReportStorageAdapter = {
-      async writeBytes(uri, b) {
-        writeCount++;
-        if (uri.includes('.a11y.json.tmp')) {
-          throw new Error('Fallo simulado al escribir instantánea accesible');
-        }
-        await new File(uri).write(b);
-      },
-      async copyFile(s, t) {
-        await new File(s).copy(new File(t));
-      },
-      async moveFile(s, t) {
-        await new File(s).move(new File(t));
-      },
-      async deleteFile(uri) {
-        const f = new File(uri);
-        if (f.exists) await f.delete();
-      },
-      async fileExists(uri) {
-        return new File(uri).exists;
-      },
-      async directoryExists(dir) {
-        return new Directory(dir).exists;
-      },
-      async getFileSize(uri) {
-        const f = new File(uri);
-        return f.exists ? f.size : null;
-      },
-      async ensureDirectory(dir) {
-        new Directory(dir).create({ intermediates: true, idempotent: true });
-      },
-      async listDirectory(dir) {
-        const d = new Directory(dir);
-        if (!d.exists) return [];
-        return d.list().map((e) => ({
-          uri: e.uri,
-          name: e.name ?? Paths.basename(e.uri),
-          isFile: e instanceof File,
-          size: e instanceof File ? e.size : null,
-        }));
-      },
-    };
+    const { persistentUri, filename } = await persistReportPdf(patientA, dummyPdf.uri, 7);
+    const pdfFile = new File(persistentUri);
+    const companionFile = new File(`${persistentUri}.a11y.json`);
+    await companionFile.write('{"resumen":"antiguo"}');
 
-    await expect(
-      persistReportPdf(patientA, dummyPdf.uri, 90, failingAdapter, { test: 123 }),
-    ).rejects.toThrow('Fallo simulado al escribir instantánea accesible');
+    // La lista de reportes no muestra el .a11y.json como otro reporte
+    const list = await getPatientReportList(patientA);
+    expect(list.some((r) => r.filename === filename)).toBe(true);
+    expect(list.some((r) => r.filename.includes('.a11y.json'))).toBe(false);
 
-    // Revisar que no quedaron archivos temporales sueltos
-    const dir = getPatientReportDirectory(patientA);
-    const files = new Directory(dir).list();
-    const tempOrphans = files.filter((f) => f.name && f.name.includes('.tmp'));
-    expect(tempOrphans.length).toBe(0);
-    expect(writeCount).toBeGreaterThan(0);
+    expect(await deletePatientReport(patientA, filename)).toBe(true);
+    expect(pdfFile.exists).toBe(false);
+    expect(companionFile.exists).toBe(false);
   });
 });
 
@@ -811,10 +732,10 @@ describe('clearAllPatientReports (prevencion de interbloqueos y limpieza complet
     const dummyPdf = new File(Paths.cache, 'dummy-clear.pdf');
     await dummyPdf.write(new Uint8Array([1, 2, 3, 4]));
 
-    const persisted = await persistReportPdf(patientA, dummyPdf.uri, 30, undefined, {
-      resumen: 'a11y',
-    });
+    const persisted = await persistReportPdf(patientA, dummyPdf.uri, 30);
     expect(persisted.persistentUri).toBeTruthy();
+    const companion = new File(`${persisted.persistentUri}.a11y.json`);
+    await companion.write('{"resumen":"antiguo"}');
 
     const listBefore = await getPatientReportList(patientA);
     expect(listBefore.length).toBeGreaterThan(0);
@@ -824,6 +745,7 @@ describe('clearAllPatientReports (prevencion de interbloqueos y limpieza complet
 
     const listAfter = await getPatientReportList(patientA);
     expect(listAfter.length).toBe(0);
+    expect(companion.exists).toBe(false);
 
     // Comprobar que no queda bloqueado y permite generar un nuevo reporte de inmediato
     const nextPdfSource = new File(Paths.cache, 'dummy-clear-2.pdf');

@@ -1,5 +1,4 @@
 import * as Print from 'expo-print';
-import { shareableReportSnapshot } from './report-privacy';
 
 import {
   persistReportPdf,
@@ -43,7 +42,6 @@ export async function generateAndPersistReportPdf(
     printResult.uri,
     data.periodDays,
     adapter,
-    shareableReportSnapshot(data),
     patientName,
   );
   rememberRenderedPdf(result.persistentUri, data.pacienteId, printResult.base64);
