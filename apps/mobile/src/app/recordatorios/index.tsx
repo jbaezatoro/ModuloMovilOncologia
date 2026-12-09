@@ -1,1 +1,1 @@
-export { RemindersListScreen as default } from '../../features/reminders/RemindersListScreen';
+export { SharedAgendaScreen as default } from '../../features/reminders/SharedAgendaScreen';

@@ -651,13 +651,6 @@ export function classifyReminderStatus(
   };
 }
 
-export function classifyMeasurementReminderStatus(
-  snapshot: ReminderStatusSnapshot,
-  options: Omit<ClassifyReminderStatusOptions, 'tipo'> = {},
-): ReminderStatusEvaluation {
-  return classifyReminderStatus(snapshot, { ...options, tipo: 'registro_vitales' });
-}
-
 /**
  * Pasa una fecha YYYY-MM-DD a DD/MM/YYYY sin convertirla a UTC (que podría cambiar el día).
  */
@@ -665,17 +658,6 @@ export function formatCivilDateDisplay(civilDate: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(civilDate.trim());
   if (!match) return civilDate;
   return `${match[3]}/${match[2]}/${match[1]}`;
-}
-
-/**
- * Pasa la fecha UTC hasta la que hay avisos a DD/MM/YYYY, en la zona horaria indicada.
- */
-export function formatCoverageDateDisplay(
-  cubiertoHastaIso: string,
-  timeZone: string = DEFAULT_TIMEZONE,
-): string {
-  const parts = getCivilPartsInTimeZone(cubiertoHastaIso, timeZone);
-  return formatCivilDateDisplay(parts.civilDate);
 }
 
 /**
