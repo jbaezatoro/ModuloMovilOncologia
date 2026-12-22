@@ -890,9 +890,11 @@ describe('Incremento 6: UI de Acceso, Navegación Raíz, Sesión y Asistente', (
         </LocalDataProvider>,
       );
 
-      contextRef.assistantController?.setAdapter(
-        new FakeAssistantAdapter({ simulatedDelayMs: 4000 }),
-      );
+      await act(async () => {
+        contextRef.assistantController?.setAdapter(
+          new FakeAssistantAdapter({ simulatedDelayMs: 4000 }),
+        );
+      });
 
       const input = await screen.findByLabelText('Escribe tu consulta');
       await fireEvent.changeText(input, '¿Cuáles son las recomendaciones generales?');
@@ -916,9 +918,11 @@ describe('Incremento 6: UI de Acceso, Navegación Raíz, Sesión y Asistente', (
         </LocalDataProvider>,
       );
 
-      contextRef.assistantController?.setAdapter(
-        new FakeAssistantAdapter({ simulatedDelayMs: 5000 }),
-      );
+      await act(async () => {
+        contextRef.assistantController?.setAdapter(
+          new FakeAssistantAdapter({ simulatedDelayMs: 5000 }),
+        );
+      });
 
       const input = await screen.findByLabelText('Escribe tu consulta');
       await fireEvent.changeText(input, 'Consulta que será interrumpida');
@@ -949,9 +953,11 @@ describe('Incremento 6: UI de Acceso, Navegación Raíz, Sesión y Asistente', (
 
       const input = await screen.findByLabelText('Escribe tu consulta');
 
-      contextRef.assistantController?.setAdapter(
-        new FakeAssistantAdapter({ shouldSimulateOffline: true }),
-      );
+      await act(async () => {
+        contextRef.assistantController?.setAdapter(
+          new FakeAssistantAdapter({ shouldSimulateOffline: true }),
+        );
+      });
       await fireEvent.changeText(input, 'Consulta sin red');
 
       await fireEvent.press(screen.getByText('Enviar consulta'));
@@ -1055,12 +1061,14 @@ describe('Incremento 6: UI de Acceso, Navegación Raíz, Sesión y Asistente', (
       });
 
       const ctrl = contextRef.assistantController!;
-      ctrl.setAdapter(
-        new FakeAssistantAdapter({
-          simulatedDelayMs: 10,
-          customReply: 'Respuesta número 51 detectada',
-        }),
-      );
+      await act(async () => {
+        ctrl.setAdapter(
+          new FakeAssistantAdapter({
+            simulatedDelayMs: 10,
+            customReply: 'Respuesta número 51 detectada',
+          }),
+        );
+      });
 
       // Cargar 50 mensajes antes de empezar
       const preloadedMessages: AssistantMessage[] = [];

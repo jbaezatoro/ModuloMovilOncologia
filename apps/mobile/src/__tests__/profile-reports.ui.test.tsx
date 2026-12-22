@@ -1,6 +1,6 @@
 /// <reference types="jest" />
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { AccessibilityInfo, Alert } from 'react-native';
 
 // El aviso de identificación aparece antes de cada «Compartir». Por defecto las pruebas lo confirman.
@@ -400,7 +400,9 @@ describe('Profile y Reports UI (Bloque 5)', () => {
       // Confirmar sí ejecuta borrado
       const deleteBtn = alertButtons.find((b) => b.text === 'Eliminar reporte');
       expect(deleteBtn).toBeDefined();
-      deleteBtn?.onPress?.();
+      await act(async () => {
+        deleteBtn?.onPress?.();
+      });
 
       expect(mockDeletePatientReport).toHaveBeenCalledWith(
         'paciente-a',
@@ -523,22 +525,30 @@ describe('Profile y Reports UI (Bloque 5)', () => {
       // eslint-disable-next-line @typescript-eslint/no-require-imports
       const { generateAndPersistReportPdf } = require('../features/reports/report-pdf');
       let generado = false;
+      let terminarGeneracion!: () => void;
       let generadoAlNavegar: boolean | null = null;
       (generateAndPersistReportPdf as jest.Mock).mockImplementationOnce(
         () =>
-          new Promise((r) =>
-            setTimeout(() => {
+          new Promise((r) => {
+            terminarGeneracion = () => {
               generado = true;
               r({ filename: 'reporte.pdf', persistentUri: '/mock/reports/paciente-a/reporte.pdf' });
-            }, 50),
-          ),
+            };
+          }),
       );
-      mockRouterPush.mockImplementationOnce(() => {
-        generadoAlNavegar = generado;
+      const navegacion = new Promise<void>((resolve) => {
+        mockRouterPush.mockImplementationOnce(() => {
+          generadoAlNavegar = generado;
+          resolve();
+        });
       });
       await render(<ReportsScreen />);
-      await fireEvent.press(await screen.findByText('Actualizar y abrir PDF'));
-      await waitFor(() => expect(mockRouterPush).toHaveBeenCalledTimes(1));
+      // La pulsación termina junto con la generación, así que primero se espera la navegación.
+      const pulsacion = fireEvent.press(await screen.findByText('Actualizar y abrir PDF'));
+      await navegacion;
+      terminarGeneracion();
+      await pulsacion;
+      expect(mockRouterPush).toHaveBeenCalledTimes(1);
       // El visor se abre antes de que termine la generación.
       expect(generadoAlNavegar).toBe(false);
       const destino = mockRouterPush.mock.calls[0]![0] as {

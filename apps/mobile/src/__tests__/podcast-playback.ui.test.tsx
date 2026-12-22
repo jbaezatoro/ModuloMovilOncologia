@@ -209,7 +209,7 @@ describe('Podcast Playback & MiniPlayer UI (Etapa 7)', () => {
 
       // Simular cierre de sesión
       mockPatientId = null;
-      rerender(
+      await rerender(
         <TestPlayerWithProvider>
           <PodcastMiniPlayer />
         </TestPlayerWithProvider>,
