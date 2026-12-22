@@ -216,6 +216,19 @@ describe('YouTube Player Screen UI (Etapa 6)', () => {
     backSpy.mockRestore();
   });
 
+  it('en pantalla completa deja libre la barra de Android, abajo y a los lados', async () => {
+    await render(<YouTubePlayerScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Pantalla completa' }));
+
+    // La barra de estado se oculta en pantalla completa: arriba no se reserva espacio.
+    expect(screen.getByTestId('youtube-area-segura').props.edges).toEqual({
+      top: 'off',
+      bottom: 'additive',
+      left: 'additive',
+      right: 'additive',
+    });
+  });
+
   it('muestra aviso explicativo amigable cuando el dispositivo no tiene internet', async () => {
     mockNetworkState = {
       isConnected: false,

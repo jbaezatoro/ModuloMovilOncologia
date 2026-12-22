@@ -363,7 +363,8 @@ export function YouTubePlayerScreen() {
   // Modo normal y pantalla completa, con un solo WebView que cambia de tamaño
   return (
     <SafeAreaView
-      edges={isFullscreen ? [] : ['top', 'bottom', 'left', 'right']}
+      testID="youtube-area-segura"
+      edges={isFullscreen ? ['bottom', 'left', 'right'] : ['top', 'bottom', 'left', 'right']}
       style={isFullscreen ? styles.fullscreenSafe : styles.safeArea}
     >
       <View style={isFullscreen ? styles.fullscreenRoot : styles.container}>
