@@ -19,6 +19,10 @@ const { applyOkHttpKeepalive, PING_SECONDS } = require('./plugins/withOkHttpKeep
   PING_SECONDS: number;
 };
 
+const { applyReproducibleGradle } = require('./plugins/withReproducibleGradle.js') as {
+  applyReproducibleGradle: (contents: string) => string;
+};
+
 /** MainApplication.kt tal como lo genera Expo SDK 57 (React Native 0.86). */
 const MAIN_APPLICATION = [
   'package cl.ubiobio.quimiocare',
@@ -104,5 +108,29 @@ describe('configuración Expo del APK universitario', () => {
     expect(() =>
       applyOkHttpKeepalive('package cl.x\n\nclass MainApplication : Application() {}\n'),
     ).toThrow(/super.onCreate/);
+  });
+
+  it('declara como entradas de Gradle la configuración pública, sin variables de laboratorio', () => {
+    const gradle = applyReproducibleGradle('android {}\n');
+    for (const key of ['APP_ENV', 'CLINICAL_URL', 'GATEWAY_URL', 'POWERSYNC_URL', 'AUTH_URL'])
+      expect(gradle).toContain(`"EXPO_PUBLIC_${key}"`);
+    expect(gradle).toContain('--reset-cache');
+    expect(gradle).not.toMatch(/EXPO_PUBLIC_P0[14]_|EXPO_PUBLIC_P07_HTTP_PROBE_URL/);
+    expect(applyReproducibleGradle(gradle)).toBe(gradle);
+  });
+
+  it('actualiza la lista de entradas de un proyecto Android ya generado', () => {
+    const current = applyReproducibleGradle('android {}\n');
+    const old = current.replace(
+      '"EXPO_PUBLIC_APP_ENV", ',
+      '"EXPO_PUBLIC_APP_ENV", "EXPO_PUBLIC_P04_LAB_ONLY", ',
+    );
+    expect(old).not.toBe(current);
+    expect(applyReproducibleGradle(old)).toBe(current);
+  });
+
+  it('falla de forma explícita si no reconoce el bloque Gradle ya generado', () => {
+    const broken = applyReproducibleGradle('android {}\n').replace('"EXPO_PUBLIC_APP_ENV", ', '');
+    expect(() => applyReproducibleGradle(broken)).toThrow(/bloque Gradle/);
   });
 });
