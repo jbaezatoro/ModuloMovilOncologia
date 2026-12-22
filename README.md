@@ -89,6 +89,6 @@ Es un prototipo académico con pacientes sintéticos. Las limitaciones están de
 - Las reglas de PowerSync apuntan a la tabla de pacientes del simulador; antes de un uso real hay que reescribirlas contra el módulo clínico.
 - La revocación del consentimiento queda en el teléfono: el contrato clínico no tiene una operación para avisar al servidor.
 - El APK se firma con la clave de depuración, solo funciona en Android y usa siempre la hora de Chile continental.
-- `pnpm audit --prod` informa tres avisos en dos paquetes: `decode-uri-component` (dos avisos), que llega por `expo-router`, y `glob`, que solo usan los reportes de Jest. La versión corregida de `decode-uri-component` solo funciona como módulo ESM y la de `glob` cambia su interfaz, así que dependen de Expo y quedan como riesgo aceptado.
+- `pnpm audit --prod` informa dos avisos, ambos de `decode-uri-component`, que llega por `expo-router`. Su versión corregida solo funciona como módulo ESM, así que depende de Expo y queda como riesgo aceptado. Los avisos de `semver` y `plist` se corrigen con `overrides` en `pnpm-workspace.yaml`; `plist` 5 también es solo ESM, pero únicamente lo usan las herramientas de compilación de iOS (`xcode`), que lo cargan con `require()` en Node 22.12 o superior.
 
 Trabajo futuro: enviar los episodios ámbar y rojo de la orientación al equipo tratante, informar la revocación al servidor y actualizar a Expo SDK 58.
