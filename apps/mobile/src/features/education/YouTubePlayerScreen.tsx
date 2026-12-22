@@ -1,8 +1,7 @@
 import { AppIcon as Feather } from '../../components/AppIcon';
 import * as Network from 'expo-network';
-import * as ScreenOrientation from 'expo-screen-orientation';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { router, useLocalSearchParams, useNavigation } from 'expo-router';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import {
   AccessibilityInfo,
   ActivityIndicator,
@@ -163,6 +162,7 @@ export function YouTubePlayerScreen() {
   const rawId = videoId || youtubeVideoId || '';
   const parsedVideoId = parseYouTubeVideoId(rawId);
 
+  const navigation = useNavigation();
   const [isFullscreen, setIsFullscreen] = useState(false);
   const isShortInitial = Boolean(
     rawId.includes('/shorts/') ||
@@ -268,29 +268,12 @@ export function YouTubePlayerScreen() {
     };
   }, [parsedVideoId]);
 
-  // Se gira la pantalla al entrar o salir de pantalla completa
-  useEffect(() => {
-    if (isFullscreen) {
-      if (isVerticalVideo) {
-        void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(
-          () => {},
-        );
-      } else {
-        void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE).catch(
-          () => {},
-        );
-      }
-    } else {
-      void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(
-        () => {},
-      );
-    }
-    return () => {
-      void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(
-        () => {},
-      );
-    };
-  }, [isFullscreen, isVerticalVideo]);
+  // La orientación la decide solo el navegador: fija la de cada pantalla y la vuelve a aplicar al
+  // girar, así que pedirla por otra vía haría que la pantalla volviera sola a vertical.
+  const orientation = isFullscreen && !isVerticalVideo && !isOffline ? 'landscape' : 'portrait';
+  useLayoutEffect(() => {
+    navigation.setOptions({ orientation });
+  }, [navigation, orientation]);
 
   // En pantalla completa, el botón Atrás de Android solo sale de ella
   useEffect(() => {
@@ -433,15 +416,7 @@ export function YouTubePlayerScreen() {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={isVerticalVideo ? 'Girar a horizontal' : 'Mantener vertical'}
-                  onPress={() => {
-                    const nextVertical = !isVerticalVideo;
-                    setIsVerticalVideo(nextVertical);
-                    void ScreenOrientation.lockAsync(
-                      nextVertical
-                        ? ScreenOrientation.OrientationLock.PORTRAIT_UP
-                        : ScreenOrientation.OrientationLock.LANDSCAPE,
-                    ).catch(() => {});
-                  }}
+                  onPress={() => setIsVerticalVideo(!isVerticalVideo)}
                   style={({ pressed }) => [
                     styles.exitFullscreenBtn,
                     { marginRight: 8 },

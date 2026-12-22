@@ -1,12 +1,13 @@
 /// <reference types="jest" />
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { AccessibilityInfo } from 'react-native';
-import * as ScreenOrientation from 'expo-screen-orientation';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { AccessibilityInfo, BackHandler } from 'react-native';
 
 const mockRouterPush = jest.fn();
 const mockRouterNavigate = jest.fn();
 const mockRouterBack = jest.fn();
+const mockSetOptions = jest.fn();
+const mockNavigation = { setOptions: mockSetOptions };
 
 let mockSearchParams: Record<string, string> = {
   videoId: 'dQw4w9WgXcQ',
@@ -24,6 +25,7 @@ jest.mock('expo-router', () => ({
     back: () => mockRouterBack(),
   },
   useCanGoBack: () => true,
+  useNavigation: () => mockNavigation,
   useLocalSearchParams: () => mockSearchParams,
   useFocusEffect: (cb: () => void | (() => void)) => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -168,9 +170,7 @@ describe('YouTube Player Screen UI (Etapa 6)', () => {
     });
 
     expect(announceSpy).toHaveBeenCalledWith('Modo de pantalla completa activado.');
-    expect(ScreenOrientation.lockAsync).toHaveBeenCalledWith(
-      ScreenOrientation.OrientationLock.LANDSCAPE,
-    );
+    expect(mockSetOptions).toHaveBeenLastCalledWith({ orientation: 'landscape' });
 
     // Salir de pantalla completa
     await fireEvent.press(screen.getByRole('button', { name: 'Salir de pantalla completa' }));
@@ -182,11 +182,38 @@ describe('YouTube Player Screen UI (Etapa 6)', () => {
     expect(announceSpy).toHaveBeenCalledWith(
       'Pantalla completa desactivada, volviendo a vista vertical.',
     );
-    expect(ScreenOrientation.lockAsync).toHaveBeenCalledWith(
-      ScreenOrientation.OrientationLock.PORTRAIT_UP,
-    );
+    expect(mockSetOptions).toHaveBeenLastCalledWith({ orientation: 'portrait' });
 
     announceSpy.mockRestore();
+  });
+
+  // El navegador fija la orientación de cada pantalla y la vuelve a aplicar al girar: si el
+  // reproductor la pidiera por otra vía, la pantalla giraría y volvería sola a vertical.
+  it('le indica al navegador la orientación al girar y al salir con Atrás', async () => {
+    const backSpy = jest.spyOn(BackHandler, 'addEventListener');
+    mockSearchParams = { videoId: 'https://www.youtube.com/shorts/dQw4w9WgXcQ', title: 'Corto' };
+    await render(<YouTubePlayerScreen />);
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Pantalla completa' }));
+    expect(mockSetOptions).toHaveBeenLastCalledWith({ orientation: 'portrait' });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Girar a horizontal' }));
+    expect(mockSetOptions).toHaveBeenLastCalledWith({ orientation: 'landscape' });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Mantener vertical' }));
+    expect(mockSetOptions).toHaveBeenLastCalledWith({ orientation: 'portrait' });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Girar a horizontal' }));
+    const onBack = backSpy.mock.calls
+      .filter(([event]) => event === 'hardwareBackPress')
+      .at(-1)![1] as () => boolean;
+    await act(async () => {
+      expect(onBack()).toBe(true);
+    });
+    expect(screen.getByRole('button', { name: 'Pantalla completa' })).toBeTruthy();
+    expect(mockSetOptions).toHaveBeenLastCalledWith({ orientation: 'portrait' });
+
+    backSpy.mockRestore();
   });
 
   it('muestra aviso explicativo amigable cuando el dispositivo no tiene internet', async () => {
