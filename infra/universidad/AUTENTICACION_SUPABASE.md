@@ -47,9 +47,10 @@ Direcciones observadas (no son una lista permanente para fijar en DNS):
 
 - Destino: `xthzqcilbfdyeyuxasvl.supabase.co`, TCP 443.
 - DNS: `104.18.38.10` y `172.64.149.246`.
-- Salida pública de Parra observada: `146.83.196.220`, distinta de su dirección
-  pública de entrada. La observación no prueba que el NAT haya cambiado.
-- La ruta local sale por `10.10.6.1`, interfaz `bond0`.
+- Parra sale a internet con una dirección pública distinta de la de entrada. La
+  observación no prueba que el NAT haya cambiado. Las direcciones no se publican
+  aquí: se piden al administrador del servidor.
+- La ruta local sale por la puerta de enlace interna de la institución.
 - Parra conecta con otros servicios HTTPS, incluidos GitHub y supabase.com.
 
 No se ha identificado el equipo o proveedor que descarta esas conexiones. Un
