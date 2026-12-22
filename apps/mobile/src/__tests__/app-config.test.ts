@@ -55,7 +55,7 @@ function plugins() {
 describe('configuración Expo del APK universitario', () => {
   it('no incluye el cliente de desarrollo ni paquetes sin uso', () => {
     const { dependencies } = require('./package.json') as { dependencies: Record<string, string> };
-    for (const name of ['expo-dev-client', 'expo-screen-orientation']) {
+    for (const name of ['expo-dev-client', 'expo-screen-orientation', 'expo-sqlite']) {
       expect(plugins()).not.toContain(name);
       expect(dependencies).not.toHaveProperty([name]);
     }

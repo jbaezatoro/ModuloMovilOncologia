@@ -10,7 +10,7 @@ import {
   configure,
 } from '@testing-library/react-native';
 import React, { useEffect } from 'react';
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync as mockDatabaseSync } from 'node:sqlite';
 import { AppState } from 'react-native';
 import type { SqlValue } from '../data/local/core/sql';
 
@@ -108,12 +108,11 @@ jest.mock('../data/sync/native-runtime', () => ({
     patientId: string,
   ) => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
-    const { createExpoConnection } = require('../data/local/core/expo-connection');
+    const { nodeConnection } = require('../data/local/testing/sqlite-test-harness');
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const { migrateDatabase } = require('../data/local/migrations');
-    mockActiveDbInstance = mockCreateFakeNativeDatabase();
-    const native = mockActiveDbInstance;
-    const connection = createExpoConnection(native);
+    const native = new mockDatabaseSync(':memory:');
+    const connection = nodeConnection(native);
     await migrateDatabase(connection);
     await connection.run(
       'INSERT INTO paciente_cache(paciente_id,nombre,obtenido_en) VALUES (?,?,?)',
@@ -130,7 +129,11 @@ jest.mock('../data/sync/native-runtime', () => ({
       database: { onChange: () => () => {} },
       close: async () => {
         store.closed = true;
-        await native.closeAsync();
+        try {
+          native.close();
+        } catch {
+          // si falla, no importa
+        }
       },
     };
     return store;
@@ -191,70 +194,6 @@ jest.mock('expo-router', () => {
     Stack: StackComponent,
   };
 });
-
-// expo-sqlite falso, con una base en memoria (DatabaseSync)
-type SqlParam = null | number | bigint | string | Uint8Array;
-type FakeTx = {
-  execAsync: (s: string) => Promise<void>;
-  runAsync: (s: string, p?: unknown[]) => Promise<{ changes: number; lastInsertRowId: number }>;
-  getFirstAsync: (s: string, p?: unknown[]) => Promise<unknown>;
-  getAllAsync: (s: string, p?: unknown[]) => Promise<unknown[]>;
-};
-
-function mockCreateFakeNativeDatabase() {
-  const db = new DatabaseSync(':memory:');
-  return {
-    execAsync: async (sql: string) => {
-      db.exec(sql);
-    },
-    runAsync: async (sql: string, params: unknown[] = []) => {
-      const res = db.prepare(sql).run(...(params as unknown as SqlParam[]));
-      return { changes: Number(res.changes), lastInsertRowId: Number(res.lastInsertRowid) };
-    },
-    getFirstAsync: async (sql: string, params: unknown[] = []) => {
-      return db.prepare(sql).get(...(params as unknown as SqlParam[])) ?? null;
-    },
-    getAllAsync: async (sql: string, params: unknown[] = []) => {
-      return db.prepare(sql).all(...(params as unknown as SqlParam[]));
-    },
-    withExclusiveTransactionAsync: async (work: (tx: FakeTx) => Promise<void>) => {
-      db.exec('BEGIN IMMEDIATE');
-      try {
-        const txObj: FakeTx = {
-          execAsync: async (s: string) => db.exec(s),
-          runAsync: async (s: string, p: unknown[] = []) => {
-            const r = db.prepare(s).run(...(p as unknown as SqlParam[]));
-            return { changes: Number(r.changes), lastInsertRowId: Number(r.lastInsertRowid) };
-          },
-          getFirstAsync: async (s: string, p: unknown[] = []) =>
-            db.prepare(s).get(...(p as unknown as SqlParam[])) ?? null,
-          getAllAsync: async (s: string, p: unknown[] = []) =>
-            db.prepare(s).all(...(p as unknown as SqlParam[])),
-        };
-        await work(txObj);
-        db.exec('COMMIT');
-      } catch (err) {
-        db.exec('ROLLBACK');
-        throw err;
-      }
-    },
-    closeAsync: async () => {
-      try {
-        db.close();
-      } catch {
-        // si falla, no importa
-      }
-    },
-  };
-}
-
-let mockActiveDbInstance: ReturnType<typeof mockCreateFakeNativeDatabase> | null = null;
-jest.mock('expo-sqlite', () => ({
-  openDatabaseAsync: jest.fn(async () => {
-    mockActiveDbInstance = mockCreateFakeNativeDatabase();
-    return mockActiveDbInstance;
-  }),
-}));
 
 // expo-notifications falso, guarda los avisos en memoria y registra los oyentes de verdad
 const mockScheduledNotifications = new Map<string, unknown>();

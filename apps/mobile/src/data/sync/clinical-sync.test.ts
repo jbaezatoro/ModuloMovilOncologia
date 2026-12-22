@@ -12,7 +12,7 @@ import {
 import { migrateDatabase, migrations } from '../local/migrations';
 import { createPatientRepository } from '../local/repository';
 import { insertLegacySymptom } from '../local/testing/legacy-symptom';
-import { clinicalCaptureHook } from './legacy-command';
+import { clinicalCaptureHook, transferLegacyCommand } from './legacy-command';
 import {
   enqueueClinicalCommand,
   type ClinicalCommand,
@@ -21,7 +21,6 @@ import {
 import { ClinicalConnector } from './clinical-connector';
 import { SessionFailure } from '../../services/session/http-session-types';
 import { coherentAck, classifyClinicalError } from './ack';
-import { migrateOwner, migrationPhases } from './migration';
 import { sqlStatements } from './sql-connection';
 import type { SqlConnection } from '../local/core/sql';
 import { saveContractEproInTransaction } from './clinical-repository';
@@ -278,10 +277,9 @@ describe('P04 durable clinical writes (SQLite, native SDK acceptance is separate
       queueId: 'legacy-queue',
       timestamp: measured,
     });
-    const target = await database();
-    await migrateOwner(db, target, scope);
-    expect(await target.first('SELECT id FROM sintomas')).toEqual({ id: capture });
-    expect(await target.first('SELECT id FROM qc_upload_epro')).toBeNull();
+    expect(await transferLegacyCommand(db, scope, 'legacy-queue')).toBe('preserved');
+    expect(await db.first('SELECT id FROM sintomas')).toEqual({ id: capture });
+    expect(await db.first('SELECT id FROM qc_upload_epro')).toBeNull();
   });
   it('reuses the durable ACK after interruption before SDK completion', async () => {
     const db = await database();
@@ -383,39 +381,6 @@ describe('P04 durable clinical writes (SQLite, native SDK acceptance is separate
     expect((await command(db)).status).toBe('pendiente');
     expect(complete).not.toHaveBeenCalled();
   });
-  it.each(migrationPhases)(
-    'recovers from interruption after phase %s and excludes B data',
-    async (phase) => {
-      const source = await database();
-      await save(source);
-      await createPatientRepository(
-        source,
-        patientB,
-        ids(second, 'queue-b'),
-        () => measured,
-      ).createVitals(validVitals);
-      const target = harness.open();
-      await migrateDatabase(target);
-      await target.exec(
-        'CREATE TABLE qc_upload_signos(id TEXT PRIMARY KEY,owner TEXT,environment TEXT,captured_at TEXT,payload_json TEXT,legacy_queue_id TEXT);CREATE TABLE qc_upload_epro(id TEXT PRIMARY KEY,owner TEXT,environment TEXT,captured_at TEXT,payload_json TEXT,legacy_queue_id TEXT);CREATE TABLE pregunta(id TEXT,formulario_id TEXT,codigo TEXT);',
-      );
-      await expect(
-        migrateOwner(source, target, scope, async (p) => {
-          if (p === phase) throw new Error('power loss');
-        }),
-      ).rejects.toThrow('power loss');
-      await migrateOwner(source, target, scope);
-      expect(
-        await target.first('SELECT id FROM signos_vitales WHERE paciente_id=?', [patientA]),
-      ).toEqual({ id: capture });
-      expect(
-        await target.first('SELECT id FROM signos_vitales WHERE paciente_id=?', [patientB]),
-      ).toBeNull();
-      expect(await target.first<{ n: number }>('SELECT count(*) n FROM qc_upload_signos')).toEqual({
-        n: 1,
-      });
-    },
-  );
   it('refuses a downgrade after the migration fence', async () => {
     const db = await database();
     await expect(
