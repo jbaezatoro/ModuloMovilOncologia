@@ -82,7 +82,7 @@ class ClosureTests(unittest.TestCase):
     def files(self):
         return sorted(str(p.relative_to(self.base)) for p in self.base.rglob('*') if p.name != 'log')
 
-    def run_script(self, *args, today='2027-01-01', phrase=PHRASE, early=None, stuck='', fail_volume=False, down=''):
+    def run_script(self, *args, today='2027-02-01', phrase=PHRASE, early=None, stuck='', fail_volume=False, down=''):
         env = dict(os.environ, HOME=str(self.base/'home'), TEST_ROOT=str(self.base), TEST_TODAY=today,
                    PATH=str(self.base/'bin')+':'+os.environ['PATH'], STUCK_UNIT=stuck,
                    FAIL_VOLUME=str(fail_volume).lower(), DOWN=down)
@@ -117,8 +117,9 @@ class ClosureTests(unittest.TestCase):
         self.assert_refused(phrase='yes')
 
     def test_no_se_adelanta_al_plazo_informado(self):
-        self.assertIn('31 de diciembre', self.assert_refused(today='2026-12-31').stderr)
-        self.assertEqual(self.run_script('--ejecutar', today='2026-12-31', early='yes').returncode, 0)
+        self.assert_refused(today='2027-01-01')
+        self.assertIn('31 de enero de 2027', self.assert_refused(today='2027-01-31').stderr)
+        self.assertEqual(self.run_script('--ejecutar', today='2027-01-31', early='yes').returncode, 0)
 
     def test_borra_todos_los_datos_y_respeta_lo_ajeno(self):
         result = self.run_script('--ejecutar')

@@ -173,8 +173,15 @@ describe('Fidelidad Contractual y Especificaciones de Ejecución', () => {
     expect(current.id).not.toBe(previous.id);
     const before = previous.texto_completo.split('\n\n');
     const after = current.texto_completo.split('\n\n');
-    expect(before.filter((text) => !after.includes(text))).toHaveLength(2);
-    expect(after.filter((text) => !before.includes(text))).toHaveLength(3);
+    expect(before.filter((text) => !after.includes(text))).toHaveLength(4);
+    expect(after.filter((text) => !before.includes(text))).toHaveLength(5);
+    // Los dos párrafos de conservación solo cambian la fecha.
+    const deadline = 'hasta el 31 de diciembre de 2026';
+    const extended = before.filter((text) => text.includes(deadline));
+    expect(extended).toHaveLength(2);
+    for (const text of extended)
+      expect(after).toContain(text.replace(deadline, 'hasta el 31 de enero de 2027'));
+    expect(current.texto_completo).not.toContain('2026');
     expect(current.texto_completo).not.toMatch(/no ofrece un botón|conexión externa está simulada/);
     expect(validateResponse('C-14', 200, current).errors).toEqual([]);
   });

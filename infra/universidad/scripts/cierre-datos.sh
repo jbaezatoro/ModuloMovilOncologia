@@ -14,7 +14,7 @@ umask 077
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 export DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-unix:path=$XDG_RUNTIME_DIR/bus}"
 # Primer día después del plazo informado en los términos (hora de Chile continental).
-readonly FIRST_DAY=2027-01-01
+readonly FIRST_DAY=2027-02-01
 readonly PHRASE=BORRAR-DATOS-QUIMIOCARE
 ROOT="$HOME/quimiocare"
 UNITS="$HOME/.config/containers/systemd"
@@ -78,7 +78,7 @@ if [[ "${QC_CIERRE_ANTICIPADO:-}" != yes ]]; then
  # Sin la zona instalada, date usaría UTC y el cierre se adelantaría tres horas.
  [[ -f /usr/share/zoneinfo/America/Santiago ]] || fail 'Falta la zona horaria America/Santiago'
  today=$(TZ=America/Santiago date +%F)
- [[ ! "$today" < "$FIRST_DAY" ]] || fail 'El plazo informado termina el 31 de diciembre de 2026'
+ [[ ! "$today" < "$FIRST_DAY" ]] || fail 'El plazo informado termina el 31 de enero de 2027'
 fi
 
 # Si no responden, sus errores parecerían «ya está detenido» o «ya no existe».
