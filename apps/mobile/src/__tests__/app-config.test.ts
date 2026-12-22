@@ -53,6 +53,13 @@ function plugins() {
 }
 
 describe('configuración Expo del APK universitario', () => {
+  it('no incluye el cliente de desarrollo ni paquetes sin uso', () => {
+    const { dependencies } = require('./package.json') as { dependencies: Record<string, string> };
+    for (const name of ['expo-dev-client', 'expo-screen-orientation']) {
+      expect(plugins()).not.toContain(name);
+      expect(dependencies).not.toHaveProperty([name]);
+    }
+  });
   it('usa una sola configuración dinámica: app.config.ts', () => {
     expect(existsSync(resolve(projectRoot, 'app.config.js'))).toBe(false);
     expect(expoConfig.getConfigFilePaths(projectRoot).dynamicConfigPath).toBe(

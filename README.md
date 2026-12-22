@@ -35,7 +35,7 @@ La biblioteca permite descargar imágenes PNG/JPEG con verificación de integrid
 
 - Node 22.23.4 recomendado en `.nvmrc`; también se admite Node 24 según package.json.
 - pnpm 11.19.0 fijado por el repositorio.
-- Android físico/development build para módulos nativos.
+- Android físico con compilación propia para módulos nativos.
 - Podman con proveedor Compose para el entorno previsto; Docker Compose es una alternativa de comprobación local. La universidad requiere su aceptación operativa propia.
 
 ```bash

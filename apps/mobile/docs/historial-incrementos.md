@@ -29,7 +29,7 @@ En Perfil → Preferencias → Accesibilidad y apariencia, se puede seleccionar 
 
 ## Desarrollo local y compilación
 
-Usar Node.js y pnpm en las versiones fijadas en la raíz. La aplicación cuenta con su propia **Development Build** Android (`cl.ubiobio.quimiocare`) basada en `expo-dev-client`.
+Usar Node.js y pnpm en las versiones fijadas en la raíz. La aplicación necesita su propia compilación Android (`cl.ubiobio.quimiocare`), porque Expo Go no incluye sus módulos nativos.
 
 ### Modo desarrollo (con recarga en vivo mediante Metro)
 
@@ -38,7 +38,7 @@ pnpm install --frozen-lockfile
 # Terminal 1: Iniciar el servidor Metro
 pnpm --filter @modulo-movil-oncologia/mobile start
 
-# Terminal 2: Compilar y ejecutar la Development Build en Android
+# Terminal 2: Compilar y ejecutar la versión de depuración en Android
 pnpm --filter @modulo-movil-oncologia/mobile android
 ```
 

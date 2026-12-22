@@ -35,7 +35,6 @@
       "expo-router",
       "expo-font",
       "expo-system-ui",
-      "expo-dev-client",
       "./plugins/withReproducibleGradle.js",
       "./plugins/withPdfJsAssets.js",
       "./plugins/withSecureNetwork.js",
