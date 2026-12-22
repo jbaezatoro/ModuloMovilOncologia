@@ -79,6 +79,18 @@ describe('configuración Expo del APK universitario', () => {
     expect(manifest.manifest.application[0]!.$['android:usesCleartextTraffic']).toBe('false');
   });
 
+  it('bloquea los permisos que la app no usa, sin quitar los necesarios', () => {
+    const { exp } = expoConfig.getConfig(projectRoot, { skipSDKVersionRequirement: true });
+    expect([...(exp.android?.blockedPermissions ?? [])].sort()).toEqual([
+      'android.permission.READ_EXTERNAL_STORAGE',
+      'android.permission.SYSTEM_ALERT_WINDOW',
+      'android.permission.USE_BIOMETRIC',
+      'android.permission.USE_FINGERPRINT',
+      'android.permission.WRITE_EXTERNAL_STORAGE',
+    ]);
+    expect(exp.android?.permissions).toContain('android.permission.SCHEDULE_EXACT_ALARM');
+  });
+
   it('falla de forma explícita si el manifiesto no tiene application', () => {
     expect(() => applySecureNetwork({ manifest: {} })).toThrow(/application/);
   });
