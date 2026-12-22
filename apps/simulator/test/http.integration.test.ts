@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { once } from 'node:events';
 import type { Server } from 'node:http';
 import { createHash } from 'node:crypto';
@@ -23,6 +24,7 @@ import {
   mobileFixtures,
   ORIGINAL_TERMS_ID,
   APPROVED_TERMS_ID,
+  PREVIOUS_TERMS_ID,
 } from '../src/seed-data.js';
 import { PATIENTS } from '../src/types.js';
 import { publishEducationMaterials, readEducationMaterials } from '../src/education-materials.js';
@@ -334,6 +336,57 @@ describe('authenticated HTTP against persistent PostgreSQL', () => {
     await expect(seedDatabase(db, config.publicBaseUrl)).rejects.toThrow(
       'se requiere una identidad nueva',
     );
+  });
+  describe('edición 3.1 en una base que ya tenía la 3.0', () => {
+    const migration = () =>
+      readFile(
+        new URL('../src/persistence/migrations/012-terminos-v3-1.sql', import.meta.url),
+        'utf8',
+      );
+    const activeId = async () => (await call<{ id: string }>('/api/v1/terminos/vigente')).body.id;
+    const publish = (id: string) =>
+      db.query('UPDATE qc_preparacion_terminos_vigentes SET definicion_id=$1 WHERE codigo=$2', [
+        id,
+        'TERMINOS_PLATAFORMA',
+      ]);
+
+    it('la publica, conserva la aceptación anterior y pide una nueva', async () => {
+      await publish(PREVIOUS_TERMS_ID);
+      await db.query('DELETE FROM qc_demo_terminos WHERE id=$1', [APPROVED_TERMS_ID]);
+      const a = await session();
+      const act = randomUUID();
+      const accepted = await call('/api/v1/pacientes/me/consentimientos', {
+        method: 'POST',
+        token: a.access_token,
+        body: {
+          definicion_terminos_id: PREVIOUS_TERMS_ID,
+          operacion_id: act,
+          codigo: 'TERMINOS_PLATAFORMA',
+        },
+      });
+      expect(accepted.status).toBe(201);
+
+      const sql = await migration();
+      await db.query(sql);
+      await db.query(sql);
+      expect((await call('/api/v1/terminos/vigente')).body).toEqual(fixtures.approvedTerms);
+      const state = await call('/api/v1/pacientes/me/consentimientos', { token: a.access_token });
+      expect(state.body.requiere_aceptacion).toBe(true);
+      expect(state.body.historial_previo).toMatchObject([{ id: act, revocado: false }]);
+      expect(
+        (await db.query('SELECT definicion FROM qc_demo_terminos WHERE id=$1', [PREVIOUS_TERMS_ID]))
+          .rows[0].definicion,
+      ).toEqual(fixtures.previousTerms);
+      // La siembra reconoce el mismo texto: la migración y el archivo no pueden divergir.
+      await seedDatabase(db, config.publicBaseUrl);
+      expect(await activeId()).toBe(APPROVED_TERMS_ID);
+    });
+
+    it('no reemplaza otra edición publicada', async () => {
+      await publish(ORIGINAL_TERMS_ID);
+      await db.query(await migration());
+      expect(await activeId()).toBe(ORIGINAL_TERMS_ID);
+    });
   });
   it('requires current consent and resolves replay before old-version checks, including revocation', async () => {
     const a = await session();

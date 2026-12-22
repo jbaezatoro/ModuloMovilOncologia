@@ -22,7 +22,7 @@ specs/, schemas/ y fixtures/ incluyen copias verificadas. PROVENANCE.json regist
 
 La ampliación propia 1.1 de PDF educativo (schema `education-document-v1_1.schema.json` y `validateEducationDocument`) se conserva como antecedente. El alcance activo admite imágenes PNG/JPEG offline y videos externos solo online: no se publica ni habilita un visor PDF educativo. Esta decisión no elimina los reportes PDF/XLSX de la app ni altera el OpenAPI original.
 
-`quimiocare-terminos-v3_0.json` contiene una edición propia de términos, privacidad y consentimiento aprobada por el responsable del proyecto. Es distinta de las muestras 1.0/2.0 y no declara aprobación institucional. La aceptación debe apuntar al UUID de la definición efectivamente presentada; una edición nueva no reescribe actos anteriores.
+`quimiocare-terminos-v3_1.json` contiene la edición propia vigente de términos, privacidad y consentimiento, aprobada por el responsable del proyecto; `quimiocare-terminos-v3_0.json` conserva la anterior sin cambios. La 3.1 informa la revocación desde la app y el uso de Google Gemini en el asistente. Es distinta de las muestras 1.0/2.0 y no declara aprobación institucional. La aceptación debe apuntar al UUID de la definición efectivamente presentada; una edición nueva no reescribe actos anteriores.
 
 La especificación OpenAPI de preparación (`openapi-simulador-preparacion-v1.json`) organiza los endpoints en categorías temáticas para Swagger UI (Autenticación, Pacientes, Tratamientos, Educación y ePRO) y refleja el esquema clínico del protocolo formal de quimioterapia mFOLFOX6 (cáncer de colon eviQ 637) con fármacos activos sin datos sintéticos de prueba.
 
