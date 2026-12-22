@@ -20,10 +20,12 @@ const { applyOkHttpKeepalive, PING_SECONDS } = require('./plugins/withOkHttpKeep
 };
 
 type GradleProperty = { type: string; key?: string; value: string };
-const { applyReproducibleGradle, disableR8 } = require('./plugins/withReproducibleGradle.js') as {
-  applyReproducibleGradle: (contents: string) => string;
-  disableR8: (properties: GradleProperty[]) => GradleProperty[];
-};
+const { applyReproducibleGradle, enableR8, applyKeepRules } =
+  require('./plugins/withReproducibleGradle.js') as {
+    applyReproducibleGradle: (contents: string) => string;
+    enableR8: (properties: GradleProperty[]) => GradleProperty[];
+    applyKeepRules: (contents: string) => string;
+  };
 
 const { applyReleaseSigning } = require('./plugins/withReleaseSigning.js') as {
   applyReleaseSigning: (contents: string) => string;
@@ -165,12 +167,20 @@ describe('configuración Expo del APK universitario', () => {
     expect(applyReproducibleGradle(gradle)).toBe(gradle);
   });
 
-  it('deja R8 desactivado, aunque la plantilla de Expo lo active', () => {
+  it('activa R8 aunque la plantilla de Expo lo desactive', () => {
     const key = 'android.enableMinifyInReleaseBuilds';
     const other = { type: 'property', key: 'hermesEnabled', value: 'true' };
-    const off = { type: 'property', key, value: 'false' };
-    expect(disableR8([{ type: 'property', key, value: 'true' }, other])).toEqual([other, off]);
-    expect(disableR8([other])).toEqual([other, off]);
+    const on = { type: 'property', key, value: 'true' };
+    expect(enableR8([{ type: 'property', key, value: 'false' }, other])).toEqual([other, on]);
+    expect(enableR8([other])).toEqual([other, on]);
+  });
+
+  it('R8 conserva completas la base cifrada y PowerSync, que se usan desde código nativo', () => {
+    const rules = applyKeepRules('# reglas de la plantilla\n');
+    expect(rules).toContain('# reglas de la plantilla');
+    for (const name of ['com.op.sqlite', 'com.powersync'])
+      expect(rules).toContain(`-keep class ${name}.** { *; }`);
+    expect(applyKeepRules(rules)).toBe(rules);
   });
 
   it('firma la entrega con la clave propia y deja la de depuración solo para desarrollar', () => {

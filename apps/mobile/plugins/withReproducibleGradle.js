@@ -1,5 +1,12 @@
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const { withAppBuildGradle, withGradleProperties } = require('expo/config-plugins');
+/* eslint-disable @typescript-eslint/no-require-imports */
+const { readFileSync, writeFileSync } = require('node:fs');
+const { join } = require('node:path');
+const {
+  withAppBuildGradle,
+  withDangerousMod,
+  withGradleProperties,
+} = require('expo/config-plugins');
+/* eslint-enable @typescript-eslint/no-require-imports */
 
 /**
  * Plugin de Expo para que la compilación Android dé siempre el mismo resultado. Agrega:
@@ -7,8 +14,9 @@ const { withAppBuildGradle, withGradleProperties } = require('expo/config-plugin
  *    que Gradle lo rehaga cuando cambian.
  * 2. `--reset-cache` en `extraPackagerArgs`, para que al cambiar de variante el paquete se arme
  *    de nuevo y no se reutilice una caché vieja.
- * 3. R8 desactivado: Expo SDK 58 lo activa por defecto y todavía no se ha probado con las
- *    librerías nativas de la app (base cifrada, PowerSync y notificaciones).
+ * 3. R8 activado, sin depender del valor que traiga la plantilla, con reglas para conservar la
+ *    base cifrada y PowerSync: sus librerías no traen reglas propias. Los errores de Java quedan
+ *    ofuscados; para leerlos hay que guardar el mapping.txt de cada APK.
  */
 const MARKER = '// QuimioCare: Reproducible Metro packager and demo mode settings';
 
@@ -74,23 +82,45 @@ afterEvaluate {
 
 const R8_PROPERTY = 'android.enableMinifyInReleaseBuilds';
 
-function disableR8(properties) {
+function enableR8(properties) {
   return [
     ...properties.filter((item) => item.type !== 'property' || item.key !== R8_PROPERTY),
-    { type: 'property', key: R8_PROPERTY, value: 'false' },
+    { type: 'property', key: R8_PROPERTY, value: 'true' },
   ];
 }
 
+const KEEP_MARKER = '# QuimioCare: librerías que se usan desde código nativo';
+const KEEP_RULES = `
+${KEEP_MARKER}
+-keep class com.op.sqlite.** { *; }
+-keep class com.powersync.** { *; }
+`;
+
+function applyKeepRules(contents) {
+  return contents.includes(KEEP_MARKER) ? contents : contents + KEEP_RULES;
+}
+
+const withKeepRules = (config) =>
+  withDangerousMod(config, [
+    'android',
+    (mod) => {
+      const file = join(mod.modRequest.platformProjectRoot, 'app/proguard-rules.pro');
+      writeFileSync(file, applyKeepRules(readFileSync(file, 'utf8')));
+      return mod;
+    },
+  ]);
+
 module.exports = (config) =>
   withGradleProperties(
-    withAppBuildGradle(config, (mod) => {
+    withAppBuildGradle(withKeepRules(config), (mod) => {
       mod.modResults.contents = applyReproducibleGradle(mod.modResults.contents);
       return mod;
     }),
     (mod) => {
-      mod.modResults = disableR8(mod.modResults);
+      mod.modResults = enableR8(mod.modResults);
       return mod;
     },
   );
 module.exports.applyReproducibleGradle = applyReproducibleGradle;
-module.exports.disableR8 = disableR8;
+module.exports.enableR8 = enableR8;
+module.exports.applyKeepRules = applyKeepRules;
