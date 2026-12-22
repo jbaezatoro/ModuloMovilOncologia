@@ -19,11 +19,13 @@ const { applyOkHttpKeepalive, PING_SECONDS } = require('./plugins/withOkHttpKeep
   PING_SECONDS: number;
 };
 
-const { applyReproducibleGradle } = require('./plugins/withReproducibleGradle.js') as {
+type GradleProperty = { type: string; key?: string; value: string };
+const { applyReproducibleGradle, disableR8 } = require('./plugins/withReproducibleGradle.js') as {
   applyReproducibleGradle: (contents: string) => string;
+  disableR8: (properties: GradleProperty[]) => GradleProperty[];
 };
 
-/** MainApplication.kt tal como lo genera Expo SDK 57 (React Native 0.86). */
+/** Versión resumida del MainApplication.kt que genera Expo SDK 58 (React Native 0.88). */
 const MAIN_APPLICATION = [
   'package cl.ubiobio.quimiocare',
   '',
@@ -129,6 +131,14 @@ describe('configuración Expo del APK universitario', () => {
     expect(gradle).toContain('--reset-cache');
     expect(gradle).not.toMatch(/EXPO_PUBLIC_P0[14]_|EXPO_PUBLIC_P07_HTTP_PROBE_URL/);
     expect(applyReproducibleGradle(gradle)).toBe(gradle);
+  });
+
+  it('deja R8 desactivado, aunque la plantilla de Expo lo active', () => {
+    const key = 'android.enableMinifyInReleaseBuilds';
+    const other = { type: 'property', key: 'hermesEnabled', value: 'true' };
+    const off = { type: 'property', key, value: 'false' };
+    expect(disableR8([{ type: 'property', key, value: 'true' }, other])).toEqual([other, off]);
+    expect(disableR8([other])).toEqual([other, off]);
   });
 
   it('actualiza la lista de entradas de un proyecto Android ya generado', () => {

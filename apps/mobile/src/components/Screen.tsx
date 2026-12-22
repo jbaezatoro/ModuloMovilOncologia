@@ -1,6 +1,5 @@
 import { AppIcon as Feather } from './AppIcon';
-import { router } from 'expo-router';
-import { useNavigationState } from 'expo-router/react-navigation';
+import { router, useCanGoBack } from 'expo-router';
 import { useContext, type ReactElement, type ReactNode, type RefObject } from 'react';
 import {
   Image,
@@ -67,7 +66,7 @@ export function Screen({
   const styles = createStyles(appTheme.colors);
   // Se pregunta al router y no al navegador local: una subpantalla puede ser la primera de su
   // navegador y aun así tener a dónde volver en el navegador padre.
-  const hasBackHistory = useNavigationState(() => router.canGoBack());
+  const hasBackHistory = useCanGoBack();
   const canGoBack = !isRoot && hasBackHistory;
 
   const { fontScale, height } = useWindowDimensions();

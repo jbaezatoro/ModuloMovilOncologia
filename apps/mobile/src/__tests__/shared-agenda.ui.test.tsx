@@ -32,6 +32,7 @@ jest.mock('expo-router', () => {
       push: (...args: unknown[]) => mockPush(...args),
       back: () => mockBack(),
     },
+    useCanGoBack: () => false,
     useLocalSearchParams: () => mockParams,
     useNavigation: () => ({ dispatch: jest.fn() }),
     useFocusEffect: (callback: () => void) => {
@@ -43,7 +44,6 @@ jest.mock('expo-router', () => {
 });
 jest.mock('expo-router/react-navigation', () => ({
   usePreventRemove: jest.fn(),
-  useNavigationState: (selector: (state: { index: number }) => unknown) => selector({ index: 0 }),
 }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => '99999999-9999-4999-8999-999999999999' }));
 jest.mock('../services/session/native-session', () => ({ registerNativePush: jest.fn() }));

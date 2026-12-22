@@ -71,7 +71,6 @@ export default function TabsLayout() {
     <View style={{ flex: 1 }}>
       <ScreenBottomInsetHandledContext.Provider value>
         <Tabs
-          initialRouteName="(inicio)"
           backBehavior="fullHistory"
           screenOptions={{
             headerShown: false,

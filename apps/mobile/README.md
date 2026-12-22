@@ -1,7 +1,7 @@
 # @modulo-movil-oncologia/mobile
 
 Aplicación Android **QuimioCare** para acompañar a pacientes en quimioterapia (protocolo de
-demostración mFOLFOX6, cáncer de colon, eviQ 637). Está hecha con Expo SDK 57, React Native 0.86.3,
+demostración mFOLFOX6, cáncer de colon, eviQ 637). Está hecha con Expo SDK 58, React Native 0.88.2,
 React 19 y TypeScript, y funciona sin conexión: guarda todo primero en el teléfono y sincroniza
 cuando hay red.
 

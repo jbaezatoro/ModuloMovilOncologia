@@ -21,8 +21,8 @@ jest.mock('expo-router', () => ({
     canGoBack: () => false,
     back: jest.fn(),
   },
+  useCanGoBack: () => false,
 }));
-jest.mock('expo-router/react-navigation', () => ({ useNavigationState: () => false }));
 import { OnlineConsentScreen } from '../features/access/SessionScreens';
 import { formatDate } from '../data/local/repository';
 const owner = '964d32f1-6941-579f-9f08-b60342194da9',

@@ -19,13 +19,11 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
   router: { push: (...v: unknown[]) => mockPush(...v), canGoBack: () => false },
+  useCanGoBack: () => false,
   useFocusEffect: (cb: () => void) => {
     const React = jest.requireActual('react');
     React.useEffect(cb, [cb]);
   },
-}));
-jest.mock('expo-router/react-navigation', () => ({
-  useNavigationState: (cb: (v: { index: number }) => unknown) => cb({ index: 0 }),
 }));
 const medA = {
   id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',

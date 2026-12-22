@@ -41,6 +41,7 @@ jest.mock('expo-router', () => {
       navigate: jest.fn(),
       canGoBack: jest.fn().mockReturnValue(true),
     },
+    useCanGoBack: () => jest.requireMock('expo-router').router.canGoBack(),
     Redirect: (props: unknown) => {
       mockRedirect(props);
       return null;
@@ -53,10 +54,6 @@ jest.mock('expo-router', () => {
     },
   };
 });
-
-jest.mock('expo-router/react-navigation', () => ({
-  useNavigationState: (selector: (state: { index: number }) => unknown) => selector({ index: 1 }),
-}));
 
 // Estado de red falso
 const mockGetNetworkStateAsync = jest

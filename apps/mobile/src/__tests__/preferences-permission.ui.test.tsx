@@ -10,6 +10,7 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
 }));
 jest.mock('expo-router', () => ({
   router: { push: jest.fn(), back: jest.fn(), canGoBack: () => false },
+  useCanGoBack: () => false,
   useNavigation: () => ({ dispatch: jest.fn() }),
   useFocusEffect: (callback: () => void) => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -19,7 +20,6 @@ jest.mock('expo-router', () => ({
 }));
 jest.mock('expo-router/react-navigation', () => ({
   usePreventRemove: jest.fn(),
-  useNavigationState: (selector: (state: { index: number }) => unknown) => selector({ index: 0 }),
 }));
 jest.mock('../services/session/native-session', () => ({ registerNativePush: jest.fn() }));
 jest.mock('../providers/LocalDataProvider', () => ({ useLocalData: () => mockData }));

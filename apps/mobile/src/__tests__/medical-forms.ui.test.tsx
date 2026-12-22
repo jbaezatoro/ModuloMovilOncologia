@@ -25,6 +25,7 @@ jest.mock('expo-router', () => {
       back: (...args: unknown[]) => mockRouterBack(...args),
       canGoBack: () => true,
     },
+    useCanGoBack: () => true,
     useLocalSearchParams: () => mockUseLocalSearchParams(),
     useFocusEffect: (cb: () => void | (() => void)) => {
       React.useEffect(() => {
@@ -33,10 +34,6 @@ jest.mock('expo-router', () => {
     },
   };
 });
-
-jest.mock('expo-router/react-navigation', () => ({
-  useNavigationState: (selector: (state: { index: number }) => unknown) => selector({ index: 0 }),
-}));
 
 // Tema falso
 const mockTheme = {

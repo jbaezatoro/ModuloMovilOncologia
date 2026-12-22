@@ -33,6 +33,7 @@ jest.mock('expo-router', () => {
       },
       canGoBack: jest.fn().mockReturnValue(true),
     },
+    useCanGoBack: () => jest.requireMock('expo-router').router.canGoBack(),
     useNavigation: () => ({
       dispatch: (...args: unknown[]) => mockNavigationDispatch(...args),
     }),
@@ -46,7 +47,6 @@ jest.mock('expo-router', () => {
 });
 
 jest.mock('expo-router/react-navigation', () => ({
-  useNavigationState: (selector: (state: { index: number }) => unknown) => selector({ index: 1 }),
   usePreventRemove: (
     preventRemove: boolean,
     callback: (event: { data: { action: { type: string } } }) => void,

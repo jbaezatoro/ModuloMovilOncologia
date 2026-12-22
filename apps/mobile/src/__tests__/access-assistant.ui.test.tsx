@@ -176,6 +176,7 @@ jest.mock('expo-router', () => {
       back: () => mockRouter.back(),
       canGoBack: () => mockRouter.canGoBack(),
     },
+    useCanGoBack: () => mockRouter.canGoBack(),
     useRouter: () => mockRouter,
     useSegments: () => {
       const current = mockRouteHistory[mockRouteHistory.length - 1] || '/';
@@ -190,11 +191,6 @@ jest.mock('expo-router', () => {
     Stack: StackComponent,
   };
 });
-
-jest.mock('expo-router/react-navigation', () => ({
-  useNavigationState: (selector: (state: { index: number }) => unknown) =>
-    selector({ index: Math.max(0, mockRouteHistory.length - 1) }),
-}));
 
 // expo-sqlite falso, con una base en memoria (DatabaseSync)
 type SqlParam = null | number | bigint | string | Uint8Array;

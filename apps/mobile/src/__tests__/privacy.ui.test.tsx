@@ -59,8 +59,8 @@ jest.mock('expo-router', () => ({
     canGoBack: () => false,
     back: jest.fn(),
   },
+  useCanGoBack: () => false,
 }));
-jest.mock('expo-router/react-navigation', () => ({ useNavigationState: () => false }));
 
 import { PrivacyScreen } from '../features/profile/PrivacyScreen';
 

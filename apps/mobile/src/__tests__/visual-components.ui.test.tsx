@@ -16,11 +16,7 @@ jest.mock('expo-router', () => ({
     push: jest.fn(),
     canGoBack: () => true,
   },
-  useNavigationState: () => false,
-}));
-
-jest.mock('expo-router/react-navigation', () => ({
-  useNavigationState: () => false,
+  useCanGoBack: () => false,
 }));
 
 const mockTheme = {

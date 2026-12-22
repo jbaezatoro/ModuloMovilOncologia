@@ -25,6 +25,7 @@ jest.mock('expo-router', () => ({
     canGoBack: () => true,
     back: jest.fn(),
   },
+  useCanGoBack: () => true,
   useLocalSearchParams: () => ({}),
   useFocusEffect: (cb: () => void | (() => void)) => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -36,7 +37,6 @@ jest.mock('expo-router', () => ({
 }));
 
 jest.mock('expo-router/react-navigation', () => ({
-  useNavigationState: (selector: (state: { index: number }) => unknown) => selector({ index: 1 }),
   usePreventRemove: jest.fn(),
 }));
 

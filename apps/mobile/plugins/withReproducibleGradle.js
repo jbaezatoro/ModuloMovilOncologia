@@ -1,5 +1,5 @@
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { withAppBuildGradle } = require('expo/config-plugins');
+const { withAppBuildGradle, withGradleProperties } = require('expo/config-plugins');
 
 /**
  * Plugin de Expo para que la compilación Android dé siempre el mismo resultado. Agrega:
@@ -7,6 +7,8 @@ const { withAppBuildGradle } = require('expo/config-plugins');
  *    que Gradle lo rehaga cuando cambian.
  * 2. `--reset-cache` en `extraPackagerArgs`, para que al cambiar de variante el paquete se arme
  *    de nuevo y no se reutilice una caché vieja.
+ * 3. R8 desactivado: Expo SDK 58 lo activa por defecto y todavía no se ha probado con las
+ *    librerías nativas de la app (base cifrada, PowerSync y notificaciones).
  */
 const MARKER = '// QuimioCare: Reproducible Metro packager and demo mode settings';
 
@@ -70,9 +72,25 @@ afterEvaluate {
   );
 }
 
+const R8_PROPERTY = 'android.enableMinifyInReleaseBuilds';
+
+function disableR8(properties) {
+  return [
+    ...properties.filter((item) => item.type !== 'property' || item.key !== R8_PROPERTY),
+    { type: 'property', key: R8_PROPERTY, value: 'false' },
+  ];
+}
+
 module.exports = (config) =>
-  withAppBuildGradle(config, (mod) => {
-    mod.modResults.contents = applyReproducibleGradle(mod.modResults.contents);
-    return mod;
-  });
+  withGradleProperties(
+    withAppBuildGradle(config, (mod) => {
+      mod.modResults.contents = applyReproducibleGradle(mod.modResults.contents);
+      return mod;
+    }),
+    (mod) => {
+      mod.modResults = disableR8(mod.modResults);
+      return mod;
+    },
+  );
 module.exports.applyReproducibleGradle = applyReproducibleGradle;
+module.exports.disableR8 = disableR8;
