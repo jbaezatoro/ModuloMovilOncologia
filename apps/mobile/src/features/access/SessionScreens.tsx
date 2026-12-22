@@ -168,10 +168,12 @@ export function IdentityScreen() {
 export function OnlineConsentScreen() {
   const { session, snapshot } = useIdentity(),
     [busy, setBusy] = useState(false),
+    [checking, setChecking] = useState(false),
     [feedback, setFeedback] = useState<string | null>(null);
   const refresh = useCallback(async () => {
     if (!session) return;
     setBusy(true);
+    setChecking(true);
     try {
       if (session.getCurrentUser()) await session.refreshConsent();
       else await session.publicTerms();
@@ -179,6 +181,7 @@ export function OnlineConsentScreen() {
     } catch (e) {
       setFeedback(e instanceof Error ? e.message : 'No se pudo consultar el consentimiento.');
     } finally {
+      setChecking(false);
       setBusy(false);
     }
   }, [session]);
@@ -259,11 +262,14 @@ export function OnlineConsentScreen() {
         )}
       </InfoCard>
       {term && snapshot.user && !snapshot.uploadAllowed && !accepted ? (
-        <VisualButton
-          label="Acepto y autorizo el tratamiento de mis datos"
-          disabled={busy || snapshot.stale}
-          onPress={() => void accept()}
-        />
+        <>
+          {checking ? <BodyText>Comprobando los términos vigentes…</BodyText> : null}
+          <VisualButton
+            label="Acepto y autorizo el tratamiento de mis datos"
+            disabled={busy || snapshot.stale}
+            onPress={() => void accept()}
+          />
+        </>
       ) : null}
       <VisualButton
         label="Actualizar términos y estado"

@@ -677,7 +677,8 @@ export class HttpSessionAdapter implements SessionAdapter {
           state: 'terms_pending',
           message: REVOKED_MESSAGE,
         });
-        await this.notifyRevocation(owner, epoch);
+        // En segundo plano: un servidor lento no debe demorar la pantalla de los términos.
+        void this.notifyRevocation(owner, epoch);
         return;
       }
       const allowed =

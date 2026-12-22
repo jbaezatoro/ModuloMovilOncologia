@@ -203,6 +203,28 @@ describe('Online consent in the actual screen and session adapter', () => {
       screen.getByRole('button', { name: 'Acepto y autorizo el tratamiento de mis datos' }),
     ).toBeTruthy();
   });
+  // Visto en el Redmi: con el servidor lento, el botón seguía desactivado sin explicar por qué.
+  it('explains why the accept button is waiting while the terms are being checked', async () => {
+    const { session } = await setup();
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const refresh = session.refreshConsent.bind(session);
+    const spy = jest.spyOn(session, 'refreshConsent').mockImplementation(async () => {
+      await gate;
+      await refresh();
+    });
+    await render(<OnlineConsentScreen />);
+    const button = () =>
+      screen.getByRole('button', { name: 'Acepto y autorizo el tratamiento de mis datos' });
+    expect(await screen.findByText('Comprobando los términos vigentes…')).toBeTruthy();
+    expect(button().props.accessibilityState.disabled).toBe(true);
+    release();
+    await waitFor(() => expect(button().props.accessibilityState.disabled).toBe(false));
+    expect(screen.queryByText('Comprobando los términos vigentes…')).toBeNull();
+    spy.mockRestore();
+  });
   it('presents a synthetic definition and enables uploads only after C-16 plus fresh C-15', async () => {
     const { session, bodies } = await setup();
     await render(<OnlineConsentScreen />);

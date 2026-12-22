@@ -54,6 +54,7 @@ function harness(vault = new Vault()) {
     dropAccept = false,
     // Un servidor sin la operación propia C-18 responde 404.
     revocationStatus = 404,
+    revocationGate: Promise<void> | null = null,
     serverRevoked = false,
     activeConsent = consentId as string,
     profileStatus = 200,
@@ -134,6 +135,7 @@ function harness(vault = new Vault()) {
       revocado: revoked || serverRevoked,
     };
     if (path === '/api/v1/pacientes/me/consentimientos/revocacion') {
+      if (revocationGate) await revocationGate;
       if (revocationStatus === 0) throw new TypeError('Synthetic offline');
       if (revocationStatus !== 200) return response({}, revocationStatus);
       serverRevoked = true;
@@ -189,6 +191,13 @@ function harness(vault = new Vault()) {
     setConsent: (required: boolean, isRevoked = false) => {
       consentRequired = required;
       revoked = isRevoked;
+    },
+    holdRevocation: () => {
+      let release = () => {};
+      revocationGate = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      return release;
     },
     setRevocation: (status: number) => {
       revocationStatus = status;
@@ -726,6 +735,8 @@ describe('Revocación del consentimiento desde la app (A.5, Ley 21.719)', () => 
       h.calls
         .filter((v) => v.path.endsWith('/consentimientos/revocacion'))
         .map((v) => JSON.parse(v.body) as unknown);
+    // El aviso sale en segundo plano: se le da tiempo antes de comprobar cuántos hubo.
+    const settle = () => new Promise((resolve) => setTimeout(resolve, 20));
     it('con conexión lo registra una sola vez y lo recuerda al reiniciar', async () => {
       const h = harness();
       await login(h);
@@ -735,6 +746,7 @@ describe('Revocación del consentimiento desde la app (A.5, Ley 21.719)', () => 
       expect(h.session.getSnapshot().consentRevocationSent).toBe(true);
       expect(h.session.getState()).toBe('terms_pending');
       await h.session.refreshConsent();
+      await settle();
       expect(notices(h)).toHaveLength(1);
       const restarted = harness(h.vault);
       restarted.setProfile(503);
@@ -757,8 +769,54 @@ describe('Revocación del consentimiento desde la app (A.5, Ley 21.719)', () => 
       });
       h.setRevocation(200);
       await h.session.refreshConsent();
+      await settle();
       expect(notices(h)).toHaveLength(2);
       expect(h.session.getSnapshot().consentRevocationSent).toBe(true);
+    });
+    // Visto en el Redmi: con el servidor lento, el botón para aceptar tardaba en habilitarse.
+    it('consultar los términos no espera la respuesta del aviso pendiente', async () => {
+      const h = harness();
+      await login(h);
+      h.setRevocation(503);
+      await h.session.revokeConsent();
+      h.setRevocation(200);
+      const release = h.holdRevocation();
+      let consulted = false;
+      const refresh = h.session.refreshConsent().then(() => {
+        consulted = true;
+      });
+      try {
+        await vi.waitFor(() => expect(notices(h)).toHaveLength(2));
+        await vi.waitFor(() => expect(consulted).toBe(true));
+        expect(h.session.getSnapshot().consentRevocationSent).toBe(false);
+      } finally {
+        release();
+        await refresh;
+      }
+      await vi.waitFor(() => expect(h.session.getSnapshot().consentRevocationSent).toBe(true));
+    });
+    it('aceptar sí espera el aviso que sigue en curso, sin repetirlo', async () => {
+      const h = harness();
+      await login(h);
+      h.setRevocation(503);
+      await h.session.revokeConsent();
+      h.setRevocation(200);
+      const release = h.holdRevocation();
+      const refresh = h.session.refreshConsent();
+      await vi.waitFor(() => expect(notices(h)).toHaveLength(2));
+      const accept = h.session.acceptTerms();
+      await settle();
+      const accepted = () =>
+        h.calls.filter((v) => v.method === 'POST' && v.path.endsWith('/consentimientos')).length;
+      expect(accepted()).toBe(0);
+      release();
+      await Promise.all([refresh, accept]);
+      expect(accepted()).toBe(1);
+      expect(notices(h)).toHaveLength(2);
+      expect(h.session.getSnapshot()).toMatchObject({
+        consentRevokedAt: null,
+        uploadAllowed: true,
+      });
     });
     it('retira la aceptación vigente en el servidor aunque se haya dado en otro teléfono', async () => {
       const h = harness();
@@ -776,7 +834,11 @@ describe('Revocación del consentimiento desde la app (A.5, Ley 21.719)', () => 
       h.setActiveConsent(randomUUID());
       h.setRevocation(200);
       await h.session.refreshConsent();
-      expect(notices(h).at(-1)).toEqual({ consentimiento_id: consentId });
+      await settle();
+      expect(notices(h)).toEqual([
+        { consentimiento_id: consentId },
+        { consentimiento_id: consentId },
+      ]);
     });
     // Antes de esta operación, la marca guardada no decía qué aceptación se retiró.
     it.each([
@@ -787,6 +849,7 @@ describe('Revocación del consentimiento desde la app (A.5, Ley 21.719)', () => 
       h.setRevocation(200);
       await h.vault.write('consent-revoked-' + owner, JSON.stringify({ at, terms: termId }));
       await login(h);
+      await settle();
       expect(notices(h)).toHaveLength(expected);
       expect(h.session.getSnapshot()).toMatchObject({
         consentRevokedAt: at,
