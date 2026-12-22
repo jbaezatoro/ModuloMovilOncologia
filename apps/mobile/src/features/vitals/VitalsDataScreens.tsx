@@ -1,6 +1,6 @@
 import { AppIcon as Feather } from '../../components/AppIcon';
 import { WeeklyVitalsChart } from './WeeklyVitalsChart';
-import { router, useFocusEffect, useLocalSearchParams, useNavigation } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { usePreventRemove } from 'expo-router/react-navigation';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
@@ -255,7 +255,6 @@ export function VitalsDataScreen() {
 
 export function RegisterVitalsDataScreen() {
   const { repository, runSave, saving, isClosing, clinicalStore } = useLocalData();
-  const navigation = useNavigation();
   const [values, setValues] = useState<VitalInput>(initialValues);
   const [fieldErrors, setFieldErrors] = useState<Partial<Record<keyof VitalInput, string>>>({});
   const [generalError, setGeneralError] = useState<string | null>(null);
@@ -305,7 +304,7 @@ export function RegisterVitalsDataScreen() {
 
   const shouldPreventRemove = isDirty && !isClosing && !bypassPreventRemoveRef.current;
 
-  usePreventRemove(shouldPreventRemove, ({ data }) => {
+  usePreventRemove(shouldPreventRemove, ({ repeat }) => {
     Alert.alert(
       '¿Descartar cambios?',
       'Tienes datos ingresados sin guardar en este formulario.',
@@ -322,11 +321,8 @@ export function RegisterVitalsDataScreen() {
           style: 'destructive',
           onPress: () => {
             bypassPreventRemoveRef.current = true;
-            if (data?.action && typeof navigation?.dispatch === 'function') {
-              navigation.dispatch(data.action);
-            } else {
-              router.back();
-            }
+            // Repite la salida ya confirmada; con navigation.dispatch se volvería a preguntar.
+            repeat();
           },
         },
       ],

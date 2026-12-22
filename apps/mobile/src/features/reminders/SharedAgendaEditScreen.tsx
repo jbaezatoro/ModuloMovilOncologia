@@ -2,7 +2,7 @@ import { useProfileIdentity } from '../profile/IdentityProfileScreens';
 import { medicationAvailable } from '@quimiocare/contracts/agenda';
 import { useEffect, useState } from 'react';
 import { Alert, Pressable, StyleSheet, Text, View } from 'react-native';
-import { router, useLocalSearchParams, useNavigation } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { usePreventRemove } from 'expo-router/react-navigation';
 import * as Crypto from 'expo-crypto';
 import type { GatewayConfiguracionRecordatorio, GatewayRecordatorio } from '@quimiocare/contracts';
@@ -53,7 +53,6 @@ export function SharedAgendaEditScreen() {
   const { sharedAgenda: agenda, reconcileReminders, trackOperation } = useLocalData(),
     { theme } = useAppTheme(),
     styles = createStyles(theme),
-    navigation = useNavigation(),
     params = useLocalSearchParams<{ id?: string; tipo?: string; medicamentoId?: string }>();
   const { identity } = useProfileIdentity();
   const available = (identity?.clinicalProfile?.medicamentos ?? []).filter((m) =>
@@ -114,10 +113,10 @@ export function SharedAgendaEditScreen() {
   useEffect(() => {
     if (!params.id && !startChosen) setStart(today);
   }, [today, params.id, startChosen]);
-  usePreventRemove(dirty && !done, ({ data }) =>
+  usePreventRemove(dirty && !done, ({ repeat }) =>
     Alert.alert('¿Descartar los cambios?', 'El horario confirmado se conserva.', [
       { text: 'Seguir editando', style: 'cancel' },
-      { text: 'Descartar', style: 'destructive', onPress: () => navigation.dispatch(data.action) },
+      { text: 'Descartar', style: 'destructive', onPress: repeat },
     ]),
   );
   const update =
