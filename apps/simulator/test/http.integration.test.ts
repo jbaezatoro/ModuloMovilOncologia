@@ -434,6 +434,54 @@ describe('authenticated HTTP against persistent PostgreSQL', () => {
       ).status,
     ).toBe(404);
   });
+  it('C-18 revokes the accepted act and the earlier ones, blocks uploads and is repeatable', async () => {
+    const route = '/api/v1/pacientes/me/consentimientos';
+    const a = await session('A'),
+      b = await session('B');
+    const revoke = (token: string, consentimiento_id: string) =>
+      call<{ id: string; revocado: boolean; revocado_el: string | null }>(route + '/revocacion', {
+        method: 'POST',
+        token,
+        body: { consentimiento_id },
+      });
+    const upload = async () =>
+      (
+        await call('/api/v1/pacientes/me/signos-vitales', {
+          method: 'POST',
+          token: a.access_token,
+          body: sign(),
+        })
+      ).status;
+    // Dos aceptaciones vigentes, como las que dejan dos teléfonos de la misma cuenta.
+    const first = (await accept(a.access_token)).input.operacion_id;
+    const second = (await accept(a.access_token)).input.operacion_id;
+    const foreign = (await accept(b.access_token)).input.operacion_id;
+    expect(await upload()).toBe(201);
+
+    const revoked = await revoke(a.access_token, second);
+    expect(revoked.status).toBe(200);
+    expect(validateResponse('C-18', 200, revoked.body).errors).toEqual([]);
+    expect(revoked.body).toMatchObject({ id: second, revocado: true });
+    expect(await upload()).toBe(403);
+    const state = await call(route, { token: a.access_token });
+    expect(state.body.requiere_aceptacion).toBe(true);
+
+    // Repetir el aviso conserva la fecha original.
+    const again = await revoke(a.access_token, second);
+    expect(again.status).toBe(200);
+    expect(again.body.revocado_el).toBe(revoked.body.revocado_el);
+
+    // Un aviso atrasado no anula una aceptación posterior.
+    await accept(a.access_token);
+    expect((await revoke(a.access_token, first)).status).toBe(200);
+    expect(await upload()).toBe(201);
+
+    // No revela ni modifica aceptaciones ajenas o inexistentes.
+    expect((await revoke(a.access_token, foreign)).status).toBe(404);
+    expect((await revoke(a.access_token, randomUUID())).status).toBe(404);
+    expect((await call(route, { token: b.access_token })).body.requiere_aceptacion).toBe(false);
+    expect((await call(route + '/revocacion', { method: 'POST', body: {} })).status).toBe(401);
+  });
   // El paciente ve el mismo historial de signos en todos sus teléfonos.
   it('C-17 lists only the session patient signs, newest first, with limit and desde', async () => {
     const a = await session('A'),

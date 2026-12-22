@@ -41,6 +41,8 @@ export interface SessionSnapshot {
    * Mientras tenga valor, los envíos clínicos quedan detenidos aunque el servidor siga con la aceptación.
    */
   consentRevokedAt?: string | null;
+  /** El servidor ya registró ese retiro. Solo tiene sentido si hay `consentRevokedAt`. */
+  consentRevocationSent?: boolean;
   message: string | null;
   /** Código corto del último error «no disponible» (ver `failureCode`). No lleva datos personales. */
   failureCode?: string | null;

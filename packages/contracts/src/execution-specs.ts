@@ -64,10 +64,10 @@ export function getClinicalAiExecutionDoc(
   return {
     openapi: '3.1.0',
     info: {
-      title: 'QuimioCare — Contrato Clínico e IA Unificado (18 Operaciones)',
+      title: 'QuimioCare — Contrato Clínico e IA Unificado (19 Operaciones)',
       version: '1.0.0-rc32-local',
       description:
-        'Documento de ejecución local que unifica las 16 operaciones clínicas acordadas, la enmienda propia C-17 del 01-12-2026 (lectura de signos propios) y la operación de IA (IA-01), sin modificar los esquemas originales.',
+        'Documento de ejecución local que unifica las 16 operaciones clínicas acordadas, las enmiendas propias C-17 del 01-12-2026 (lectura de signos propios) y C-18 del 22-12-2026 (revocación del consentimiento) y la operación de IA (IA-01), sin modificar los esquemas originales.',
     },
     servers,
     paths: mergedPaths as ContractDocument['paths'],

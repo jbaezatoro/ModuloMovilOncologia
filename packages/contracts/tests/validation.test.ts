@@ -24,14 +24,17 @@ const captured = '2026-10-25T10:20:30Z';
 const signs = { id, fecha_registro: captured, pulso: 72, temperatura: 36.6 };
 
 describe('versioned operation boundary', () => {
-  it('preserves the 36 original operations plus the own C-17 and their aliases/operationIds', () => {
-    expect(operations).toHaveLength(37);
-    expect(new Set(operations.map((op) => op.id)).size).toBe(37);
-    expect(operations.filter((op) => op.service === 'clinical')).toHaveLength(17);
+  it('preserves the 36 original operations plus the own C-17 and C-18 and their aliases/operationIds', () => {
+    expect(operations).toHaveLength(38);
+    expect(new Set(operations.map((op) => op.id)).size).toBe(38);
+    expect(operations.filter((op) => op.service === 'clinical')).toHaveLength(18);
     // La operación de lectura nuestra sigue la numeración de la lista original.
     expect(findOperation('clinical', 'GET', '/api/v1/pacientes/me/signos-vitales')?.id).toBe(
       'C-17',
     );
+    expect(
+      findOperation('clinical', 'POST', '/api/v1/pacientes/me/consentimientos/revocacion')?.id,
+    ).toBe('C-18');
     expect(operations.filter((op) => op.service === 'gateway')).toHaveLength(13);
     expect(findOperation('clinical', 'post', '/api/v1/pacientes/me/signos-vitales')?.id).toBe(
       'C-06',
@@ -112,6 +115,29 @@ describe('versioned operation boundary', () => {
     expect(validateRequest('C-09', { path: { formulario_id: id } }).valid).toBe(true);
     expect(validateRequest('C-09', { path: { formulario_id: 'bad' } }).valid).toBe(false);
     expect(validateRequest('C-09').valid).toBe(false);
+  });
+  it('C-18 solo admite el identificador de la aceptación y responde con el acto de C-16', () => {
+    expect(validateRequest('C-18', { body: { consentimiento_id: id } }).valid).toBe(true);
+    for (const body of [
+      {},
+      { consentimiento_id: 'no-es-uuid' },
+      { consentimiento_id: id, revocado_el: captured },
+      { consentimiento_id: id, paciente_id: id },
+    ])
+      expect(validateRequest('C-18', { body }).valid).toBe(false);
+    const act = {
+      id,
+      paciente_id: id,
+      definicion_terminos_id: id,
+      version_codigo: 'TERMINOS_PLATAFORMA',
+      version_numero: '3.0',
+      otorgado_el: captured,
+      revocado: true,
+      revocado_el: captured,
+      ip_address: null,
+      user_agent: null,
+    };
+    expect(validateResponse('C-18', 200, act).errors).toEqual([]);
   });
   it('C-17 lee solo con limit 1..200 y desde ISO, y devuelve una lista de SignoVitalResponse', () => {
     const query = parseQuery('C-17', new URLSearchParams('limit=50&desde=2026-11-01T00:00:00Z'));

@@ -165,6 +165,11 @@ describe('Fidelidad Contractual y Especificaciones de Ejecución', () => {
       ),
     ).toEqual(['post']);
   });
+  it('la enmienda C-18 agrega la revocación sin tocar el OpenAPI clínico original', () => {
+    const route = '/api/v1/pacientes/me/consentimientos/revocacion';
+    expect(getClinicalAiExecutionDoc().paths[route]).toHaveProperty('post');
+    expect(clinical.paths).not.toHaveProperty([route]);
+  });
   it('la enmienda fija el respaldo local en 30 s sin tocar la copia original', () => {
     const doc = getGatewayExecutionDoc() as unknown as {
       components: { schemas: Record<string, { properties: Record<string, unknown> }> };

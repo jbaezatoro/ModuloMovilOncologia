@@ -1,5 +1,5 @@
 import { withFastBackup, withMedicationBinding, withPhoneRelease } from './gateway-extension.js';
-import { OWN_OPERATIONS, withVitalsHistory } from './clinical-extension.js';
+import { OWN_OPERATIONS, withConsentRevocation, withVitalsHistory } from './clinical-extension.js';
 import clinical from '../specs/openapi-clinico-rc32-bundle.json' with { type: 'json' };
 import ai from '../specs/openapi-ia-rc31.json' with { type: 'json' };
 import gateway from '../specs/openapi-gateway-quimiocare-v1.json' with { type: 'json' };
@@ -34,7 +34,7 @@ export interface ContractDocument {
 }
 // Esta conversión de tipo solo describe la forma del documento. Los datos los valida AJV más abajo.
 export const documents = {
-  clinical: withVitalsHistory(clinical as unknown as ContractDocument),
+  clinical: withConsentRevocation(withVitalsHistory(clinical as unknown as ContractDocument)),
   ai,
   gateway: withFastBackup(
     withPhoneRelease(withMedicationBinding(gateway as unknown as ContractDocument)),
@@ -45,7 +45,7 @@ export const documents = {
 export const contractInventory = inventory;
 
 export type OperationId =
-  | `C-${'01' | '02' | '03' | '04' | '05' | '06' | '07' | '08' | '09' | '10' | '11' | '12' | '13' | '14' | '15' | '16' | '17'}`
+  | `C-${'01' | '02' | '03' | '04' | '05' | '06' | '07' | '08' | '09' | '10' | '11' | '12' | '13' | '14' | '15' | '16' | '17' | '18'}`
   | 'IA-01'
   | `G-${'01' | '02' | '03' | '04' | '05' | '06' | '07' | '08' | '09' | '10' | '11' | '12' | '13'}`
   | `D-${'01' | '02' | '03' | '04' | '05' | '06'}`;

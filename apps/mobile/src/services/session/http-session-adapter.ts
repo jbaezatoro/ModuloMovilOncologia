@@ -2,7 +2,12 @@ import type { SessionAdapter } from './session-adapter';
 import type { SessionCredentials, SessionResult, SessionState, SessionUser } from './session-types';
 import type { SessionConfig } from './session-config';
 import type { CredentialVault } from './credential-vault';
-import type { Credentials, IdentityCache, SessionSnapshot } from './http-session-types';
+import type {
+  ConsentState,
+  Credentials,
+  IdentityCache,
+  SessionSnapshot,
+} from './http-session-types';
 import { SessionFailure, failureCode } from './http-session-types';
 import * as check from './response-checks';
 
@@ -35,6 +40,20 @@ function cancelledRequest(): Error {
 }
 /** Marca guardada por cuenta cuando el paciente revoca el consentimiento desde la app (A.5). */
 const REVOCATION_KEY = 'consent-revoked-';
+const CONSENT_STATUS_PATH = '/api/v1/pacientes/me/consentimientos?codigo=TERMINOS_PLATAFORMA';
+/** Operación propia (C-18): el sistema clínico real no la tiene. */
+const CONSENT_REVOCATION_PATH = '/api/v1/pacientes/me/consentimientos/revocacion';
+interface Revocation {
+  at: string;
+  terms: string | null;
+  /** Aceptación que se retira. Las marcas guardadas por versiones anteriores no la tienen. */
+  consent: string | null;
+  sent: boolean;
+}
+function activeConsentId(state: ConsentState | null): string | null {
+  const current = state?.consentimiento_actual;
+  return current && !current.revocado ? current.id : null;
+}
 const REVOKED_MESSAGE =
   'Revocaste tu consentimiento: los envíos a tu equipo de salud están detenidos. Tus registros quedan guardados en este teléfono.';
 
@@ -48,6 +67,7 @@ export class HttpSessionAdapter implements SessionAdapter {
   private epoch = 0;
   private controller = new AbortController();
   private renew: Promise<Credentials> | null = null;
+  private revocationNotice: { epoch: number; promise: Promise<void> } | null = null;
   private identityRefresh: { epoch: number; promise: Promise<void> } | null = null;
   private listeners = new Set<() => void>();
   private writes: Promise<unknown> = Promise.resolve();
@@ -228,11 +248,12 @@ export class HttpSessionAdapter implements SessionAdapter {
       }
       this.current = stored.credentials;
       // El retiro del consentimiento se guarda en el teléfono, así que se sabe aunque el servidor no responda.
-      const revokedAt = await this.localRevocation(stored.credentials.owner);
+      const revocation = await this.localRevocation(stored.credentials.owner);
       this.update({
         user: stored.identity?.user ?? this.user(stored.credentials.owner),
         identity: stored.identity,
-        consentRevokedAt: revokedAt,
+        consentRevokedAt: revocation?.at ?? null,
+        consentRevocationSent: revocation?.sent ?? false,
         stale: true,
         state: 'reauthenticating',
       });
@@ -627,22 +648,36 @@ export class HttpSessionAdapter implements SessionAdapter {
     try {
       const [terms, r] = await Promise.all([
         this.publicTerms(),
-        this.request('clinical', '/api/v1/pacientes/me/consentimientos?codigo=TERMINOS_PLATAFORMA'),
+        this.request('clinical', CONSENT_STATUS_PATH),
       ]);
       this.assert(epoch, owner);
       if (r.status !== 200) throw new SessionFailure('invalid');
       const consent = check.consentState(r.body, owner);
-      const revokedAt = await this.localRevocation(owner);
+      let revocation = await this.localRevocation(owner);
       this.assert(epoch, owner);
-      if (revokedAt) {
+      if (revocation) {
+        // Las marcas de versiones anteriores no dicen qué aceptación se retiró: es la vigente, si es
+        // anterior al retiro.
+        const active = activeConsentId(consent);
+        if (
+          !revocation.consent &&
+          active &&
+          Date.parse(consent.consentimiento_actual!.otorgado_el) <= Date.parse(revocation.at)
+        ) {
+          revocation = { ...revocation, consent: active };
+          await this.saveRevocation(owner, revocation);
+          this.assert(epoch, owner);
+        }
         this.update({
           terms,
           consent,
-          consentRevokedAt: revokedAt,
+          consentRevokedAt: revocation.at,
+          consentRevocationSent: revocation.sent,
           uploadAllowed: false,
           state: 'terms_pending',
           message: REVOKED_MESSAGE,
         });
+        await this.notifyRevocation(owner, epoch);
         return;
       }
       const allowed =
@@ -679,6 +714,9 @@ export class HttpSessionAdapter implements SessionAdapter {
       terms = this.snapshot.terms,
       epoch = this.epoch;
     if (!owner || !terms) throw new SessionFailure('expired');
+    // Un retiro pendiente se avisa antes, para que en el servidor quede anterior a esta aceptación.
+    await this.notifyRevocation(owner, epoch);
+    this.assert(epoch, owner);
     const key = 'consent-operation-' + owner,
       stored = await this.vault.read(key);
     this.assert(epoch, owner);
@@ -719,38 +757,108 @@ export class HttpSessionAdapter implements SessionAdapter {
       throw new SessionFailure('denied');
   }
   /**
-   * Retira el consentimiento desde la app (Ley 21.719). El contrato clínico RC3.2 no tiene una
-   * forma de avisarlo al servidor, así que se guarda en este teléfono: los envíos clínicos se
-   * detienen hasta que el paciente vuelva a aceptar los términos. La sesión, el historial, los
-   * recordatorios y las guías siguen funcionando. El servidor no se entera, así que el paciente debe
-   * avisar a su centro (la pantalla de privacidad lo explica).
+   * Retira el consentimiento desde la app (Ley 21.719). Primero se guarda en este teléfono, así los
+   * envíos clínicos se detienen aunque no haya conexión, y después se avisa al servidor. La sesión,
+   * el historial, los recordatorios y las guías siguen funcionando. El contrato clínico original no
+   * tiene esta operación (C-18 es propia), así que el paciente igual debe avisar a su centro (la
+   * pantalla de privacidad lo explica).
    */
   async revokeConsent(): Promise<void> {
     const owner = this.current?.owner,
       epoch = this.epoch;
     if (!owner) throw new SessionFailure('expired');
-    const at = new Date(this.now()).toISOString();
-    await this.vault.write(
-      REVOCATION_KEY + owner,
-      JSON.stringify({ at, terms: this.snapshot.terms?.id ?? null }),
-    );
+    const revocation: Revocation = {
+      at: new Date(this.now()).toISOString(),
+      terms: this.snapshot.terms?.id ?? null,
+      consent: activeConsentId(this.snapshot.consent),
+      sent: false,
+    };
+    await this.vault.write(REVOCATION_KEY + owner, JSON.stringify(revocation));
     this.assert(epoch, owner);
     this.update({
-      consentRevokedAt: at,
+      consentRevokedAt: revocation.at,
+      consentRevocationSent: false,
       uploadAllowed: false,
       state: 'terms_pending',
       message: REVOKED_MESSAGE,
     });
+    // La aceptación vigente pudo darse en otro teléfono: con conexión se retira esa.
+    try {
+      const r = await this.request('clinical', CONSENT_STATUS_PATH, 'GET', undefined, {
+        preserveServiceErrors: true,
+      });
+      this.assert(epoch, owner);
+      const latest = r.status === 200 ? activeConsentId(check.consentState(r.body, owner)) : null;
+      if (latest && latest !== revocation.consent)
+        await this.saveRevocation(owner, { ...revocation, consent: latest });
+    } catch {
+      // Sin conexión queda la aceptación que conocía este teléfono.
+    }
+    await this.notifyRevocation(owner, epoch);
   }
-  private async localRevocation(owner: string): Promise<string | null> {
+  /**
+   * Avisa al servidor un retiro que aún no registró (C-18). Si falla, queda pendiente y se vuelve a
+   * intentar en la próxima consulta del consentimiento. Que el servidor no responda no cambia el
+   * estado de la sesión.
+   */
+  private notifyRevocation(owner: string, epoch: number): Promise<void> {
+    if (this.revocationNotice?.epoch === epoch) return this.revocationNotice.promise;
+    const notice = {
+      epoch,
+      promise: this.sendRevocation(owner, epoch)
+        .catch(() => undefined)
+        .finally(() => {
+          if (this.revocationNotice === notice) this.revocationNotice = null;
+        }),
+    };
+    this.revocationNotice = notice;
+    return notice.promise;
+  }
+  private async sendRevocation(owner: string, epoch: number): Promise<void> {
+    const revocation = await this.localRevocation(owner);
+    this.assert(epoch, owner);
+    if (!revocation || revocation.sent || !revocation.consent) return;
+    const r = await this.request(
+      'clinical',
+      CONSENT_REVOCATION_PATH,
+      'POST',
+      { consentimiento_id: revocation.consent },
+      { preserveServiceErrors: true },
+    );
+    this.assert(epoch, owner);
+    if (
+      r.status !== 200 ||
+      !check.object(r.body) ||
+      r.body.id !== revocation.consent ||
+      r.body.paciente_id !== owner ||
+      r.body.revocado !== true
+    )
+      return;
+    if (!(await this.saveRevocation(owner, { ...revocation, sent: true }))) return;
+    this.assert(epoch, owner);
+    this.update({ consentRevocationSent: true });
+  }
+  /** Actualiza el retiro guardado, salvo que mientras tanto se haya vuelto a aceptar. */
+  private async saveRevocation(owner: string, revocation: Revocation): Promise<boolean> {
+    const stored = await this.localRevocation(owner);
+    if (stored?.at !== revocation.at) return false;
+    await this.vault.write(REVOCATION_KEY + owner, JSON.stringify(revocation));
+    return true;
+  }
+  private async localRevocation(owner: string): Promise<Revocation | null> {
     const stored = await this.vault.read(REVOCATION_KEY + owner);
     if (!stored) return null;
     try {
-      const value = JSON.parse(stored) as { at?: unknown };
-      return typeof value.at === 'string' ? value.at : new Date(this.now()).toISOString();
+      const value = JSON.parse(stored) as Partial<Record<keyof Revocation, unknown>>;
+      return {
+        at: typeof value.at === 'string' ? value.at : new Date(this.now()).toISOString(),
+        terms: typeof value.terms === 'string' ? value.terms : null,
+        consent: check.isUuid(value.consent) ? value.consent : null,
+        sent: value.sent === true,
+      };
     } catch {
       // Si la marca guardada está dañada, se sigue tratando como retirado: no se envía nada sin aceptar de nuevo.
-      return new Date(this.now()).toISOString();
+      return { at: new Date(this.now()).toISOString(), terms: null, consent: null, sent: false };
     }
   }
   async credentialsForSync(): Promise<{

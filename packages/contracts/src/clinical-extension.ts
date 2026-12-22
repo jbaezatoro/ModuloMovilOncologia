@@ -92,6 +92,81 @@ export function withVitalsHistory(source: ContractDocument): ContractDocument {
   return document;
 }
 
+const CONSENT_PATH = '/api/v1/pacientes/me/consentimientos';
+const CONSENT_REVOCATION_PATH = CONSENT_PATH + '/revocacion';
+
+/**
+ * Permite que el paciente avise al servidor que retiró su consentimiento.
+ * El contrato original dejó la revocación remota para después, así que es una operación nuestra:
+ * el sistema clínico real no la tiene.
+ * Se agrega a la copia que se usa al ejecutar.
+ */
+export function withConsentRevocation(source: ContractDocument): ContractDocument {
+  const document = structuredClone(source);
+  const path = document.paths[CONSENT_PATH] as JsonObject | undefined;
+  const accept = path?.post as (JsonObject & { responses: Record<string, unknown> }) | undefined;
+  if (!accept) throw new Error('Missing clinical consent operation');
+  if (document.paths[CONSENT_REVOCATION_PATH])
+    throw new Error('Clinical consent revocation already declared');
+  const schemas = document.components.schemas as Record<string, JsonObject>;
+  if (!schemas.ConsentimientoResponse) throw new Error('Missing clinical consent schema');
+  schemas.RevocarConsentimientoRequest = {
+    title: 'RevocarConsentimientoRequest',
+    description: 'Aceptación que el paciente retira. La identidad y la fecha las pone el servidor.',
+    type: 'object',
+    required: ['consentimiento_id'],
+    additionalProperties: false,
+    properties: {
+      consentimiento_id: {
+        type: 'string',
+        format: 'uuid',
+        description: 'Identificador del acto de aceptación (operacion_id de C-16).',
+      },
+    },
+  };
+  const errors = Object.fromEntries(
+    ['401', '403', '404', '422', '500', '503'].map((code) => [code, accept.responses[code]]),
+  );
+  document.paths[CONSENT_REVOCATION_PATH] = {
+    post: {
+      tags: accept.tags,
+      summary: 'Revocar mi consentimiento',
+      description:
+        'Enmienda propia del 22-12-2026: revoca la aceptación indicada y las anteriores del paciente de la sesión. No anula una aceptación posterior. Repetirla devuelve el mismo acto con su fecha original.',
+      operationId: 'revocar_consentimiento_propio',
+      security: accept.security,
+      requestBody: {
+        required: true,
+        content: {
+          'application/json': {
+            schema: { $ref: '#/components/schemas/RevocarConsentimientoRequest' },
+          },
+        },
+      },
+      responses: {
+        '200': {
+          description: 'Acto revocado, con la fecha del servidor.',
+          content: {
+            'application/json': {
+              schema: { $ref: '#/components/schemas/ConsentimientoResponse' },
+            },
+          },
+        },
+        ...errors,
+      },
+      'x-enmiendas': [
+        {
+          fecha: '2026-12-22',
+          cambio: 'Nueva operación POST para revocar el consentimiento propio (C-18).',
+          motivo:
+            'La revocación hecha en la app solo quedaba en el teléfono: el servidor seguía con la aceptación vigente.',
+        },
+      ],
+    },
+  } as unknown as ContractDocument['paths'][string];
+  return document;
+}
+
 /** Operaciones nuestras que se suman a la lista original, ordenadas por su alias. */
 export const OWN_OPERATIONS = [
   {
@@ -99,5 +174,11 @@ export const OWN_OPERATIONS = [
     metodo: 'GET',
     ruta: VITALS_HISTORY_PATH,
     operationId: 'listar_signos_vitales_propios_api_v1_pacientes_me_signos_vitales_get',
+  },
+  {
+    servicio: 'Clínica',
+    metodo: 'POST',
+    ruta: CONSENT_REVOCATION_PATH,
+    operationId: 'revocar_consentimiento_propio',
   },
 ] as const;

@@ -73,8 +73,13 @@ export function PrivacyScreen() {
           <>
             <BodyText>
               Revocaste tu consentimiento el {formatDate(revokedAt)}. Los envíos a tu equipo de
-              salud están detenidos y tus registros siguen guardados en este teléfono. Avísale a tu
-              equipo de salud para que tu centro también lo registre.
+              salud están detenidos y tus registros siguen guardados en este teléfono.
+            </BodyText>
+            <BodyText>
+              {snapshot.consentRevocationSent
+                ? 'El servidor de QuimioCare ya registró tu revocación.'
+                : 'El servidor de QuimioCare aún no confirma tu revocación. La app volverá a intentarlo cuando la uses con conexión.'}{' '}
+              Avísale a tu equipo de salud para que tu centro también lo registre.
             </BodyText>
             <VisualButton
               label="Volver a aceptar los términos"
