@@ -25,6 +25,31 @@ const { applyReproducibleGradle, disableR8 } = require('./plugins/withReproducib
   disableR8: (properties: GradleProperty[]) => GradleProperty[];
 };
 
+const { applyReleaseSigning } = require('./plugins/withReleaseSigning.js') as {
+  applyReleaseSigning: (contents: string) => string;
+};
+/** Parte de app/build.gradle que genera Expo SDK 58: la entrega usa la clave de depuración. */
+const APP_GRADLE = [
+  'android {',
+  '    signingConfigs {',
+  '        debug {',
+  "            storeFile file('debug.keystore')",
+  '        }',
+  '    }',
+  '    buildTypes {',
+  '        debug {',
+  '            signingConfig signingConfigs.debug',
+  '        }',
+  '        release {',
+  '            // Caution! In production, you need to generate your own keystore file.',
+  '            signingConfig signingConfigs.debug',
+  '            minifyEnabled false',
+  '        }',
+  '    }',
+  '}',
+  '',
+].join('\n');
+
 /** Versión resumida del MainApplication.kt que genera Expo SDK 58 (React Native 0.88). */
 const MAIN_APPLICATION = [
   'package cl.ubiobio.quimiocare',
@@ -146,6 +171,29 @@ describe('configuración Expo del APK universitario', () => {
     const off = { type: 'property', key, value: 'false' };
     expect(disableR8([{ type: 'property', key, value: 'true' }, other])).toEqual([other, off]);
     expect(disableR8([other])).toEqual([other, off]);
+  });
+
+  it('firma la entrega con la clave propia y deja la de depuración solo para desarrollar', () => {
+    const gradle = applyReleaseSigning(APP_GRADLE);
+    const types = gradle.slice(gradle.indexOf('buildTypes'));
+    const release = types.slice(types.indexOf('release {'), types.indexOf('minifyEnabled'));
+    expect(release).toContain('signingConfig signingConfigs.release');
+    expect(release).not.toContain('signingConfigs.debug');
+    expect(types.slice(0, types.indexOf('release {'))).toContain('signingConfigs.debug');
+    // Sin la clave la compilación se detiene, en vez de entregar un APK sin firma o con otra.
+    expect(gradle).toContain('QC_SIGNING_PROPERTIES');
+    expect(gradle).toContain('throw new GradleException');
+    expect(applyReleaseSigning(gradle)).toBe(gradle);
+    expect(plugins()).toContain('./plugins/withReleaseSigning.js');
+  });
+
+  it('se detiene si la plantilla de firma cambió', () => {
+    expect(() => applyReleaseSigning('android {}\n')).toThrow(/firma/);
+  });
+
+  it('es la versión 1.0.0', () => {
+    const { exp } = expoConfig.getConfig(projectRoot, { skipSDKVersionRequirement: true });
+    expect([exp.version, exp.android?.versionCode]).toEqual(['1.0.0', 2]);
   });
 
   it('actualiza la lista de entradas de un proyecto Android ya generado', () => {
