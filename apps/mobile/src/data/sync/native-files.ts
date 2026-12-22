@@ -68,7 +68,7 @@ export async function migrateClinicalFiles(
       await checkpoint('archivo_preparado');
       const sealed = await cipher.protect(file.uri, bytes);
       temporary.create({ overwrite: false });
-      temporary.write(sealed);
+      await temporary.write(sealed);
       const restored = await cipher.unprotect(file.uri, await temporary.bytes());
       if (restored.length !== bytes.length || !restored.every((v, i) => v === bytes[i]))
         throw new Error('La copia cifrada no coincide con el original.');
