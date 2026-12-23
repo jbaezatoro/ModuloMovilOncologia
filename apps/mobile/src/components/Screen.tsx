@@ -31,6 +31,8 @@ import { theme } from '../theme';
 type Props = {
   children: ReactNode;
   title?: string;
+  /** Título corto y centrado en el encabezado, junto a la flecha de volver. */
+  headerTitle?: string;
   /** Pose de la mascota que se muestra junto al título (solo decoración). */
   mascotPose?: MascotPose;
   isRoot?: boolean;
@@ -49,6 +51,7 @@ type Props = {
 export function Screen({
   children,
   title,
+  headerTitle,
   mascotPose,
   isRoot = false,
   showProfile = false,
@@ -69,14 +72,17 @@ export function Screen({
   const hasBackHistory = useCanGoBack();
   const canGoBack = !isRoot && hasBackHistory;
 
-  const { fontScale, height } = useWindowDimensions();
+  const { fontScale, height, width } = useWindowDimensions();
   const isConstrained = fontScale > 1.3 || height < 550;
   const isLargeFont = fontScale >= 1.2;
   const renderBottomActionInline = Boolean(bottomAction && scroll && isConstrained);
 
   // Con letra grande (120 % o más) o en subpantallas con título propio, se oculta la marca del
   // centro para que no se salga del encabezado
-  const showBrandText = !isLargeFont && isRoot;
+  // En pantallas angostas se quita primero «Mi perfil» (queda su icono) y, si la letra crece, la marca
+  const isNarrow = width < 360;
+  const showProfileText = !isLargeFont && !isNarrow;
+  const showBrandText = isRoot && !isLargeFont && !(isNarrow && fontScale > 1.05);
 
   const content = (
     <>
@@ -148,6 +154,10 @@ export function Screen({
             />
             {showBrandText ? <Text style={styles.brand}>QuimioCare</Text> : null}
           </View>
+        ) : headerTitle ? (
+          <Text accessibilityRole="header" style={styles.headerTitle}>
+            {headerTitle}
+          </Text>
         ) : (
           <View style={styles.brandSpacer} />
         )}
@@ -162,7 +172,7 @@ export function Screen({
             <View style={styles.avatar}>
               <Feather name="user" size={18} color={appTheme.colors.primary} accessible={false} />
             </View>
-            {!isLargeFont ? <Text style={styles.profileText}>Mi perfil</Text> : null}
+            {showProfileText ? <Text style={styles.profileText}>Mi perfil</Text> : null}
           </Pressable>
         ) : (
           <View style={styles.headerAction} />
@@ -261,6 +271,14 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['theme']['colors'])
       fontFamily: 'NunitoSans-Bold',
       fontSize: 22,
       fontWeight: '800',
+      color: colors.heading ?? colors.text,
+    },
+    headerTitle: {
+      flex: 1,
+      textAlign: 'center',
+      fontFamily: 'NunitoSans-Bold',
+      fontSize: 18,
+      fontWeight: '700',
       color: colors.heading ?? colors.text,
     },
     brandSpacer: {

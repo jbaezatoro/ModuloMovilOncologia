@@ -173,7 +173,7 @@ export function useMedicationDay() {
     const epoch = data.manager?.getContextEpoch?.(),
       medicine = JSON.stringify(card.medication),
       date = model.date;
-    const label = status === 'taken' ? 'Ya la tomé' : 'No la tomé';
+    const label = status === 'taken' ? 'Ya lo tomé' : 'No lo tomé';
     Alert.alert(
       slot.intake ? 'Corregir confirmación' : 'Confirmar registro de dosis',
       `${card.medication.nombre || 'Medicamento'}${card.medication.dosis ? ' · ' + card.medication.dosis : ''}. Aviso del ${date} a las ${slot.time}.\n\nGuardar como «${label}». Sigue las indicaciones de tu equipo tratante.`,
