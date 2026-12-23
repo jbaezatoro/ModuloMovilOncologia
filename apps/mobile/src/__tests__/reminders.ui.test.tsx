@@ -381,6 +381,46 @@ describe('Incremento 5: UI de Recordatorios y Avisos Locales', () => {
       expect(screen.getByText('Registrar signos vitales')).toBeTruthy();
     });
 
+    it('el aviso del cuestionario diario lleva al formulario y no a los medicamentos', async () => {
+      const localData = mockUseLocalData() as Record<string, unknown>;
+      const sharedAgenda = {
+        read: jest.fn().mockResolvedValue({
+          rules: [
+            {
+              id: 'regla-epro',
+              tipo: 'epro',
+              titulo: 'Mi cuestionario',
+              activo: true,
+              dias_semana: [1, 2, 3, 4, 5, 6, 7],
+              horas: ['09:00'],
+              medicamento_paciente_id: null,
+            },
+          ],
+        }),
+      };
+      const withAgenda = { ...localData, sharedAgenda };
+      mockUseLocalData.mockReturnValue(withAgenda);
+      mockReminderRepo.getReminderStatusSnapshot.mockResolvedValueOnce({
+        patientId: 'paciente-a',
+        nowIso: '2026-10-16T00:00:00.000Z',
+        preferences: { enabled: true, updatedAt: null },
+        rules: [],
+        futureNotifications: [],
+        medications: [],
+        allEnabledRulesCount: 0,
+      });
+      try {
+        await render(<NoticesTrayScreen />);
+        const buttons = await screen.findAllByRole('button', { name: 'Responder cuestionario' });
+        expect(screen.getAllByText('Mi cuestionario')).toHaveLength(buttons.length);
+        expect(screen.queryByRole('button', { name: 'Consultar medicamentos' })).toBeNull();
+        await fireEvent.press(buttons[0]);
+        expect(mockRouterPush).toHaveBeenCalledWith('/formulario');
+      } finally {
+        mockUseLocalData.mockReturnValue(localData);
+      }
+    });
+
     it('permite alternar entre Próximos y Actividad en la bandeja de avisos', async () => {
       mockReminderRepo.listNotifications.mockResolvedValueOnce([
         {

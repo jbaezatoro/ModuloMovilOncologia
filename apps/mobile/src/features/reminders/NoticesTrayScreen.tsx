@@ -41,6 +41,28 @@ interface UpcomingItem {
   zonaHoraria?: string | null;
 }
 
+/** Nombre, icono y acción de cada tipo de aviso; el botón lleva a donde se responde. */
+const NOTICE_KINDS = {
+  registro_vitales: {
+    title: 'Signos vitales',
+    icon: 'activity',
+    action: 'Registrar signos vitales',
+    href: '/vitales/registrar',
+  },
+  cuestionario_diario: {
+    title: 'Cuestionario diario',
+    icon: 'clipboard',
+    action: 'Responder cuestionario',
+    href: '/formulario',
+  },
+  medicacion: {
+    title: 'Mis medicamentos',
+    icon: 'calendar',
+    action: 'Consultar medicamentos',
+    href: '/perfil/medicacion',
+  },
+} as const;
+
 export function NoticesTrayScreen() {
   const { theme: appTheme } = useAppTheme();
   const styles = useStyles();
@@ -367,20 +389,17 @@ export function NoticesTrayScreen() {
           ) : (
             <View style={styles.listContainer}>
               {upcomingData.items.map((item) => {
-                const isVitales = item.tipo === 'registro_vitales';
-                const title = isVitales
-                  ? 'Signos vitales'
-                  : (item.medicamentoNombre ?? 'Mis medicamentos');
+                const kind = NOTICE_KINDS[item.tipo];
+                const title =
+                  item.tipo === 'registro_vitales'
+                    ? kind.title
+                    : (item.medicamentoNombre ?? kind.title);
 
                 return (
                   <InfoCard key={item.id}>
                     <View style={styles.cardHeader}>
                       <View style={styles.typeBadge}>
-                        <Feather
-                          name={isVitales ? 'activity' : 'calendar'}
-                          size={18}
-                          color={appTheme.colors.primary}
-                        />
+                        <Feather name={kind.icon} size={18} color={appTheme.colors.primary} />
                         <Text style={styles.typeText}>{title}</Text>
                       </View>
                       <StatusPill>Programado</StatusPill>
@@ -389,19 +408,11 @@ export function NoticesTrayScreen() {
                     <DetailRow label="Fecha y hora" value={formatDate(item.fechaPrevistaUtc)} />
 
                     <View style={styles.cardActions}>
-                      {isVitales ? (
-                        <VisualButton
-                          label="Registrar signos vitales"
-                          secondary
-                          onPress={() => router.push('/vitales/registrar')}
-                        />
-                      ) : (
-                        <VisualButton
-                          label="Consultar medicamentos"
-                          secondary
-                          onPress={() => router.push('/perfil/medicacion')}
-                        />
-                      )}
+                      <VisualButton
+                        label={kind.action}
+                        secondary
+                        onPress={() => router.push(kind.href)}
+                      />
                     </View>
                   </InfoCard>
                 );
@@ -438,19 +449,13 @@ export function NoticesTrayScreen() {
           ) : (
             <View style={styles.listContainer}>
               {activityItems.map((item) => {
-                const isVitales = item.tipo === 'registro_vitales';
+                const kind = NOTICE_KINDS[item.tipo];
                 return (
                   <InfoCard key={item.id}>
                     <View style={styles.cardHeader}>
                       <View style={styles.typeBadge}>
-                        <Feather
-                          name={isVitales ? 'activity' : 'calendar'}
-                          size={18}
-                          color={appTheme.colors.primary}
-                        />
-                        <Text style={styles.typeText}>
-                          {isVitales ? 'Signos vitales' : 'Mis medicamentos'}
-                        </Text>
+                        <Feather name={kind.icon} size={18} color={appTheme.colors.primary} />
+                        <Text style={styles.typeText}>{kind.title}</Text>
                       </View>
                       {getActivityBadge(item)}
                     </View>
@@ -470,19 +475,11 @@ export function NoticesTrayScreen() {
                     ) : null}
 
                     <View style={styles.cardActions}>
-                      {isVitales ? (
-                        <VisualButton
-                          label="Registrar signos vitales"
-                          secondary
-                          onPress={() => router.push('/vitales/registrar')}
-                        />
-                      ) : (
-                        <VisualButton
-                          label="Consultar medicamentos"
-                          secondary
-                          onPress={() => router.push('/perfil/medicacion')}
-                        />
-                      )}
+                      <VisualButton
+                        label={kind.action}
+                        secondary
+                        onPress={() => router.push(kind.href)}
+                      />
                     </View>
                   </InfoCard>
                 );
