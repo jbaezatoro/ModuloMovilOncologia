@@ -9,7 +9,7 @@ La app conserva registros, borradores, historial y archivos clínicos cifrados y
 Además:
 
 - **Orientación de síntomas** basada en la UKONS Triage Tool v3 (2024), adaptada al paciente con las decisiones D1 a D6 aprobadas por el enfermero guía. Es un prototipo académico: no se validó con pacientes reales y no avisa a ningún profesional.
-- **Privacidad y mis datos:** el paciente puede revocar su consentimiento (los envíos se detienen) y ve cómo acceder, corregir o eliminar sus datos (Ley 21.719).
+- **Privacidad y mis datos:** el paciente puede revocar su consentimiento (los envíos se detienen y la app avisa al servidor) y ve cómo acceder, corregir o eliminar sus datos (Ley 21.719).
 - **Recordatorios a la hora exacta:** un módulo nativo propio en Kotlin (`apps/mobile/modules/exact-alarm`) pide el permiso «Alarmas y recordatorios» (`SCHEDULE_EXACT_ALARM`) y, al concederlo, reprograma todos los avisos.
 
 El flujo de bienvenida guía automáticamente al usuario nuevo al inicio tras aceptar los consentimientos, y la pantalla de inicio permite habilitar avisos pendientes en tiempo real y avisa cuando la sesión o el consentimiento necesitan una acción. En el simulador, la interfaz Swagger (/quimiocare/docs/preparacion/) se encuentra organizada en categorías temáticas para facilitar la inspección formal. La app entra solo con Google; las cuentas sintéticas no admiten datos de pacientes reales.
@@ -21,7 +21,7 @@ El detalle de cada funcionalidad, la arquitectura y las pruebas de la app está 
 | Ruta                  | Responsabilidad                                                                                        |
 | --------------------- | ------------------------------------------------------------------------------------------------------ |
 | `apps/mobile/`        | Expo, React Native y TypeScript; rutas finas y funcionalidades separadas                               |
-| `apps/simulator/`     | 16 operaciones clínicas, una IA determinista y seis helpers demo, con PostgreSQL                       |
+| `apps/simulator/`     | 18 operaciones clínicas, una IA determinista y seis helpers demo, con PostgreSQL                       |
 | `packages/contracts/` | OpenAPI originales preservados, tipos, validación de fronteras y ediciones propias identificadas       |
 | `infra/demo/`         | Contenedores, origen y almacenamiento persistente, migraciones/semillas y configuración privada local  |
 | `infra/powersync/`    | Servicio fijado y reglas de réplica autorizada                                                         |
@@ -81,14 +81,17 @@ pnpm --filter @modulo-movil-oncologia/mobile exec expo prebuild --platform andro
 cd apps/mobile/android && ./gradlew assembleRelease -PreactNativeArchitectures=arm64-v8a -x lint -x lintVitalAnalyzeRelease -x test
 ```
 
+El APK de entrega se firma con una clave propia. En GitHub se usan los secretos `QC_SIGNING_KEYSTORE_BASE64` y `QC_SIGNING_PASSWORD`; en un equipo local, `QC_SIGNING_PROPERTIES` con la ruta de un archivo privado de Gradle (`storeFile`, `storePassword`, `keyAlias` y `keyPassword`). Sin la clave, la compilación de entrega se detiene. La clave nunca va en el repositorio.
+
 ## Limitaciones y trabajo futuro
 
 Es un prototipo académico con pacientes sintéticos. Las limitaciones están detalladas en [apps/mobile/README.md](apps/mobile/README.md#limitaciones-conocidas); las principales son:
 
 - La orientación UKONS no se validó con pacientes y no consta una licencia escrita de UKONS.
 - Las reglas de PowerSync apuntan a la tabla de pacientes del simulador; antes de un uso real hay que reescribirlas contra el módulo clínico.
-- La revocación del consentimiento queda en el teléfono: el contrato clínico no tiene una operación para avisar al servidor.
-- El APK se firma con la clave de depuración, solo funciona en Android y usa siempre la hora de Chile continental.
-- `pnpm audit --prod` informa dos avisos, ambos de `decode-uri-component`, que llega por `expo-router`. Su versión corregida solo funciona como módulo ESM, así que depende de Expo y queda como riesgo aceptado. Los avisos de `semver` y `plist` se corrigen con `overrides` en `pnpm-workspace.yaml`; `plist` 5 también es solo ESM, pero únicamente lo usan las herramientas de compilación de iOS (`xcode`), que lo cargan con `require()` en Node 22.12 o superior.
+- La app avisa la revocación del consentimiento al servidor con una operación propia (C-18), que el contrato clínico original no tiene. El paciente igual debe avisar a su centro de salud.
+- Solo funciona en Android y usa siempre la hora de Chile continental.
+- Desde la 1.0.0 el APK usa una firma propia: quien tenga la 0.1.0 debe desinstalarla y pierde los registros que no se hayan enviado.
+- `pnpm audit --prod` informaba el 23-12-2026 cuatro avisos moderados, de `glob` y `minimatch`. Llegan a través de Jest, la herramienta de pruebas, y quedan como riesgo aceptado. Los avisos de `semver` y `plist` se corrigen con `overrides` en `pnpm-workspace.yaml`; `plist` 5 también es solo ESM, pero únicamente lo usan las herramientas de compilación de iOS (`xcode`), que lo cargan con `require()` en Node 22.12 o superior.
 
-Trabajo futuro: enviar los episodios ámbar y rojo de la orientación al equipo tratante, informar la revocación al servidor y actualizar a Expo SDK 58.
+Trabajo futuro: enviar los episodios ámbar y rojo de la orientación al equipo tratante.

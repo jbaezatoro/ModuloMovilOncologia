@@ -22,7 +22,7 @@ La historia de cada incremento, con sus escenarios de aceptación de ese momento
 | Medicamentos del día    | Confirmación de tomas (tomada u omitida) con historial de correcciones.                                                               |
 | Asistente               | Consultas vía gateway, 15 s de límite, 2.000 caracteres, aviso permanente de que no reemplaza al equipo médico.                       |
 | Perfil y preferencias   | Tratamiento, equipo tratante, código de vinculación, dispositivos, almacenamiento, 4 paletas accesibles y guía de ahorro de batería.  |
-| Privacidad y mis datos  | Revocar el consentimiento (detiene los envíos) y cómo acceder, corregir o eliminar los datos (Ley 21.719).                            |
+| Privacidad y mis datos  | Revocar el consentimiento (detiene los envíos y avisa al servidor) y cómo acceder, corregir o eliminar los datos (Ley 21.719).        |
 
 ## Arquitectura
 
@@ -98,7 +98,9 @@ y las variables `EXPO_PUBLIC_*` de la sección anterior (las mismas que usa
 `.github/workflows/build-apk.yml`).
 
 El APK de entrega lo compila `.github/workflows/build-apk.yml` (`expo prebuild` y
-`./gradlew assembleRelease`, `arm64-v8a` o universal).
+`./gradlew assembleRelease`, `arm64-v8a` o universal). Se firma con una clave propia
+(`plugins/withReleaseSigning.js`; ver el README de la raíz) y R8 reduce el código. Guarda el
+`mapping.txt` de cada APK: sin él no se pueden leer los errores de Java de esa versión.
 
 ## Pruebas
 
@@ -110,7 +112,7 @@ pnpm --filter @modulo-movil-oncologia/mobile run doctor
 pnpm --filter @modulo-movil-oncologia/mobile run bundle:android
 ```
 
-Al 08-12-2026: **1.076 pruebas Vitest** y **346 pruebas Jest**, todas en verde. Las de SQLite usan
+Al 22-12-2026: **1.093 pruebas Vitest** y **355 pruebas Jest**, todas en verde. Las de SQLite usan
 una base real (`data/local/testing/sqlite-test-harness.ts`), no simulaciones.
 
 Las pruebas de extremo a extremo en Android (7 flujos de Maestro) están en [e2e/](e2e/README.md);
@@ -143,6 +145,12 @@ RNF-05 (cambio de paciente en menos de 1 s) se midió con video a 60 cuadros/s e
 sesión: la pantalla de acceso queda visible en 0,40 a 0,43 s. El drenaje posterior (cancelar avisos
 y cerrar la base) sigue en segundo plano con el aviso «Cerrando la sesión anterior».
 
+El 22-12-2026 se probó el APK 1.0.0, con firma propia y R8, en el mismo teléfono: ingreso con Google,
+envío de signos y del seguimiento diario, push con la app cerrada, reportes PDF y Excel, infografía
+sin conexión, orientación, asistente, video en pantalla completa y revocación con reanudación de los
+envíos. El registro de la revocación en el servidor y el paso a los términos 3.1 se probaron con una
+variante de la app conectada a un simulador local.
+
 ## Identificación en los reportes
 
 Decisión del 24-11-2026, que reemplaza la anterior de omitir nombre y RUT. El PDF, el Excel y su
@@ -169,8 +177,9 @@ correo), el archivo queda fuera del control de la app; por eso el aviso previo.
 - Las reglas de PowerSync autorizan con `auth.user_id()` contra `qc_demo_paciente`, la tabla de
   pacientes del simulador; antes de cualquier uso real hay que reescribirlas contra el módulo
   clínico (`infra/universidad/powersync/sync-config.yaml`).
-- La revocación del consentimiento se guarda en el teléfono: el contrato clínico RC3.2 no tiene una
-  operación para revocarlo, así que el servidor no se entera y el paciente debe avisar a su equipo.
+- La revocación del consentimiento se guarda en el teléfono y se avisa al servidor con C-18, una
+  operación propia que el contrato clínico RC3.2 no tiene. Si el aviso falla, la app lo reintenta
+  cuando vuelve a consultar el consentimiento. El paciente igual debe avisar a su equipo.
 - La retención de datos clínicos de 90 días está implementada pero desactivada
   (`CLINICAL_RETENTION_ENABLED`). Activarla borra datos del teléfono y habría que probarla aparte;
   con datos sintéticos no hace falta (decisión del 26-11-2026).
@@ -180,8 +189,8 @@ correo), el archivo queda fuera del control de la app; por eso el aviso previo.
 - Durante cada despliegue del servidor la ruta pública responde 503 unos segundos.
   Es normal con un solo servidor; la app guarda todo en el teléfono y reintenta (pruebas R02 y
   R14). Evitarlo exigiría duplicar los servicios.
-- El APK se firma con la clave de depuración: es para la evaluación y se instala a mano. Cambiar a
-  una firma propia obligaría a desinstalar la app y perder los datos guardados en el teléfono.
+- El APK se instala a mano. La 1.0.0 cambió a una firma propia, así que no se instala encima de la
+  0.1.0: hay que desinstalarla, y se pierden los datos del teléfono que no se hayan enviado.
 - La app solo entra con Google: el modo de demostración con cuentas A y B se retiró el 26-11-2026.
 - No hay certificate pinning (el certificado del dominio lo administra la universidad).
 - Solo Android.
