@@ -1200,7 +1200,7 @@ describe('Incremento 6: UI de Acceso, Navegación Raíz, Sesión y Asistente', (
         </LocalDataProvider>,
       );
       expect(await screen.findByText('Consentimientos')).toBeTruthy();
-      expect(await screen.findByText('Sin términos verificados disponibles.')).toBeTruthy();
+      expect(await screen.findByText('No hay términos disponibles en este momento.')).toBeTruthy();
       expect(screen.queryByText('Aceptar términos online')).toBeNull();
     });
   });

@@ -158,10 +158,10 @@ export function PodcastPlayerScreen() {
               <View style={styles.backgroundNotice}>
                 <Feather name="shield" size={18} color={appTheme.colors.primary} />
                 <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={styles.backgroundNoticeTitle}>Continuidad en segundo plano</Text>
+                  <Text style={styles.backgroundNoticeTitle}>Sigue sonando si sales de la app</Text>
                   <Text style={styles.backgroundNoticeBody}>
-                    Puedes bloquear tu teléfono o cambiar de aplicación; el audio continuará
-                    reproduciéndose con controles en tu pantalla de bloqueo.
+                    Puedes bloquear el teléfono o abrir otra aplicación. Los controles quedan en la
+                    pantalla de bloqueo.
                   </Text>
                 </View>
               </View>

@@ -169,7 +169,7 @@ export function PreferencesScreen() {
       <ReliableNoticesCard />
       <NavigationCard
         title="Configurar recordatorios"
-        description="Gestiona horarios y reglas para signos vitales y medicación."
+        description="Elige los horarios para tus signos vitales y medicamentos."
         icon="clock"
         href="/recordatorios"
       />

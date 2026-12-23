@@ -106,7 +106,7 @@ export function createPatientRepository(
   now: Clock = () => new Date().toISOString(),
   clinicalHook?: ClinicalCaptureHook,
 ) {
-  if (!patientId) throw new Error('Selecciona un paciente de prueba.');
+  if (!patientId) throw new Error('Inicia sesión para continuar.');
 
   const reportRepo = createReportRepository(database, patientId, now);
 

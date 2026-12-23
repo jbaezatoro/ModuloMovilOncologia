@@ -136,7 +136,7 @@ describe('YouTube Player Screen UI (Etapa 6)', () => {
 
     expect(screen.getByText('¿Qué esperar en tu primera sesión de quimioterapia?')).toBeTruthy();
     expect(screen.getByText('Contenido educativo')).toBeTruthy();
-    expect(screen.getByText('Audio coordinado')).toBeTruthy();
+    expect(screen.getByText('Podcast en pausa')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Pantalla completa' })).toBeTruthy();
 
     // Revisa que quede anotado en SQLite que se vio el video
@@ -241,11 +241,7 @@ describe('YouTube Player Screen UI (Etapa 6)', () => {
       expect(screen.getByText('Este video requiere conexión a internet')).toBeTruthy();
     });
 
-    expect(
-      screen.getByText(
-        /Los videos educativos requieren conexión a internet. Puedes revisar las guías y podcasts que ya tienes descargados/,
-      ),
-    ).toBeTruthy();
+    expect(screen.getByText(/Los videos y podcasts necesitan conexión a internet/)).toBeTruthy();
 
     expect(screen.getByText('Ir a Podcasts CUIDAQUIMIO')).toBeTruthy();
     await fireEvent.press(screen.getByText('Ir a Podcasts CUIDAQUIMIO'));
@@ -277,10 +273,10 @@ describe('YouTube Player Screen UI (Etapa 6)', () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText('Video con restricción de inserción')).toBeTruthy();
+      expect(screen.getByText('Este video no está disponible aquí')).toBeTruthy();
     });
 
-    expect(screen.getByText('Inserción restringida')).toBeTruthy();
+    expect(screen.getByText('No disponible aquí')).toBeTruthy();
     expect(
       screen.getAllByRole('button', { name: 'Abrir en YouTube' }).length,
     ).toBeGreaterThanOrEqual(1);

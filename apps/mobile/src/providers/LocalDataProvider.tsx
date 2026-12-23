@@ -250,7 +250,7 @@ export function LocalDataProvider({ children }: { children: ReactNode }) {
     async <T,>(work: () => Promise<T>): Promise<T> => {
       return manager.trackOperation(async () => {
         if (!manager.getPatientId() || savingRef.current) {
-          throw new Error('Selecciona un paciente de prueba.');
+          throw new Error('Inicia sesión para continuar.');
         }
         savingRef.current = true;
         setSaving(true);

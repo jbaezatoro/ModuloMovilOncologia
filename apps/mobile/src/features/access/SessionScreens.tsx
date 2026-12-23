@@ -100,13 +100,13 @@ export function IdentityScreen() {
               authenticating: 'Iniciando sesión',
               reauthenticating: 'Comprobando sesión',
               renewing: 'Renovando sesión',
-              expired: 'Requiere autenticarte nuevamente',
+              expired: 'Necesitas volver a ingresar',
               access_denied: 'Acceso no autorizado',
-              unconfigured: 'Servicio no configurado',
+              unconfigured: 'Servicio no disponible',
               closing: 'Cerrando sesión',
               profile_incomplete: 'Datos personales pendientes',
               terms_pending: 'Términos pendientes',
-              clinical_incomplete: 'Contexto clínico incompleto',
+              clinical_incomplete: 'Tratamiento sin vincular',
               service_unavailable: 'Servicio no disponible',
               preparing_storage: 'Preparando almacenamiento',
             }[snapshot.state]
@@ -114,9 +114,7 @@ export function IdentityScreen() {
         />
         <DetailRow
           label="Datos de perfil"
-          value={
-            snapshot.stale ? 'Copia anterior · pendiente de verificar' : 'Información actualizada'
-          }
+          value={snapshot.stale ? 'Copia guardada · sin comprobar' : 'Información actualizada'}
         />
         <DetailRow
           label="Envíos clínicos"
@@ -138,7 +136,7 @@ export function IdentityScreen() {
       />
       {snapshot.state === 'expired' ? (
         <VisualButton
-          label="Volver a autenticarme"
+          label="Volver a ingresar"
           onPress={() => {
             void data?.manager
               .authenticate()
@@ -196,7 +194,7 @@ export function OnlineConsentScreen() {
       const identity = session.getSnapshot().identity;
       setFeedback(
         identity?.clinicalStatus === 'missing' || identity?.treatmentStatus === 'missing'
-          ? 'Tu aceptación quedó confirmada. Falta la vinculación clínica: solicita tu código desde Perfil.'
+          ? 'Tu aceptación quedó confirmada. Falta vincular tu tratamiento: solicita tu código desde Perfil.'
           : 'Tu aceptación quedó confirmada.',
       );
       router.replace?.('/(tabs)');
@@ -238,7 +236,7 @@ export function OnlineConsentScreen() {
         </InfoCard>
       ) : (
         <BodyText>
-          {busy ? 'Consultando términos…' : 'Sin términos verificados disponibles.'}
+          {busy ? 'Consultando términos…' : 'No hay términos disponibles en este momento.'}
         </BodyText>
       )}
       <InfoCard>
@@ -250,7 +248,7 @@ export function OnlineConsentScreen() {
               : revokedHere
                 ? 'Revocaste tu consentimiento desde esta app. Para reanudar los envíos, vuelve a aceptar los términos vigentes.'
                 : current?.revocado
-                  ? 'El acto anterior está revocado. Se requiere una aceptación nueva.'
+                  ? 'Tu aceptación anterior fue revocada. Necesitas aceptar los términos de nuevo.'
                   : 'Los envíos siguen pausados hasta confirmar tu aceptación de los términos vigentes. Necesitas conexión para hacerlo.'}
         </BodyText>
         {current ? <DetailRow label="Aceptado el" value={formatDate(current.otorgado_el)} /> : null}
@@ -330,7 +328,7 @@ export function CompleteProfileScreen() {
   async function save() {
     if (!session || busy) return;
     if (!validateRut(rut)) {
-      setMessage('El RUT ingresado no es válido. Revisa los dígitos y el cálculo verificador.');
+      setMessage('El RUT no es válido. Revisa los números y el dígito verificador.');
       return;
     }
     setBusy(true);
@@ -376,7 +374,7 @@ export function CompleteProfileScreen() {
         pose="apoyo"
         eyebrow="TU PERFIL"
         title="Datos personales"
-        description="Completa o actualiza tus datos de contacto y antecedentes demográficos."
+        description="Completa o actualiza tus datos personales y de contacto."
         compact
       />
       {snapshot.identity?.profile ? (
@@ -399,8 +397,12 @@ export function CompleteProfileScreen() {
         onChangeText={handleRutChange}
         keyboardType="default"
         placeholder="Ej.: 12.345.678-9"
-        helperText="Formato automático con puntos y guion. Valida dígito verificador chileno."
-        errorText={showRutError ? 'RUT no válido según cálculo de dígito verificador.' : undefined}
+        helperText="Los puntos y el guion se agregan solos."
+        errorText={
+          showRutError
+            ? 'El RUT no es válido. Revisa los números y el dígito verificador.'
+            : undefined
+        }
       />
 
       <VisualField
@@ -410,7 +412,7 @@ export function CompleteProfileScreen() {
         keyboardType="phone-pad"
         maxLength={8}
         placeholder="Ej.: 87654321"
-        helperText="Asume prefijo nacional (+56 9). Ingresa solo los 8 dígitos restantes."
+        helperText="Escribe solo los 8 dígitos que siguen a +56 9."
       />
 
       <DateTimePickerField
@@ -504,11 +506,11 @@ export function DevicesScreen() {
       ) : null}
       {pending ? (
         <BodyText>
-          Hay {pending} revocaciones pendientes de esta cuenta. Todavía no se han confirmado.
+          Hay {pending} teléfonos por quitar de esta cuenta. Aún no se ha confirmado.
         </BodyText>
       ) : null}
       <VisualButton
-        label="Registrar este teléfono para push"
+        label="Activar avisos en este teléfono"
         disabled={!data?.devices || busy}
         onPress={() => void act(() => registerNativePush(data!.devices!, { userInitiated: true }))}
       />
@@ -520,20 +522,20 @@ export function DevicesScreen() {
       />
       {pending ? (
         <VisualButton
-          label="Reintentar mis revocaciones pendientes"
+          label="Reintentar quitar teléfonos"
           disabled={busy}
           onPress={() => void act(() => data!.devices!.reconcilePending())}
         />
       ) : null}
       {items.map((item) => (
         <InfoCard key={item.id}>
-          <SectionTitle>{item.activa ? 'Asociación activa' : 'Asociación revocada'}</SectionTitle>
-          <DetailRow label="Creada" value={item.creado_en} />
-          <DetailRow label="Última conexión" value={item.ultima_conexion} />
-          <DetailRow label="Token habilitado" value={item.token_registrado ? 'Sí' : 'No'} />
+          <SectionTitle>{item.activa ? 'Teléfono conectado' : 'Teléfono quitado'}</SectionTitle>
+          <DetailRow label="Agregado" value={formatDate(item.creado_en)} />
+          <DetailRow label="Última conexión" value={formatDate(item.ultima_conexion)} />
+          <DetailRow label="Recibe avisos" value={item.token_registrado ? 'Sí' : 'No'} />
           {item.activa ? (
             <VisualButton
-              label="Revocar esta asociación"
+              label="Quitar este teléfono"
               secondary
               disabled={busy}
               onPress={() => void act(() => data!.devices!.revoke(item.id))}

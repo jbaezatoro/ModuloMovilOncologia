@@ -260,8 +260,8 @@ describe('Profile y Reports UI (Bloque 5)', () => {
       expect(screen.getByText('Fecha de inicio')).toBeTruthy();
       expect(screen.getByText('Fecha de término')).toBeTruthy();
       // Fechas en formato DD/MM/AAAA
-      expect(screen.getByText('01/10/2026')).toBeTruthy();
-      expect(screen.getByText('20/10/2026')).toBeTruthy();
+      expect(screen.getByText('01-10-2026')).toBeTruthy();
+      expect(screen.getByText('20-10-2026')).toBeTruthy();
 
       const configButton = screen.getByText('Configurar aviso');
       expect(configButton).toBeTruthy();

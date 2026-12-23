@@ -211,7 +211,7 @@ export function VitalsDataScreen() {
             </View>
             <WeeklyVitalsChart records={chartRecords ?? []} days={days} />
             <BodyText>
-              Ves tus mediciones de este teléfono y las que tu equipo médico ya recibió desde tus
+              Ves tus mediciones de este teléfono y las que tu equipo de salud ya recibió desde tus
               otros teléfonos.
             </BodyText>
           </View>
@@ -638,7 +638,7 @@ export function VitalDataDetailScreen() {
               value={
                 record.fecha_subida
                   ? `Enviado el ${formatDate(record.fecha_subida)}`
-                  : 'Pendiente de envío al médico'
+                  : 'Pendiente de envío a tu equipo de salud'
               }
             />
           </InfoCard>

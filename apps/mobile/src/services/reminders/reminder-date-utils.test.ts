@@ -15,10 +15,10 @@ describe('reminder-date-utils (fechas civiles)', () => {
 
   it('formatea fechas civiles de inicio y fin sin desplazar días en zona horaria de Chile (America/Santiago)', () => {
     // 2026-10-17 en America/Santiago (UTC-3) no debe convertirse a 16-10-2026, 21:00
-    expect(formatCivilDateDisplay('2026-10-17')).toBe('17/10/2026');
-    expect(formatCivilDateDisplay('2026-10-01')).toBe('01/10/2026');
-    expect(formatCivilDateDisplay('2026-12-31')).toBe('31/12/2026');
-    expect(formatCivilDateDisplay('2027-01-01')).toBe('01/01/2027');
+    expect(formatCivilDateDisplay('2026-10-17')).toBe('17-10-2026');
+    expect(formatCivilDateDisplay('2026-10-01')).toBe('01-10-2026');
+    expect(formatCivilDateDisplay('2026-12-31')).toBe('31-12-2026');
+    expect(formatCivilDateDisplay('2027-01-01')).toBe('01-01-2027');
 
     // Las fechas con otro formato se devuelven tal cual
     expect(formatCivilDateDisplay('no-es-fecha')).toBe('no-es-fecha');

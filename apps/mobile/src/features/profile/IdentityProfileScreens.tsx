@@ -1,4 +1,4 @@
-import { readableTreatmentText } from './treatment-labels';
+import { readableTreatmentText, treatmentFieldLabel } from './treatment-labels';
 import { router } from 'expo-router';
 import type { ClinicalMedicamentoResponse } from '@quimiocare/contracts';
 import { cacheMedicationForReminder } from '../../data/local/clinical-context/medication-cache';
@@ -109,7 +109,14 @@ function PersonalFields() {
       <DetailRow label="RUT" value={profile.rut ?? 'Sin registro'} />
       <DetailRow label="Correo" value={profile.email} />
       <DetailRow label="Teléfono" value={profile.telefono ?? 'Sin registro'} />
-      <DetailRow label="Fecha de nacimiento" value={profile.fecha_nacimiento ?? 'Sin registro'} />
+      <DetailRow
+        label="Fecha de nacimiento"
+        value={
+          profile.fecha_nacimiento
+            ? formatCivilDateDisplay(profile.fecha_nacimiento)
+            : 'Sin registro'
+        }
+      />
     </InfoCard>
   ) : null;
 }
@@ -179,16 +186,27 @@ export function ClinicalProfileScreen() {
             label="Intención"
             value={readableTreatmentText(treatment.intencion ?? 'Sin registro')}
           />
-          <DetailRow label="Inicio" value={treatment.fecha_inicio_tratamiento ?? 'Sin fecha'} />
+          <DetailRow
+            label="Inicio"
+            value={
+              treatment.fecha_inicio_tratamiento
+                ? formatCivilDateDisplay(treatment.fecha_inicio_tratamiento)
+                : 'Sin fecha'
+            }
+          />
           <DetailRow
             label="Término"
-            value={treatment.fecha_termino_tratamiento ?? 'Sin fecha informada'}
+            value={
+              treatment.fecha_termino_tratamiento
+                ? formatCivilDateDisplay(treatment.fecha_termino_tratamiento)
+                : 'Sin fecha informada'
+            }
           />
           {Object.entries(treatment.parametros ?? {}).map(([name, value]) =>
             typeof value === 'string' || typeof value === 'number' ? (
               <DetailRow
                 key={name}
-                label={readableTreatmentText(name)}
+                label={treatmentFieldLabel(name)}
                 value={readableTreatmentText(String(value))}
                 layout="vertical"
               />
@@ -211,11 +229,17 @@ export function ClinicalProfileScreen() {
           <DetailRow label="Grupo sanguíneo" value={clinical.grupo_sanguineo ?? 'Sin registro'} />
           <DetailRow
             label="Peso"
-            value={clinical.peso == null ? 'Sin registro' : `${clinical.peso} kg`}
+            value={
+              clinical.peso == null ? 'Sin registro' : `${clinical.peso.toLocaleString('es-CL')} kg`
+            }
           />
           <DetailRow
             label="Altura"
-            value={clinical.altura == null ? 'Sin registro' : `${clinical.altura} cm`}
+            value={
+              clinical.altura == null
+                ? 'Sin registro'
+                : `${clinical.altura.toLocaleString('es-CL')} cm`
+            }
           />
         </InfoCard>
       ) : (
@@ -268,22 +292,16 @@ export function MedicationScreen() {
         equipo de salud.
       </BodyText>
       {clinical && !medications ? (
-        <BodyText>El servicio no informó la lista de medicamentos.</BodyText>
+        <BodyText>Todavía no recibimos tu lista de medicamentos.</BodyText>
       ) : null}
-      {medications?.length === 0 ? (
-        <BodyText>El servicio informó una lista de medicamentos vacía.</BodyText>
-      ) : null}
+      {medications?.length === 0 ? <BodyText>No tienes medicamentos registrados.</BodyText> : null}
       {medications?.map((med) => (
         <InfoCard key={med.id}>
           <SectionTitle>{med.nombre ?? 'Nombre no informado'}</SectionTitle>
-          <DetailRow
-            label="Dosis"
-            value={med.dosis ?? 'No informada por el servicio'}
-            layout="vertical"
-          />
+          <DetailRow label="Dosis" value={med.dosis ?? 'No informada'} layout="vertical" />
           <DetailRow
             label="Frecuencia"
-            value={med.frecuencia ?? 'No informada por el servicio'}
+            value={med.frecuencia ?? 'No informada'}
             layout="vertical"
           />
           <DetailRow

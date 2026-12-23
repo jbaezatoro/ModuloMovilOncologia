@@ -150,7 +150,7 @@ describe('Online consent in the actual screen and session adapter', () => {
     );
     expect(
       await screen.findByText(
-        'Tu aceptación quedó confirmada. Falta la vinculación clínica: solicita tu código desde Perfil.',
+        'Tu aceptación quedó confirmada. Falta vincular tu tratamiento: solicita tu código desde Perfil.',
       ),
     ).toBeTruthy();
     expect(session.getSnapshot().uploadAllowed).toBe(false);

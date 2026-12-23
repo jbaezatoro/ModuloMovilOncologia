@@ -48,9 +48,9 @@ tags: [guarda-datos, signos, sincronizacion]
     timeout: 15000
 - tapOn: 'Mediciones'
 - assertVisible: 'Historial de signos vitales'
-# El servidor confirma la recepción: el registro nuevo pasa a «Enviado al Médico».
+# El servidor confirma la recepción: el registro nuevo pasa a «Enviado al equipo de salud».
 - scrollUntilVisible:
-    element: '.*Pulso: ${output.pulso} latidos/min.*Enviado al Médico.*'
+    element: '.*Pulso: ${output.pulso} latidos/min.*Enviado al equipo de salud.*'
     timeout: 60000
 - openLink: 'quimiocare://perfil/estado-envios'
 - extendedWaitUntil:

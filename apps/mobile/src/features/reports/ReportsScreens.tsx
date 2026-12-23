@@ -49,7 +49,7 @@ function SavedReportCard({ report, saving, onOpen, onShare, onDelete }: SavedRep
   const styles = createStyles(appTheme.colors);
   const [expanded, setExpanded] = useState(false);
 
-  const sizeKb = report.sizeBytes ? (report.sizeBytes / 1024).toFixed(1) : null;
+  const sizeKb = report.sizeBytes ? (report.sizeBytes / 1024).toFixed(1).replace('.', ',') : null;
   const formattedDate = report.generatedAt ? formatDate(report.generatedAt) : 'Reciente';
   const isPdf = report.format === 'pdf';
   const title = report.periodDays

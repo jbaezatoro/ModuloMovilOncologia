@@ -282,7 +282,7 @@ export class HttpSessionAdapter implements SessionAdapter {
         consentRevokedAt: null,
         stale: true,
         message:
-          'No se pudo recuperar la sesión. Vuelve a autenticarte; tus capturas se conservan.',
+          'No se pudo recuperar la sesión. Vuelve a autenticarte; tus registros se conservan.',
       });
       return { success: false, state: 'no_identity' };
     }
@@ -293,7 +293,7 @@ export class HttpSessionAdapter implements SessionAdapter {
       return {
         success: false,
         state: 'unconfigured',
-        error: 'El proveedor central de Google no está configurado.',
+        error: 'El ingreso con Google no está disponible en este momento.',
       };
     return this.establish(async (epoch) => {
       const value = await this.options.googleLogin!(this.controller.signal);
@@ -593,7 +593,7 @@ export class HttpSessionAdapter implements SessionAdapter {
             ? 'terms_pending'
             : 'context_ready',
         message: !complete
-          ? 'Completa tus datos para habilitar las operaciones online.'
+          ? 'Completa tus datos para habilitar los envíos.'
           : this.snapshot.consentRevokedAt
             ? REVOKED_MESSAGE
             : null,
@@ -701,8 +701,8 @@ export class HttpSessionAdapter implements SessionAdapter {
         message: allowed
           ? null
           : !check.canUpload(consent, terms)
-            ? 'Los envíos están pausados hasta confirmar los términos vigentes. Puedes conservar capturas y consultar tu historia.'
-            : 'Falta verificar el contexto clínico en el servidor. Puedes conservar capturas y consultar tu historia.',
+            ? 'Los envíos están pausados hasta confirmar los términos vigentes. Puedes seguir registrando y consultar tu historial.'
+            : 'Falta vincular tu tratamiento con tu equipo de salud. Puedes seguir registrando y consultar tu historial.',
       });
     } catch (error) {
       this.assert(epoch, owner);

@@ -383,7 +383,7 @@ describe('reminder-status classifier (T-01 a T-11)', () => {
   });
 
   it('formatea fechas civiles, cobertura y etiquetas de próximo aviso sin desfase UTC', () => {
-    expect(formatCivilDateDisplay('2026-10-16')).toBe('16/10/2026');
+    expect(formatCivilDateDisplay('2026-10-16')).toBe('16-10-2026');
     expect(formatNextReminderLabel('2026-10-16T18:00:00.000Z', NOW_ISO, 'America/Santiago')).toBe(
       'Hoy a las 15:00',
     );
@@ -391,7 +391,7 @@ describe('reminder-status classifier (T-01 a T-11)', () => {
       'Mañana a las 07:00',
     );
     expect(formatNextReminderLabel('2026-10-20T10:00:00.000Z', NOW_ISO, 'America/Santiago')).toBe(
-      '20/10/2026 a las 07:00',
+      '20-10-2026 a las 07:00',
     );
   });
 });

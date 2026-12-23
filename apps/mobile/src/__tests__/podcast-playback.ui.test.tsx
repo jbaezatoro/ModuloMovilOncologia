@@ -294,7 +294,7 @@ describe('Podcast Playback & MiniPlayer UI (Etapa 7)', () => {
       });
 
       expect(screen.getByText('Conociendo el Cáncer · CUIDAQUIMIO')).toBeTruthy();
-      expect(screen.getByText('Continuidad en segundo plano')).toBeTruthy();
+      expect(screen.getByText('Sigue sonando si sales de la app')).toBeTruthy();
 
       // Botones de retroceder y adelantar 15 segundos
       const rewBtn = screen.getByRole('button', { name: 'Retroceder 15 segundos' });

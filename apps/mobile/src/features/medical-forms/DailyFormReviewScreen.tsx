@@ -74,7 +74,7 @@ export function DailyFormReviewScreen() {
 
         const definition = await repository.getFormDefinition(formId, version);
         if (!definition) {
-          Alert.alert('Error', 'No se encontró la definición del cuestionario.');
+          Alert.alert('Error', 'No se encontró el cuestionario.');
           router.replace('/formulario');
           return;
         }
@@ -131,7 +131,7 @@ export function DailyFormReviewScreen() {
         ?.entregaId;
 
     if (!deliveryIdToUse) {
-      setErrorMessage('No se encontró el identificador del borrador.');
+      setErrorMessage('No encontramos tu cuestionario sin terminar.');
       setBusy(false);
       return;
     }

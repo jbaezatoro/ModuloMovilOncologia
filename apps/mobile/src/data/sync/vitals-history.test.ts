@@ -75,7 +75,7 @@ describe('historial de signos compartido entre teléfonos (C-17)', () => {
       estado_envio: 'aceptado',
     });
     // El paciente ve la misma etiqueta que en los signos enviados desde este teléfono.
-    expect(getSyncStatusLabel(row!)).toBe('Enviado al Médico');
+    expect(getSyncStatusLabel(row!)).toBe('Enviado al equipo de salud');
     expect(await s.repository.pendingCount()).toBe(0);
   });
 

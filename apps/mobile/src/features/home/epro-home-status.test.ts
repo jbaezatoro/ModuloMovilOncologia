@@ -37,7 +37,7 @@ describe('home status of the replicated global ePRO', () => {
   });
   it('does not announce a ready questionnaire before a complete catalog', () => {
     expect(eproHomeDescription(hub({ status: null }), new Date('2026-10-28T05:00:00Z'))).toContain(
-      'definición completa',
+      'Conéctate a internet',
     );
     expect(eproHomeDescription(null)).toContain('no está disponible');
   });

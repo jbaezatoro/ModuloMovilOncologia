@@ -87,7 +87,7 @@ export function SharedAgendaEditScreen() {
       if (!current) return;
       const rule = snapshot.rules.find((v) => v.id === id);
       if (params.id && !rule) {
-        setError('Actualiza la agenda antes de editar este horario.');
+        setError('Actualiza tus horarios antes de editar este.');
         return;
       }
       if (rule) {
@@ -163,9 +163,11 @@ export function SharedAgendaEditScreen() {
       setError(
         confirmed
           ? 'El servidor confirmó el cambio, pero no se pudieron actualizar los avisos de este teléfono. ' +
-              (e instanceof Error ? e.message : 'Revisa el estado de los avisos en tu agenda.')
+              (e instanceof Error
+                ? e.message
+                : 'Revisa el estado de los avisos en Mis recordatorios.')
           : (e instanceof Error ? e.message : 'No se confirmó el cambio.') +
-              ' El horario solo cambia al recibir confirmación. Revisa la agenda si quedó una intención pendiente.',
+              ' El horario solo cambia al recibir confirmación. Revisa tus recordatorios por si quedó un cambio pendiente.',
       );
     } finally {
       setBusy(false);
@@ -249,7 +251,7 @@ export function SharedAgendaEditScreen() {
         <InfoCard>
           <SectionTitle>Medicamento de este aviso</SectionTitle>
           <BodyText>
-            Elige el medicamento de tu lista. La asociación y los horarios se guardan cuando
+            Elige el medicamento de tu lista. El medicamento y los horarios se guardan cuando
             confirmas este aviso.
           </BodyText>
           {available.map((med) => (
@@ -281,13 +283,12 @@ export function SharedAgendaEditScreen() {
           ))}
           {!available.length ? (
             <BodyText>
-              No hay medicamentos disponibles para asociar. Revisa tus indicaciones.
+              No hay medicamentos disponibles para elegir. Revisa tus indicaciones.
             </BodyText>
           ) : null}
           {old?.tipo === 'medicacion' && !old.medicamento_paciente_id ? (
             <BodyText>
-              Este aviso anterior aún no tiene medicamento asociado. Selecciónalo para habilitar sus
-              confirmaciones.
+              Este aviso aún no tiene un medicamento. Elígelo para poder confirmar tus tomas.
             </BodyText>
           ) : null}
         </InfoCard>
