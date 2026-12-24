@@ -724,7 +724,7 @@ describe('Incremento 6: UI de Acceso, Navegación Raíz, Sesión y Asistente', (
   });
 
   describe('Asistente QuimioCare (AssistantScreen)', () => {
-    it('muestra orientación demostrativa general sin contenido clínico prescriptivo', async () => {
+    it('muestra orientación educativa general sin contenido clínico prescriptivo', async () => {
       await render(
         <LocalDataProvider>
           <AssistantScreen />
@@ -733,6 +733,11 @@ describe('Incremento 6: UI de Acceso, Navegación Raíz, Sesión y Asistente', (
 
       expect(
         await screen.findByText('Orientación educativa. No reemplaza a tu equipo de salud.'),
+      ).toBeTruthy();
+      expect(
+        screen.getByText(
+          'Escribe una pregunta para recibir orientación educativa general sobre tu tratamiento.',
+        ),
       ).toBeTruthy();
       expect(await screen.findByText('0 / 2000')).toBeTruthy();
     });

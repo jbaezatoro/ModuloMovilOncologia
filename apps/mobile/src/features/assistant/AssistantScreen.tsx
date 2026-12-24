@@ -349,7 +349,7 @@ export function AssistantScreen() {
         <EmptyState
           icon="message-circle"
           title="Consulta al asistente"
-          description="Escribe una pregunta para recibir orientación demostrativa general sobre tu tratamiento."
+          description="Escribe una pregunta para recibir orientación educativa general sobre tu tratamiento."
         />
       ) : (
         <View style={styles.chat}>
