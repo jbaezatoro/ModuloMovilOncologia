@@ -13,13 +13,14 @@ vi.mock('./native-cipher', () => ({
 
 const patient = '11111111-1111-4111-8111-111111111111';
 const content = new Uint8Array([1, 2, 3, 4, 5, 6]);
-const reports = () => new Directory(Paths.document, 'reportes_locales', patient);
+// Como en la app, la carpeta vigente incluye el entorno y es distinta de la antigua.
+const reports = () => new Directory(Paths.document, 'reportes_locales', 'entorno', patient);
 /** Cifrado de prueba: agrega una marca al comienzo para distinguir el archivo protegido. */
 const cipher: FileCipher = {
   protect: async (_path, bytes) => new Uint8Array([0xff, ...bytes]),
   unprotect: async (_path, bytes) => bytes.slice(1),
   owns: () => true,
-  directory: (root, id) => new Directory(Paths.document, root, id).uri,
+  directory: (root, id) => new Directory(Paths.document, root, 'entorno', id).uri,
 };
 
 // Desde Expo SDK 58, File.write() es asíncrono: el archivo no está completo hasta que termina.
