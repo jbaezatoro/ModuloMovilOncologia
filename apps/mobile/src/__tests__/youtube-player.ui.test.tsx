@@ -1,12 +1,13 @@
 /// <reference types="jest" />
 
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { AccessibilityInfo } from 'react-native';
-import * as ScreenOrientation from 'expo-screen-orientation';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { AccessibilityInfo, BackHandler } from 'react-native';
 
 const mockRouterPush = jest.fn();
 const mockRouterNavigate = jest.fn();
 const mockRouterBack = jest.fn();
+const mockSetOptions = jest.fn();
+const mockNavigation = { setOptions: mockSetOptions };
 
 let mockSearchParams: Record<string, string> = {
   videoId: 'dQw4w9WgXcQ',
@@ -23,6 +24,8 @@ jest.mock('expo-router', () => ({
     canGoBack: () => true,
     back: () => mockRouterBack(),
   },
+  useCanGoBack: () => true,
+  useNavigation: () => mockNavigation,
   useLocalSearchParams: () => mockSearchParams,
   useFocusEffect: (cb: () => void | (() => void)) => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -34,7 +37,6 @@ jest.mock('expo-router', () => ({
 }));
 
 jest.mock('expo-router/react-navigation', () => ({
-  useNavigationState: (selector: (state: { index: number }) => unknown) => selector({ index: 1 }),
   usePreventRemove: jest.fn(),
 }));
 
@@ -134,7 +136,7 @@ describe('YouTube Player Screen UI (Etapa 6)', () => {
 
     expect(screen.getByText('¿Qué esperar en tu primera sesión de quimioterapia?')).toBeTruthy();
     expect(screen.getByText('Contenido educativo')).toBeTruthy();
-    expect(screen.getByText('Audio coordinado')).toBeTruthy();
+    expect(screen.getByText('Podcast en pausa')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Pantalla completa' })).toBeTruthy();
 
     // Revisa que quede anotado en SQLite que se vio el video
@@ -168,9 +170,7 @@ describe('YouTube Player Screen UI (Etapa 6)', () => {
     });
 
     expect(announceSpy).toHaveBeenCalledWith('Modo de pantalla completa activado.');
-    expect(ScreenOrientation.lockAsync).toHaveBeenCalledWith(
-      ScreenOrientation.OrientationLock.LANDSCAPE,
-    );
+    expect(mockSetOptions).toHaveBeenLastCalledWith({ orientation: 'landscape' });
 
     // Salir de pantalla completa
     await fireEvent.press(screen.getByRole('button', { name: 'Salir de pantalla completa' }));
@@ -182,11 +182,51 @@ describe('YouTube Player Screen UI (Etapa 6)', () => {
     expect(announceSpy).toHaveBeenCalledWith(
       'Pantalla completa desactivada, volviendo a vista vertical.',
     );
-    expect(ScreenOrientation.lockAsync).toHaveBeenCalledWith(
-      ScreenOrientation.OrientationLock.PORTRAIT_UP,
-    );
+    expect(mockSetOptions).toHaveBeenLastCalledWith({ orientation: 'portrait' });
 
     announceSpy.mockRestore();
+  });
+
+  // El navegador fija la orientación de cada pantalla y la vuelve a aplicar al girar: si el
+  // reproductor la pidiera por otra vía, la pantalla giraría y volvería sola a vertical.
+  it('le indica al navegador la orientación al girar y al salir con Atrás', async () => {
+    const backSpy = jest.spyOn(BackHandler, 'addEventListener');
+    mockSearchParams = { videoId: 'https://www.youtube.com/shorts/dQw4w9WgXcQ', title: 'Corto' };
+    await render(<YouTubePlayerScreen />);
+
+    await fireEvent.press(await screen.findByRole('button', { name: 'Pantalla completa' }));
+    expect(mockSetOptions).toHaveBeenLastCalledWith({ orientation: 'portrait' });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Girar a horizontal' }));
+    expect(mockSetOptions).toHaveBeenLastCalledWith({ orientation: 'landscape' });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Mantener vertical' }));
+    expect(mockSetOptions).toHaveBeenLastCalledWith({ orientation: 'portrait' });
+
+    await fireEvent.press(screen.getByRole('button', { name: 'Girar a horizontal' }));
+    const onBack = backSpy.mock.calls
+      .filter(([event]) => event === 'hardwareBackPress')
+      .at(-1)![1] as () => boolean;
+    await act(async () => {
+      expect(onBack()).toBe(true);
+    });
+    expect(screen.getByRole('button', { name: 'Pantalla completa' })).toBeTruthy();
+    expect(mockSetOptions).toHaveBeenLastCalledWith({ orientation: 'portrait' });
+
+    backSpy.mockRestore();
+  });
+
+  it('en pantalla completa deja libre la barra de Android, abajo y a los lados', async () => {
+    await render(<YouTubePlayerScreen />);
+    await fireEvent.press(await screen.findByRole('button', { name: 'Pantalla completa' }));
+
+    // La barra de estado se oculta en pantalla completa: arriba no se reserva espacio.
+    expect(screen.getByTestId('youtube-area-segura').props.edges).toEqual({
+      top: 'off',
+      bottom: 'additive',
+      left: 'additive',
+      right: 'additive',
+    });
   });
 
   it('muestra aviso explicativo amigable cuando el dispositivo no tiene internet', async () => {
@@ -201,11 +241,7 @@ describe('YouTube Player Screen UI (Etapa 6)', () => {
       expect(screen.getByText('Este video requiere conexión a internet')).toBeTruthy();
     });
 
-    expect(
-      screen.getByText(
-        /Los videos educativos requieren conexión a internet. Puedes revisar las guías y podcasts que ya tienes descargados/,
-      ),
-    ).toBeTruthy();
+    expect(screen.getByText(/Los videos y podcasts necesitan conexión a internet/)).toBeTruthy();
 
     expect(screen.getByText('Ir a Podcasts CUIDAQUIMIO')).toBeTruthy();
     await fireEvent.press(screen.getByText('Ir a Podcasts CUIDAQUIMIO'));
@@ -237,10 +273,10 @@ describe('YouTube Player Screen UI (Etapa 6)', () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByText('Video con restricción de inserción')).toBeTruthy();
+      expect(screen.getByText('Este video no está disponible aquí')).toBeTruthy();
     });
 
-    expect(screen.getByText('Inserción restringida')).toBeTruthy();
+    expect(screen.getByText('No disponible aquí')).toBeTruthy();
     expect(
       screen.getAllByRole('button', { name: 'Abrir en YouTube' }).length,
     ).toBeGreaterThanOrEqual(1);

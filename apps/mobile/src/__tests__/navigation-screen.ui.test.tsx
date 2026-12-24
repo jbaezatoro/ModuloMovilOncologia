@@ -35,6 +35,7 @@ jest.mock('expo-router', () => {
       push: (...args: unknown[]) => mockRouterPush(...args),
       canGoBack: () => mockRouterCanGoBack(),
     },
+    useCanGoBack: () => mockRouterCanGoBack(),
     useLocalSearchParams: () => ({}),
     useNavigation: () => ({ dispatch: jest.fn() }),
     useFocusEffect: (cb: () => void | (() => void)) => {
@@ -49,8 +50,6 @@ jest.mock('expo-router', () => {
 });
 
 jest.mock('expo-router/react-navigation', () => ({
-  useNavigationState: (selector: (state: { index: number }) => unknown) =>
-    selector({ index: mockNavIndex }),
   usePreventRemove: jest.fn(),
   StackActions: {
     popToTop: () => ({ type: 'POP_TO_TOP' }),

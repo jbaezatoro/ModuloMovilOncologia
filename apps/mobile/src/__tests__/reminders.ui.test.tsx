@@ -33,6 +33,7 @@ jest.mock('expo-router', () => {
       },
       canGoBack: jest.fn().mockReturnValue(true),
     },
+    useCanGoBack: () => jest.requireMock('expo-router').router.canGoBack(),
     useNavigation: () => ({
       dispatch: (...args: unknown[]) => mockNavigationDispatch(...args),
     }),
@@ -46,7 +47,6 @@ jest.mock('expo-router', () => {
 });
 
 jest.mock('expo-router/react-navigation', () => ({
-  useNavigationState: (selector: (state: { index: number }) => unknown) => selector({ index: 1 }),
   usePreventRemove: (
     preventRemove: boolean,
     callback: (event: { data: { action: { type: string } } }) => void,
@@ -377,8 +377,48 @@ describe('Incremento 5: UI de Recordatorios y Avisos Locales', () => {
       await waitFor(() => {
         expect(screen.getByText('Signos vitales')).toBeTruthy();
       });
-      expect(screen.getByText('Programada en el sistema')).toBeTruthy();
+      expect(screen.getByText('Programado')).toBeTruthy();
       expect(screen.getByText('Registrar signos vitales')).toBeTruthy();
+    });
+
+    it('el aviso del cuestionario diario lleva al formulario y no a los medicamentos', async () => {
+      const localData = mockUseLocalData() as Record<string, unknown>;
+      const sharedAgenda = {
+        read: jest.fn().mockResolvedValue({
+          rules: [
+            {
+              id: 'regla-epro',
+              tipo: 'epro',
+              titulo: 'Mi cuestionario',
+              activo: true,
+              dias_semana: [1, 2, 3, 4, 5, 6, 7],
+              horas: ['09:00'],
+              medicamento_paciente_id: null,
+            },
+          ],
+        }),
+      };
+      const withAgenda = { ...localData, sharedAgenda };
+      mockUseLocalData.mockReturnValue(withAgenda);
+      mockReminderRepo.getReminderStatusSnapshot.mockResolvedValueOnce({
+        patientId: 'paciente-a',
+        nowIso: '2026-10-16T00:00:00.000Z',
+        preferences: { enabled: true, updatedAt: null },
+        rules: [],
+        futureNotifications: [],
+        medications: [],
+        allEnabledRulesCount: 0,
+      });
+      try {
+        await render(<NoticesTrayScreen />);
+        const buttons = await screen.findAllByRole('button', { name: 'Responder cuestionario' });
+        expect(screen.getAllByText('Mi cuestionario')).toHaveLength(buttons.length);
+        expect(screen.queryByRole('button', { name: 'Consultar medicamentos' })).toBeNull();
+        await fireEvent.press(buttons[0]);
+        expect(mockRouterPush).toHaveBeenCalledWith('/formulario');
+      } finally {
+        mockUseLocalData.mockReturnValue(localData);
+      }
     });
 
     it('permite alternar entre Próximos y Actividad en la bandeja de avisos', async () => {
@@ -412,16 +452,16 @@ describe('Incremento 5: UI de Recordatorios y Avisos Locales', () => {
       await render(<NoticesTrayScreen />);
 
       await waitFor(() => {
-        expect(screen.getByRole('tab', { name: 'Ver actividad observada' })).toBeTruthy();
+        expect(screen.getByRole('tab', { name: 'Ver actividad' })).toBeTruthy();
       });
 
-      await fireEvent.press(screen.getByRole('tab', { name: 'Ver actividad observada' }));
+      await fireEvent.press(screen.getByRole('tab', { name: 'Ver actividad' }));
 
       await waitFor(() => {
         expect(mockReminderRepo.listNotifications).toHaveBeenCalledWith(
           expect.objectContaining({ soloObservadas: true, orderBy: 'actividad_reciente' }),
         );
-        expect(screen.getByText('La aplicación detectó este aviso')).toBeTruthy();
+        expect(screen.getByText('Recibido')).toBeTruthy();
       });
     });
 
@@ -435,11 +475,7 @@ describe('Incremento 5: UI de Recordatorios y Avisos Locales', () => {
       await waitFor(() => {
         expect(screen.getByText('No se pudieron cargar los avisos')).toBeTruthy();
       });
-      expect(
-        screen.getByText(
-          'Ocurrió un problema al leer el estado del sistema o los recordatorios en este dispositivo.',
-        ),
-      ).toBeTruthy();
+      expect(screen.getByText('No pudimos leer tus avisos. Vuelve a intentarlo.')).toBeTruthy();
       expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy();
       expect(screen.queryByText('Sin avisos en esta vista')).toBeNull();
 
@@ -471,11 +507,7 @@ describe('Incremento 5: UI de Recordatorios y Avisos Locales', () => {
       await waitFor(() => {
         expect(screen.getByText('No se pudieron cargar los avisos')).toBeTruthy();
       });
-      expect(
-        screen.getByText(
-          'Ocurrió un problema al leer el estado del sistema o los recordatorios en este dispositivo.',
-        ),
-      ).toBeTruthy();
+      expect(screen.getByText('No pudimos leer tus avisos. Vuelve a intentarlo.')).toBeTruthy();
       expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy();
       expect(screen.queryByText('Sin avisos en esta vista')).toBeNull();
 
@@ -520,7 +552,7 @@ describe('Incremento 5: UI de Recordatorios y Avisos Locales', () => {
       });
       expect(
         screen.getByText(
-          'Las notificaciones están bloqueadas en los Ajustes de Android. Para recibir estos avisos, debes habilitar los permisos en el sistema.',
+          'Las notificaciones están bloqueadas en los Ajustes de Android. Actívalas para recibir estos avisos.',
         ),
       ).toBeTruthy();
 
@@ -568,11 +600,11 @@ describe('Incremento 5: UI de Recordatorios y Avisos Locales', () => {
       await render(<NoticesTrayScreen />);
 
       await waitFor(() => {
-        expect(screen.getByText('Canal de notificaciones bloqueado')).toBeTruthy();
+        expect(screen.getByText('Avisos bloqueados')).toBeTruthy();
       });
       expect(
         screen.getByText(
-          'El canal de avisos de QuimioCare ha sido bloqueado en los Ajustes de Android. Para recibir avisos, debes habilitar el canal de recordatorios.',
+          'Los recordatorios de QuimioCare están bloqueados en los Ajustes de Android. Actívalos para recibir avisos.',
         ),
       ).toBeTruthy();
 
@@ -590,17 +622,15 @@ describe('Incremento 5: UI de Recordatorios y Avisos Locales', () => {
       await render(<NoticesTrayScreen />);
 
       await waitFor(() => {
-        expect(screen.getByRole('tab', { name: 'Ver actividad observada' })).toBeTruthy();
+        expect(screen.getByRole('tab', { name: 'Ver actividad' })).toBeTruthy();
       });
 
-      await fireEvent.press(screen.getByRole('tab', { name: 'Ver actividad observada' }));
+      await fireEvent.press(screen.getByRole('tab', { name: 'Ver actividad' }));
 
       await waitFor(() => {
         expect(screen.getByText('No se pudo cargar la actividad')).toBeTruthy();
       });
-      expect(
-        screen.getByText('Ocurrió un problema al leer el historial de avisos en este dispositivo.'),
-      ).toBeTruthy();
+      expect(screen.getByText('No pudimos leer el historial. Vuelve a intentarlo.')).toBeTruthy();
       expect(screen.getByRole('button', { name: 'Reintentar' })).toBeTruthy();
       expect(screen.queryByText('Sin avisos en esta vista')).toBeNull();
     });
@@ -732,9 +762,9 @@ describe('Incremento 5: UI de Recordatorios y Avisos Locales', () => {
       });
 
       // 1. Exactamente dos próximos avisos (uno por recordatorio activo)
-      const badges = screen.getAllByText('Programada en el sistema');
+      const badges = screen.getAllByText('Programado');
       expect(badges).toHaveLength(2);
-      expect(screen.getAllByText('Fecha y hora prevista')).toHaveLength(2);
+      expect(screen.getAllByText('Fecha y hora')).toHaveLength(2);
 
       // 2. Corresponden a las fechas más cercanas esperadas
       const expectedVitalDate = formatDate('2026-10-17T10:00:00.000Z');

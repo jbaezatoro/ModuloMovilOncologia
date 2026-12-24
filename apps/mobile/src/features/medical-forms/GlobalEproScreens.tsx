@@ -1,3 +1,4 @@
+import { formatCivilDateDisplay } from '../../services/reminders/reminder-status';
 import { createDailyFormContext } from '../../services/forms/daily-form-context';
 import {
   activeQuestionIds,
@@ -136,7 +137,7 @@ export function GlobalEproHubScreen() {
             {String((continuation?.definition ?? data?.hub.current)?.form.descripcion ?? '')}
           </BodyText>
           <BodyText>
-            Edición {String((continuation?.definition ?? data?.hub.current)?.form.version)} ·{' '}
+            Versión {String((continuation?.definition ?? data?.hub.current)?.form.version)} ·{' '}
             {(continuation?.definition ?? data?.hub.current)?.questions.length} preguntas
           </BodyText>
           {continuation ? <BodyText>{progressLabel(continuation)}</BodyText> : null}
@@ -256,7 +257,7 @@ export function ContractEproEditor({ draftId }: { draftId: string }) {
   }, []);
   function save(next: Record<string, AnswerValue>, step: string) {
     if (!repo || !draft || isClosing)
-      return Promise.reject(new Error('El contexto no está disponible.'));
+      return Promise.reject(new Error('El cuestionario no está disponible en este momento.'));
     const sequence = ++latest.current,
       previous = queue.current;
     setPending(true);
@@ -303,7 +304,7 @@ export function ContractEproEditor({ draftId }: { draftId: string }) {
   if (error || !draft || !edition)
     return (
       <Screen title="Seguimiento domiciliario">
-        <BodyText>{error || 'No se dispone de una definición compatible.'}</BodyText>
+        <BodyText>{error || 'No pudimos abrir este cuestionario.'}</BodyText>
       </Screen>
     );
   const input = Object.entries(answers).map(([pregunta_id, valor]) => ({ pregunta_id, valor }));
@@ -361,7 +362,7 @@ export function ContractEproEditor({ draftId }: { draftId: string }) {
       await trackOperation(() => repo.submit(draft.id));
       router.replace({ pathname: '/formulario/entrega', params: { id: draft.id } });
     } catch (error) {
-      setSaveError(error instanceof Error ? error.message : 'No se pudo confirmar la captura.');
+      setSaveError(error instanceof Error ? error.message : 'No se pudo confirmar el seguimiento.');
     } finally {
       setBusy(false);
     }
@@ -373,7 +374,7 @@ export function ContractEproEditor({ draftId }: { draftId: string }) {
       mascotPose={review ? 'explicacion' : undefined}
     >
       <BodyText>
-        Seguimiento del {draft.context.fechaSeguimiento} · edición{' '}
+        Seguimiento del {formatCivilDateDisplay(draft.context.fechaSeguimiento)} · versión{' '}
         {String(draft.definition.form.version)}.
       </BodyText>
       <StatusPill>
@@ -445,7 +446,7 @@ export function ContractEproEditor({ draftId }: { draftId: string }) {
             />
           ))}
           <VisualButton
-            label={currentIndex === sections.length - 1 ? 'Enviar Cuestionario' : 'Continuar'}
+            label={currentIndex === sections.length - 1 ? 'Enviar cuestionario' : 'Continuar'}
             disabled={busy || isClosing}
             onPress={() => void next()}
           />
@@ -505,7 +506,7 @@ export function EproSubmissionRoute() {
   if (loading || value?.source !== repo)
     return (
       <Screen title="Detalle de evaluación">
-        <BodyText>Consultando la captura…</BodyText>
+        <BodyText>Consultando tus respuestas…</BodyText>
       </Screen>
     );
   if (error)
@@ -520,12 +521,10 @@ export function EproSubmissionRoute() {
   return (
     <Screen mascotPose="confirmacion" title="Seguimiento confirmado">
       <BodyText>
-        Seguimiento del {record.context.fechaSeguimiento} · confirmado el{' '}
+        Seguimiento del {formatCivilDateDisplay(record.context.fechaSeguimiento)} · confirmado el{' '}
         {formatDate(record.submittedAt)}.
       </BodyText>
-      <BodyText>
-        Edición {String(record.definition.form.version)}. Se muestra su definición original.
-      </BodyText>
+      <BodyText>Versión {String(record.definition.form.version)} del cuestionario.</BodyText>
       <StatusPill>{clinicalStatusLabel(status)}</StatusPill>
       <BodyText>
         Recibido significa que tu registro llegó; no significa que tu equipo de salud ya lo haya

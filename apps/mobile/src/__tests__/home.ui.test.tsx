@@ -38,6 +38,7 @@ jest.mock('expo-router', () => ({
     canGoBack: () => false,
     back: jest.fn(),
   },
+  useCanGoBack: () => false,
   useFocusEffect: (cb: () => void | (() => void)) => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
     const React = require('react');
@@ -48,7 +49,6 @@ jest.mock('expo-router', () => ({
 }));
 
 jest.mock('expo-router/react-navigation', () => ({
-  useNavigationState: (selector: (state: { index: number }) => unknown) => selector({ index: 0 }),
   StackActions: {
     popToTop: () => ({ type: 'POP_TO_TOP' }),
   },

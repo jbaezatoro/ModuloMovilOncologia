@@ -14,6 +14,8 @@ SCRIPTS="$RELEASE/infra/universidad/scripts"
 mkdir -p "$ROOT/shared" "$ROOT/backups"
 exec 9>"$ROOT/deploy.lock"
 flock -n 9 || { echo 'Another deployment holds the lock' >&2; exit 1; }
+# La marca la deja cierre-datos.sh al borrar los datos del entorno.
+[[ ! -e "$ROOT/shared/entorno-cerrado" ]] || { echo 'QuimioCare: entorno cerrado, no se vuelve a desplegar' >&2; exit 1; }
 bash "$SCRIPTS/preflight.sh"
 python3 "$SCRIPTS/environment.py" "$ENV"
 JWKS_MODE=$(python3 "$SCRIPTS/environment.py" "$ENV" --get AUTH_JWKS_MODE)

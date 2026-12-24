@@ -19,13 +19,11 @@ jest.mock('@react-native-async-storage/async-storage', () => ({
 const mockPush = jest.fn();
 jest.mock('expo-router', () => ({
   router: { push: (...v: unknown[]) => mockPush(...v), canGoBack: () => false },
+  useCanGoBack: () => false,
   useFocusEffect: (cb: () => void) => {
     const React = jest.requireActual('react');
     React.useEffect(cb, [cb]);
   },
-}));
-jest.mock('expo-router/react-navigation', () => ({
-  useNavigationState: (cb: (v: { index: number }) => unknown) => cb({ index: 0 }),
 }));
 const medA = {
   id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
@@ -145,20 +143,20 @@ describe('Medicamentos y avisos: integración de interfaz real', () => {
     expect(screen.getByText(medB.nombre)).toBeTruthy();
     expect(
       within(screen.getByTestId('medication-card-' + medA.id)).getByRole('button', {
-        name: /^Ya la tomé, /,
+        name: /^Ya lo tomé, /,
       }),
     ).toBeTruthy();
-    // Prueba 12 (TalkBack): cada botón nombra su medicamento y horario, no solo «Ya la tomé».
+    // Prueba 12 (TalkBack): cada botón nombra su medicamento y horario, no solo «Ya lo tomé».
     const card = within(screen.getByTestId('medication-card-' + medA.id));
     expect(
       card.getByRole('button', {
-        name: new RegExp(`^Ya la tomé, ${medA.nombre}, aviso de las \\d{2}:\\d{2}$`),
+        name: new RegExp(`^Ya lo tomé, ${medA.nombre}, aviso de las \\d{2}:\\d{2}$`),
       }),
     ).toBeTruthy();
     expect(card.getByRole('button', { name: `Configurar aviso de ${medA.nombre}` })).toBeTruthy();
     expect(card.getByRole('button', { name: `Ver indicaciones de ${medA.nombre}` })).toBeTruthy();
     const other = within(screen.getByTestId('medication-card-' + medB.id));
-    expect(other.queryByRole('button', { name: /^Ya la tomé, / })).toBeNull();
+    expect(other.queryByRole('button', { name: /^Ya lo tomé, / })).toBeNull();
     await fireEvent.press(other.getByRole('button', { name: /^Configurar aviso de / }));
     expect(mockPush).toHaveBeenCalledWith({
       pathname: '/recordatorios/editar',
@@ -168,12 +166,12 @@ describe('Medicamentos y avisos: integración de interfaz real', () => {
   it('sin agenda confirmada, con aviso genérico o con intención pendiente no habilita tomas', async () => {
     mockRead.mockResolvedValue({ rules: [{ ...rule, medicamento_paciente_id: null }] });
     await start();
-    expect(screen.queryByRole('button', { name: /^Ya la tomé, / })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Ya lo tomé, / })).toBeNull();
   });
   it('no aplica una edición pendiente a las confirmaciones', async () => {
     mockIntents.mockResolvedValue([{ id: rule.id }]);
     await start();
-    expect(screen.queryByRole('button', { name: /^No la tomé, / })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^No lo tomé, / })).toBeNull();
     expect(screen.getByText(/Hay un cambio de aviso pendiente/)).toBeTruthy();
   });
   it('conserva un registro manual previo separado del aviso y exige confirmar antes de guardar', async () => {
@@ -190,7 +188,7 @@ describe('Medicamentos y avisos: integración de interfaz real', () => {
     ]);
     await start();
     expect(screen.getByText(/Otros registros guardados hoy \(1\)/)).toBeTruthy();
-    await fireEvent.press(screen.getByRole('button', { name: /^No la tomé, / }));
+    await fireEvent.press(screen.getByRole('button', { name: /^No lo tomé, / }));
     expect(mockLog).not.toHaveBeenCalled();
     await accept();
     await waitFor(() => expect(mockLog).toHaveBeenCalled());
@@ -209,7 +207,7 @@ describe('Medicamentos y avisos: integración de interfaz real', () => {
   });
   it('descarta una confirmación abierta si cambia la cuenta o su época', async () => {
     await start();
-    await fireEvent.press(screen.getByRole('button', { name: /^Ya la tomé, / }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Ya lo tomé, / }));
     mockEpoch = 2;
     await accept();
     await waitFor(() =>
@@ -219,7 +217,7 @@ describe('Medicamentos y avisos: integración de interfaz real', () => {
   });
   it('revalida el aviso al confirmar: eliminarlo o cambiarlo no guarda una dosis', async () => {
     await start();
-    await fireEvent.press(screen.getByRole('button', { name: /^Ya la tomé, / }));
+    await fireEvent.press(screen.getByRole('button', { name: /^Ya lo tomé, / }));
     mockRead.mockResolvedValue({ rules: [] });
     await accept();
     await waitFor(() =>
@@ -231,12 +229,12 @@ describe('Medicamentos y avisos: integración de interfaz real', () => {
     mockRead.mockResolvedValue({ rules: [{ ...rule, horas: ['20:00'] }] });
     await start();
     expect(screen.getByText('Más tarde')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /^Ya la tomé, / })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Ya lo tomé, / })).toBeNull();
   });
   it('renueva al pasar la medianoche de Chile y vuelve a leer los registros del día nuevo', async () => {
     jest.setSystemTime(new Date('2026-11-04T02:59:59Z'));
     await start();
-    expect(screen.getByRole('button', { name: /^Ya la tomé, / })).toBeTruthy();
+    expect(screen.getByRole('button', { name: /^Ya lo tomé, / })).toBeTruthy();
     await act(async () => {
       await jest.advanceTimersByTimeAsync(1100);
     });
@@ -244,7 +242,7 @@ describe('Medicamentos y avisos: integración de interfaz real', () => {
       expect(mockRows).toHaveBeenLastCalledWith(expect.anything(), 'paciente-a', '2026-11-04'),
     );
     expect(screen.getByText('Más tarde')).toBeTruthy();
-    expect(screen.queryByRole('button', { name: /^Ya la tomé, / })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Ya lo tomé, / })).toBeNull();
   });
   it('al regresar del segundo plano renueva el día aunque el temporizador haya quedado suspendido', async () => {
     await start();

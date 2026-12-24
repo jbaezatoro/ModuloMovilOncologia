@@ -3,7 +3,7 @@
     "name": "QuimioCare",
     "slug": "modulo-movil-oncologia",
     "scheme": "quimiocare",
-    "version": "0.1.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "icon": "./assets/icons/app-icon-1024.png",
@@ -14,9 +14,17 @@
     },
     "android": {
       "package": "cl.ubiobio.quimiocare",
+      "versionCode": 2,
       "allowBackup": false,
       "googleServicesFile": "./google-services.json",
       "permissions": ["android.permission.SCHEDULE_EXACT_ALARM"],
+      "blockedPermissions": [
+        "android.permission.SYSTEM_ALERT_WINDOW",
+        "android.permission.READ_EXTERNAL_STORAGE",
+        "android.permission.WRITE_EXTERNAL_STORAGE",
+        "android.permission.USE_BIOMETRIC",
+        "android.permission.USE_FINGERPRINT"
+      ],
       "adaptiveIcon": {
         "foregroundImage": "./assets/icons/adaptive-foreground-432.png",
         "backgroundImage": "./assets/icons/adaptive-background-432.png",
@@ -28,8 +36,8 @@
       "expo-router",
       "expo-font",
       "expo-system-ui",
-      "expo-dev-client",
       "./plugins/withReproducibleGradle.js",
+      "./plugins/withReleaseSigning.js",
       "./plugins/withPdfJsAssets.js",
       "./plugins/withSecureNetwork.js",
       "./plugins/withOkHttpKeepalive.js",

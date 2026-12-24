@@ -2,7 +2,7 @@ import Feather from '@expo/vector-icons/Feather';
 import { useFonts } from 'expo-font';
 import { router, Stack, useSegments } from 'expo-router';
 import { useEffect } from 'react';
-import { Platform, StatusBar, View } from 'react-native';
+import { StatusBar, View } from 'react-native';
 
 import { ThemeProvider, useAppTheme } from '../providers/ThemeProvider';
 import { LocalDataProvider, useLocalData } from '../providers/LocalDataProvider';
@@ -81,8 +81,6 @@ export function AppNavigator() {
             ? 'light-content'
             : 'dark-content'
         }
-        backgroundColor={Platform.OS === 'android' ? 'transparent' : undefined}
-        translucent
       />
       <Stack screenOptions={{ headerShown: false, orientation: 'portrait' }}>
         <Stack.Protected guard={Boolean(patientId && !isClosing && isProfileComplete)}>

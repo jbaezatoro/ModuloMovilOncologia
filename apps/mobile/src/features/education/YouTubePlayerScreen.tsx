@@ -1,8 +1,7 @@
 import { AppIcon as Feather } from '../../components/AppIcon';
 import * as Network from 'expo-network';
-import * as ScreenOrientation from 'expo-screen-orientation';
-import { router, useLocalSearchParams } from 'expo-router';
-import { useEffect, useState } from 'react';
+import { router, useLocalSearchParams, useNavigation } from 'expo-router';
+import { useEffect, useLayoutEffect, useState } from 'react';
 import {
   AccessibilityInfo,
   ActivityIndicator,
@@ -163,6 +162,7 @@ export function YouTubePlayerScreen() {
   const rawId = videoId || youtubeVideoId || '';
   const parsedVideoId = parseYouTubeVideoId(rawId);
 
+  const navigation = useNavigation();
   const [isFullscreen, setIsFullscreen] = useState(false);
   const isShortInitial = Boolean(
     rawId.includes('/shorts/') ||
@@ -268,29 +268,12 @@ export function YouTubePlayerScreen() {
     };
   }, [parsedVideoId]);
 
-  // Se gira la pantalla al entrar o salir de pantalla completa
-  useEffect(() => {
-    if (isFullscreen) {
-      if (isVerticalVideo) {
-        void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(
-          () => {},
-        );
-      } else {
-        void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.LANDSCAPE).catch(
-          () => {},
-        );
-      }
-    } else {
-      void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(
-        () => {},
-      );
-    }
-    return () => {
-      void ScreenOrientation.lockAsync(ScreenOrientation.OrientationLock.PORTRAIT_UP).catch(
-        () => {},
-      );
-    };
-  }, [isFullscreen, isVerticalVideo]);
+  // La orientación la decide solo el navegador: fija la de cada pantalla y la vuelve a aplicar al
+  // girar, así que pedirla por otra vía haría que la pantalla volviera sola a vertical.
+  const orientation = isFullscreen && !isVerticalVideo && !isOffline ? 'landscape' : 'portrait';
+  useLayoutEffect(() => {
+    navigation.setOptions({ orientation });
+  }, [navigation, orientation]);
 
   // En pantalla completa, el botón Atrás de Android solo sale de ella
   useEffect(() => {
@@ -380,7 +363,8 @@ export function YouTubePlayerScreen() {
   // Modo normal y pantalla completa, con un solo WebView que cambia de tamaño
   return (
     <SafeAreaView
-      edges={isFullscreen ? [] : ['top', 'bottom', 'left', 'right']}
+      testID="youtube-area-segura"
+      edges={isFullscreen ? ['bottom', 'left', 'right'] : ['top', 'bottom', 'left', 'right']}
       style={isFullscreen ? styles.fullscreenSafe : styles.safeArea}
     >
       <View style={isFullscreen ? styles.fullscreenRoot : styles.container}>
@@ -433,15 +417,7 @@ export function YouTubePlayerScreen() {
                 <Pressable
                   accessibilityRole="button"
                   accessibilityLabel={isVerticalVideo ? 'Girar a horizontal' : 'Mantener vertical'}
-                  onPress={() => {
-                    const nextVertical = !isVerticalVideo;
-                    setIsVerticalVideo(nextVertical);
-                    void ScreenOrientation.lockAsync(
-                      nextVertical
-                        ? ScreenOrientation.OrientationLock.PORTRAIT_UP
-                        : ScreenOrientation.OrientationLock.LANDSCAPE,
-                    ).catch(() => {});
-                  }}
+                  onPress={() => setIsVerticalVideo(!isVerticalVideo)}
                   style={({ pressed }) => [
                     styles.exitFullscreenBtn,
                     { marginRight: 8 },
@@ -496,9 +472,9 @@ export function YouTubePlayerScreen() {
                 {playbackStatus === 'embedding_error' ? (
                   <View style={styles.errorOverlay}>
                     <Feather name="alert-triangle" size={36} color={appTheme.colors.warning} />
-                    <Text style={styles.errorOverlayTitle}>Video con restricción de inserción</Text>
+                    <Text style={styles.errorOverlayTitle}>Este video no está disponible aquí</Text>
                     <BodyText style={{ textAlign: 'center', marginTop: 4 }}>
-                      Este video no puede reproducirse aquí. Puedes abrirlo en YouTube.
+                      Puedes verlo en YouTube.
                     </BodyText>
                     <View style={{ marginTop: 12 }}>
                       <VisualButton
@@ -520,9 +496,7 @@ export function YouTubePlayerScreen() {
                       No se pudo cargar el video educativo
                     </Text>
                     <BodyText style={{ textAlign: 'center', marginTop: 4 }}>
-                      Ocurrió un error al cargar el video en el reproductor (código{' '}
-                      {errorCode ?? 'desconocido'}). Como alternativa de contingencia, puedes
-                      intentar abrirlo en YouTube.
+                      Revisa tu conexión o ábrelo en YouTube. (Código: {errorCode ?? 'desconocido'})
                     </BodyText>
                     <View style={{ marginTop: 12 }}>
                       <VisualButton
@@ -542,7 +516,7 @@ export function YouTubePlayerScreen() {
             ) : (
               <View style={styles.centerContainer}>
                 <Feather name="alert-circle" size={32} color={appTheme.colors.warning} />
-                <BodyText style={{ marginTop: 8 }}>Identificador de video no válido</BodyText>
+                <BodyText style={{ marginTop: 8 }}>Este video no está disponible</BodyText>
               </View>
             )}
           </View>
@@ -553,16 +527,16 @@ export function YouTubePlayerScreen() {
           <ScrollView style={styles.infoScroll} contentContainerStyle={styles.infoScrollContent}>
             <InfoCard>
               <View style={styles.statusHeaderRow}>
-                <StatusPill>Guía audiovisual recomendada</StatusPill>
+                <StatusPill>Video educativo</StatusPill>
                 <StatusPill>
                   {playbackStatus === 'playing'
                     ? 'Reproduciendo'
                     : playbackStatus === 'paused'
                       ? 'En pausa'
                       : playbackStatus === 'embedding_error'
-                        ? 'Inserción restringida'
+                        ? 'No disponible aquí'
                         : playbackStatus === 'general_error'
-                          ? 'Error de video'
+                          ? 'No se pudo cargar'
                           : 'Conectando…'}
                 </StatusPill>
               </View>
@@ -570,14 +544,13 @@ export function YouTubePlayerScreen() {
               <Text style={styles.contentAuthor}>Contenido educativo</Text>
 
               <BodyText style={styles.contentDescription}>
-                {description ||
-                  'En este video explicativo se detallan los pasos y recomendaciones para tu tratamiento de quimioterapia y cuidados de apoyo en el hogar.'}
+                {description || 'Video educativo de CUIDAQUIMIO.'}
               </BodyText>
 
               <View style={styles.audioNotice}>
                 <Feather name="check-circle" size={20} color={appTheme.colors.primary} />
                 <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={styles.audioNoticeTitle}>Audio coordinado</Text>
+                  <Text style={styles.audioNoticeTitle}>Podcast en pausa</Text>
                   <Text style={styles.audioNoticeText}>
                     {MULTIMEDIA_AND_EDUCATION_COPY.audioCoordinatedWithVideo}
                   </Text>
@@ -588,7 +561,7 @@ export function YouTubePlayerScreen() {
               <View style={styles.contingencyContainer}>
                 <Feather name="external-link" size={18} color={appTheme.colors.secondary} />
                 <View style={{ flex: 1, gap: 4 }}>
-                  <Text style={styles.contingencyTitle}>Alternativa de contingencia</Text>
+                  <Text style={styles.contingencyTitle}>Si no puedes verlo aquí</Text>
                   <Text style={styles.contingencyDescription}>
                     También puedes verlo en YouTube.
                   </Text>

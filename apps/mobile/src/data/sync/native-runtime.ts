@@ -15,13 +15,7 @@ import { clinicalSyncSchema } from './schema';
 import { createSyncConnection } from './sql-connection';
 import { protectedKey, createNativeFileCipher } from './native-cipher';
 import { activateFileCipher } from './file-protection';
-import {
-  useLegacyArchive,
-  protectedDirectory,
-  privateSyncLogger,
-  assertEncryptedDatabase,
-} from './native-archive';
-import { migrateOwner } from './migration';
+import { protectedDirectory, privateSyncLogger, assertEncryptedDatabase } from './native-storage';
 import { clinicalCaptureHook } from './legacy-command';
 import { ClinicalConnector } from './clinical-connector';
 import { publishCatalog } from './catalog';
@@ -89,11 +83,10 @@ export async function openClinicalStore(
     throw new Error('El contexto de almacenamiento no coincide con la sesión.');
   const signal = session.getContextSignal(),
     endpoint = configuredSyncEndpoint();
-  const sourceEnvironment = session.config.scope;
   const scope = {
     owner: user.id,
     localPatientId,
-    environment: sourceEnvironment + '|sync:' + (endpoint ?? 'unconfigured'),
+    environment: session.config.scope + '|sync:' + (endpoint ?? 'unconfigured'),
   };
   const hash = (
     await Crypto.digestStringAsync(
@@ -222,9 +215,6 @@ export async function openClinicalStore(
         // JSON no válido: se ignora
       }
     }
-    await useLegacyArchive(sourceEnvironment, (archive) =>
-      migrateOwner(archive, connection, scope),
-    );
     if (signal.aborted || session.getCurrentUser()?.id !== scope.owner)
       throw new Error('La cuenta cambió durante la apertura.');
     await connection.run(

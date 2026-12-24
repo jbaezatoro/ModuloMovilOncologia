@@ -618,7 +618,7 @@ export async function shareReportFile(
         directory.create({ intermediates: true, idempotent: true });
         temporary = new File(directory, 'qc_share_' + crypto.randomUUID() + '.' + format);
         temporary.create({ overwrite: false });
-        temporary.write(bytes);
+        await temporary.write(bytes);
         shareUri = temporary.uri;
       }
       assertCurrent();

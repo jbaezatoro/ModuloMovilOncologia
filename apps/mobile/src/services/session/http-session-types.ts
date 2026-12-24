@@ -41,6 +41,8 @@ export interface SessionSnapshot {
    * Mientras tenga valor, los envíos clínicos quedan detenidos aunque el servidor siga con la aceptación.
    */
   consentRevokedAt?: string | null;
+  /** El servidor ya registró ese retiro. Solo tiene sentido si hay `consentRevokedAt`. */
+  consentRevocationSent?: boolean;
   message: string | null;
   /** Código corto del último error «no disponible» (ver `failureCode`). No lleva datos personales. */
   failureCode?: string | null;
@@ -60,7 +62,7 @@ export class SessionFailure extends Error {
     super(
       {
         unavailable: 'Servicio no disponible. Tus datos locales se conservan.',
-        expired: 'Vuelve a autenticarte para reanudar los envíos. Tus capturas están guardadas.',
+        expired: 'Vuelve a autenticarte para reanudar los envíos. Tus registros están guardados.',
         denied: 'La cuenta no tiene permiso para esta operación.',
         changed: 'La cuenta cambió; se descartó la respuesta anterior.',
         invalid: 'La respuesta del servicio no es compatible.',

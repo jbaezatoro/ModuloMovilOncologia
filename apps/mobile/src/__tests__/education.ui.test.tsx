@@ -41,6 +41,7 @@ jest.mock('expo-router', () => {
       navigate: jest.fn(),
       canGoBack: jest.fn().mockReturnValue(true),
     },
+    useCanGoBack: () => jest.requireMock('expo-router').router.canGoBack(),
     Redirect: (props: unknown) => {
       mockRedirect(props);
       return null;
@@ -53,10 +54,6 @@ jest.mock('expo-router', () => {
     },
   };
 });
-
-jest.mock('expo-router/react-navigation', () => ({
-  useNavigationState: (selector: (state: { index: number }) => unknown) => selector({ index: 1 }),
-}));
 
 // Estado de red falso
 const mockGetNetworkStateAsync = jest
@@ -302,7 +299,7 @@ describe('Pruebas de interfaz (UI) para módulo de Educación', () => {
       expect(await screen.findByText(/No se pudo mostrar la infografía guardada/i)).toBeTruthy();
 
       // Botón de revisión deshabilitado
-      const reviewButton = screen.getByRole('button', { name: 'Declarar material revisado' });
+      const reviewButton = screen.getByRole('button', { name: 'Marcar como visto' });
       expect(reviewButton.props.accessibilityState?.disabled).toBe(true);
 
       // Botón de recuperación disponible
@@ -326,7 +323,7 @@ describe('Pruebas de interfaz (UI) para módulo de Educación', () => {
       await fireEvent(reloadedImage, 'load');
       await waitFor(() => {
         expect(screen.queryByText('Cargando visualización de imagen…')).toBeNull();
-        const activeReviewBtn = screen.getByRole('button', { name: 'Declarar material revisado' });
+        const activeReviewBtn = screen.getByRole('button', { name: 'Marcar como visto' });
         expect(activeReviewBtn.props.accessibilityState?.disabled).toBeFalsy();
       });
     });
@@ -438,7 +435,7 @@ describe('Pruebas de interfaz (UI) para módulo de Educación', () => {
       await render(<EducationResourceScreen />);
 
       await waitFor(() => {
-        expect(screen.getByText('Contenido explicativo accesible')).toBeTruthy();
+        expect(screen.getByText('Contenido en texto')).toBeTruthy();
         expect(screen.getByText(/1\. HIDRATACIÓN CONSTANTE/)).toBeTruthy();
       });
     });

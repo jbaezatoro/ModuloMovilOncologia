@@ -13,6 +13,7 @@ jest.mock('expo-router', () => ({
     push: (...args: unknown[]) => mockRouterPush(...args),
     back: () => mockRouterBack(),
   },
+  useCanGoBack: () => true,
   useLocalSearchParams: () => ({}),
   useFocusEffect: (cb: () => void | (() => void)) => {
     // eslint-disable-next-line @typescript-eslint/no-require-imports
@@ -24,7 +25,6 @@ jest.mock('expo-router', () => ({
 }));
 
 jest.mock('expo-router/react-navigation', () => ({
-  useNavigationState: (selector: (state: { index: number }) => unknown) => selector({ index: 1 }),
   usePreventRemove: jest.fn(),
 }));
 
@@ -209,7 +209,7 @@ describe('Podcast Playback & MiniPlayer UI (Etapa 7)', () => {
 
       // Simular cierre de sesión
       mockPatientId = null;
-      rerender(
+      await rerender(
         <TestPlayerWithProvider>
           <PodcastMiniPlayer />
         </TestPlayerWithProvider>,
@@ -225,17 +225,25 @@ describe('Podcast Playback & MiniPlayer UI (Etapa 7)', () => {
   });
 
   describe('PodcastPlayerScreen', () => {
-    it('la barra superior y las velocidades bajan de línea si no caben en la pantalla', async () => {
+    it('ofrece una sola salida y centra el encabezado, el episodio y las velocidades', async () => {
       await render(
         <TestPlayerWithProvider>
           <PodcastPlayerScreen />
         </TestPlayerWithProvider>,
       );
       await fireEvent.press(screen.getByTestId('trigger-play'));
-      for (const id of ['podcast-barra-superior', 'podcast-velocidades'])
-        expect(StyleSheet.flatten((await screen.findByTestId(id)).props.style).flexWrap).toBe(
-          'wrap',
-        );
+      const speeds = await screen.findByTestId('podcast-velocidades');
+      expect(StyleSheet.flatten(speeds.props.style)).toMatchObject({
+        flexWrap: 'wrap',
+        justifyContent: 'center',
+      });
+      expect(screen.queryByText('Volver')).toBeNull();
+      expect(screen.queryByText('Minimizar')).toBeNull();
+      const title = screen.getByRole('header', { name: 'Podcast CUIDAQUIMIO' });
+      expect(StyleSheet.flatten(title.props.style).textAlign).toBe('center');
+      expect(StyleSheet.flatten(screen.getByTestId('podcast-episodio').props.style).alignSelf).toBe(
+        'center',
+      );
     });
 
     it('los botones de velocidad miden al menos 48 × 48, la medida táctil mínima de Android', async () => {
@@ -286,7 +294,7 @@ describe('Podcast Playback & MiniPlayer UI (Etapa 7)', () => {
       });
 
       expect(screen.getByText('Conociendo el Cáncer · CUIDAQUIMIO')).toBeTruthy();
-      expect(screen.getByText('Continuidad en segundo plano')).toBeTruthy();
+      expect(screen.getByText('Sigue sonando si sales de la app')).toBeTruthy();
 
       // Botones de retroceder y adelantar 15 segundos
       const rewBtn = screen.getByRole('button', { name: 'Retroceder 15 segundos' });

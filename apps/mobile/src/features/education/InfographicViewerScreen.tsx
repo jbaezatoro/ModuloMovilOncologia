@@ -346,9 +346,7 @@ export function InfographicViewerScreen() {
         {localCopy &&
         catalogResource &&
         localCopy.metadataLocal?.versionOrigen !== catalogResource.version ? (
-          <BodyText>
-            Copia de una revisión anterior; hay una nueva publicación para descargar.
-          </BodyText>
+          <BodyText>Tienes una versión anterior. Hay una nueva para descargar.</BodyText>
         ) : null}
         {imageError ? (
           <View style={styles.errorContainer}>
@@ -356,7 +354,7 @@ export function InfographicViewerScreen() {
             <Text style={styles.errorTitle}>No se pudo cargar la imagen</Text>
             <BodyText style={{ textAlign: 'center', color: '#CCCCCC' }}>
               {localCopy?.estado === 'descargado' && localCopy.rutaRelativa
-                ? 'El archivo de la imagen no pudo ser renderizado en el dispositivo.'
+                ? 'No se pudo mostrar la imagen en este teléfono.'
                 : 'Esta guía no está guardada en el teléfono. Conéctate a internet para verla.'}
             </BodyText>
             <VisualButton

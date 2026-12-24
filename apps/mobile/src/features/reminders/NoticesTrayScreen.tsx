@@ -41,6 +41,28 @@ interface UpcomingItem {
   zonaHoraria?: string | null;
 }
 
+/** Nombre, icono y acción de cada tipo de aviso; el botón lleva a donde se responde. */
+const NOTICE_KINDS = {
+  registro_vitales: {
+    title: 'Signos vitales',
+    icon: 'activity',
+    action: 'Registrar signos vitales',
+    href: '/vitales/registrar',
+  },
+  cuestionario_diario: {
+    title: 'Cuestionario diario',
+    icon: 'clipboard',
+    action: 'Responder cuestionario',
+    href: '/formulario',
+  },
+  medicacion: {
+    title: 'Mis medicamentos',
+    icon: 'calendar',
+    action: 'Consultar medicamentos',
+    href: '/perfil/medicacion',
+  },
+} as const;
+
 export function NoticesTrayScreen() {
   const { theme: appTheme } = useAppTheme();
   const styles = useStyles();
@@ -209,22 +231,22 @@ export function NoticesTrayScreen() {
 
   const getActivityBadge = (item: NotificationItem) => {
     if (item.abiertaEn) {
-      return <StatusPill>Abierta en la aplicación</StatusPill>;
+      return <StatusPill>Abierto</StatusPill>;
     }
     if (item.recibidaObservadaEn) {
-      return <StatusPill>La aplicación detectó este aviso</StatusPill>;
+      return <StatusPill>Recibido</StatusPill>;
     }
-    return <StatusPill>{item.estado}</StatusPill>;
+    return <StatusPill>Sin confirmar</StatusPill>;
   };
 
   return (
     <Screen mascotPose="recordatorio" title="Bandeja de avisos">
       <InfoCard>
-        <SectionTitle>Avisos planificados y actividad</SectionTitle>
+        <SectionTitle>Tus avisos</SectionTitle>
         <BodyText>
           {activeTab === 'proximos'
-            ? 'Próximo aviso de cada uno de tus horarios configurados. Una fecha futura indica programación en el dispositivo, no entrega anticipada.'
-            : 'Historial de avisos detectados o abiertos en este teléfono. Una detección no implica lectura del paciente.'}
+            ? 'Estos son los próximos avisos programados según tus horarios.'
+            : 'Avisos que llegaron a este teléfono. Que aparezca aquí no significa que lo hayas leído.'}
         </BodyText>
       </InfoCard>
 
@@ -245,7 +267,7 @@ export function NoticesTrayScreen() {
         <Pressable
           accessibilityRole="tab"
           accessibilityState={{ selected: activeTab === 'actividad' }}
-          accessibilityLabel="Ver actividad observada"
+          accessibilityLabel="Ver actividad"
           onPress={() => setActiveTab('actividad')}
           style={[styles.filterPill, activeTab === 'actividad' && styles.filterPillSelected]}
         >
@@ -278,12 +300,12 @@ export function NoticesTrayScreen() {
               <View style={styles.alertHeader}>
                 <Feather name="alert-triangle" size={20} color={appTheme.colors.error} />
                 <Text style={[styles.heading, { color: appTheme.colors.error }]}>
-                  Canal de notificaciones bloqueado
+                  Avisos bloqueados
                 </Text>
               </View>
               <BodyText>
-                El canal de avisos de QuimioCare ha sido bloqueado en los Ajustes de Android. Para
-                recibir avisos, debes habilitar el canal de recordatorios.
+                Los recordatorios de QuimioCare están bloqueados en los Ajustes de Android.
+                Actívalos para recibir avisos.
               </BodyText>
               <VisualButton
                 label="Abrir Ajustes de Android"
@@ -302,8 +324,8 @@ export function NoticesTrayScreen() {
                 </Text>
               </View>
               <BodyText>
-                Las notificaciones están bloqueadas en los Ajustes de Android. Para recibir estos
-                avisos, debes habilitar los permisos en el sistema.
+                Las notificaciones están bloqueadas en los Ajustes de Android. Actívalas para
+                recibir estos avisos.
               </BodyText>
               <VisualButton
                 label="Abrir Ajustes de Android"
@@ -351,10 +373,7 @@ export function NoticesTrayScreen() {
                   No se pudieron cargar los avisos
                 </Text>
               </View>
-              <BodyText>
-                Ocurrió un problema al leer el estado del sistema o los recordatorios en este
-                dispositivo.
-              </BodyText>
+              <BodyText>No pudimos leer tus avisos. Vuelve a intentarlo.</BodyText>
               <VisualButton label="Reintentar" secondary onPress={refreshUpcoming} />
             </InfoCard>
           ) : loadingUpcoming && upcomingData.items.length === 0 ? (
@@ -370,44 +389,30 @@ export function NoticesTrayScreen() {
           ) : (
             <View style={styles.listContainer}>
               {upcomingData.items.map((item) => {
-                const isVitales = item.tipo === 'registro_vitales';
-                const title = isVitales
-                  ? 'Signos vitales'
-                  : (item.medicamentoNombre ?? 'Mis medicamentos');
+                const kind = NOTICE_KINDS[item.tipo];
+                const title =
+                  item.tipo === 'registro_vitales'
+                    ? kind.title
+                    : (item.medicamentoNombre ?? kind.title);
 
                 return (
                   <InfoCard key={item.id}>
                     <View style={styles.cardHeader}>
                       <View style={styles.typeBadge}>
-                        <Feather
-                          name={isVitales ? 'activity' : 'calendar'}
-                          size={18}
-                          color={appTheme.colors.primary}
-                        />
+                        <Feather name={kind.icon} size={18} color={appTheme.colors.primary} />
                         <Text style={styles.typeText}>{title}</Text>
                       </View>
-                      <StatusPill>Programada en el sistema</StatusPill>
+                      <StatusPill>Programado</StatusPill>
                     </View>
 
-                    <DetailRow
-                      label="Fecha y hora prevista"
-                      value={formatDate(item.fechaPrevistaUtc)}
-                    />
+                    <DetailRow label="Fecha y hora" value={formatDate(item.fechaPrevistaUtc)} />
 
                     <View style={styles.cardActions}>
-                      {isVitales ? (
-                        <VisualButton
-                          label="Registrar signos vitales"
-                          secondary
-                          onPress={() => router.push('/vitales/registrar')}
-                        />
-                      ) : (
-                        <VisualButton
-                          label="Consultar medicamentos"
-                          secondary
-                          onPress={() => router.push('/perfil/medicacion')}
-                        />
-                      )}
+                      <VisualButton
+                        label={kind.action}
+                        secondary
+                        onPress={() => router.push(kind.href)}
+                      />
                     </View>
                   </InfoCard>
                 );
@@ -428,9 +433,7 @@ export function NoticesTrayScreen() {
                   No se pudo cargar la actividad
                 </Text>
               </View>
-              <BodyText>
-                Ocurrió un problema al leer el historial de avisos en este dispositivo.
-              </BodyText>
+              <BodyText>No pudimos leer el historial. Vuelve a intentarlo.</BodyText>
               <VisualButton label="Reintentar" secondary onPress={refreshActivity} />
             </InfoCard>
           ) : loadingActivity && activityItems.length === 0 ? (
@@ -441,63 +444,42 @@ export function NoticesTrayScreen() {
             <EmptyState
               icon="clock"
               title="Sin avisos en esta vista"
-              description="No se ha detectado actividad de avisos en este dispositivo aún."
+              description="Todavía no han llegado avisos a este teléfono."
             />
           ) : (
             <View style={styles.listContainer}>
               {activityItems.map((item) => {
-                const isVitales = item.tipo === 'registro_vitales';
+                const kind = NOTICE_KINDS[item.tipo];
                 return (
                   <InfoCard key={item.id}>
                     <View style={styles.cardHeader}>
                       <View style={styles.typeBadge}>
-                        <Feather
-                          name={isVitales ? 'activity' : 'calendar'}
-                          size={18}
-                          color={appTheme.colors.primary}
-                        />
-                        <Text style={styles.typeText}>
-                          {isVitales ? 'Signos vitales' : 'Mis medicamentos'}
-                        </Text>
+                        <Feather name={kind.icon} size={18} color={appTheme.colors.primary} />
+                        <Text style={styles.typeText}>{kind.title}</Text>
                       </View>
                       {getActivityBadge(item)}
                     </View>
 
-                    <DetailRow
-                      label="Fecha y hora prevista"
-                      value={formatDate(item.fechaPrevistaUtc)}
-                    />
+                    <DetailRow label="Fecha y hora" value={formatDate(item.fechaPrevistaUtc)} />
 
                     {item.recibidaObservadaEn ? (
-                      <DetailRow
-                        label="Detección de aviso"
-                        value={formatDate(item.recibidaObservadaEn)}
-                      />
+                      <DetailRow label="Recibido el" value={formatDate(item.recibidaObservadaEn)} />
                     ) : null}
 
                     {item.abiertaEn ? (
-                      <DetailRow
-                        label="Abierta en la aplicación"
-                        value={formatDate(item.abiertaEn)}
-                      />
+                      <DetailRow label="Abierto el" value={formatDate(item.abiertaEn)} />
                     ) : null}
 
-                    {item.error ? <DetailRow label="Detalle de error" value={item.error} /> : null}
+                    {item.error ? (
+                      <DetailRow label="Problema" value="No se pudo programar" />
+                    ) : null}
 
                     <View style={styles.cardActions}>
-                      {isVitales ? (
-                        <VisualButton
-                          label="Registrar signos vitales"
-                          secondary
-                          onPress={() => router.push('/vitales/registrar')}
-                        />
-                      ) : (
-                        <VisualButton
-                          label="Consultar medicación"
-                          secondary
-                          onPress={() => router.push('/perfil/medicacion')}
-                        />
-                      )}
+                      <VisualButton
+                        label={kind.action}
+                        secondary
+                        onPress={() => router.push(kind.href)}
+                      />
                     </View>
                   </InfoCard>
                 );
@@ -520,18 +502,14 @@ export function NoticesTrayScreen() {
         <Pressable
           accessibilityRole="button"
           accessibilityLabel={
-            showTechDetails
-              ? 'Ocultar detalles técnicos y cancelaciones'
-              : 'Ver detalles técnicos y cancelaciones'
+            showTechDetails ? 'Ocultar avisos cancelados' : 'Ver avisos cancelados'
           }
           accessibilityState={{ expanded: showTechDetails }}
           onPress={() => setShowTechDetails((prev) => !prev)}
           style={styles.detailsToggle}
         >
           <Text style={styles.detailsToggleText}>
-            {showTechDetails
-              ? 'Ocultar detalles técnicos y cancelaciones'
-              : 'Ver detalles técnicos y cancelaciones'}
+            {showTechDetails ? 'Ocultar avisos cancelados' : 'Ver avisos cancelados'}
           </Text>
           <Feather
             name={showTechDetails ? 'chevron-up' : 'chevron-down'}
@@ -543,7 +521,7 @@ export function NoticesTrayScreen() {
         {showTechDetails ? (
           <View style={styles.techDetailsContainer}>
             <BodyText>
-              Avisos cancelados por modificación de horario o término de tratamiento:
+              Avisos que se cancelaron porque cambió el horario o terminó la pauta:
             </BodyText>
             {cancelledItems.length === 0 ? (
               <BodyText style={{ color: appTheme.colors.secondary, fontStyle: 'italic' }}>
@@ -560,7 +538,7 @@ export function NoticesTrayScreen() {
                       Previsto: {formatDate(item.fechaPrevistaUtc)}
                     </Text>
                   </View>
-                  <StatusPill>Cancelada</StatusPill>
+                  <StatusPill>Cancelado</StatusPill>
                 </View>
               ))
             )}

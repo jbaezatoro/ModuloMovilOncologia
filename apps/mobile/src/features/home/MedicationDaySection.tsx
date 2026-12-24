@@ -89,8 +89,8 @@ export function MedicationDaySection({ medicamentoId }: { medicamentoId?: string
                 <StatusPill>
                   {slot.intake
                     ? slot.intake.estado === 'taken'
-                      ? 'Tomada'
-                      : 'No tomada'
+                      ? 'Tomado'
+                      : 'No tomado'
                     : slot.due
                       ? 'Sin confirmar'
                       : 'Más tarde'}
@@ -100,13 +100,13 @@ export function MedicationDaySection({ medicamentoId }: { medicamentoId?: string
                     <VisualButton
                       label={
                         slot.intake.estado === 'taken'
-                          ? 'Corregir: no la tomé'
-                          : 'Corregir: sí la tomé'
+                          ? 'Corregir: no lo tomé'
+                          : 'Corregir: sí lo tomé'
                       }
                       accessibilityLabel={`${
                         slot.intake.estado === 'taken'
-                          ? 'Corregir: no la tomé'
-                          : 'Corregir: sí la tomé'
+                          ? 'Corregir: no lo tomé'
+                          : 'Corregir: sí lo tomé'
                       }, ${card.medication.nombre || 'medicamento sin nombre'}, aviso de las ${slot.time}`}
                       secondary
                       disabled={day.saving || day.isClosing}
@@ -121,18 +121,18 @@ export function MedicationDaySection({ medicamentoId }: { medicamentoId?: string
                   ) : (
                     <>
                       <VisualButton
-                        label={day.saving ? 'Guardando…' : 'Ya la tomé'}
+                        label={day.saving ? 'Guardando…' : 'Ya lo tomé'}
                         accessibilityLabel={
                           day.saving
                             ? 'Guardando…'
-                            : `Ya la tomé, ${card.medication.nombre || 'medicamento sin nombre'}, aviso de las ${slot.time}`
+                            : `Ya lo tomé, ${card.medication.nombre || 'medicamento sin nombre'}, aviso de las ${slot.time}`
                         }
                         disabled={day.saving || day.isClosing}
                         onPress={() => day.confirm(card, slot, 'taken')}
                       />
                       <VisualButton
-                        label="No la tomé"
-                        accessibilityLabel={`No la tomé, ${card.medication.nombre || 'medicamento sin nombre'}, aviso de las ${slot.time}`}
+                        label="No lo tomé"
+                        accessibilityLabel={`No lo tomé, ${card.medication.nombre || 'medicamento sin nombre'}, aviso de las ${slot.time}`}
                         secondary
                         disabled={day.saving || day.isClosing}
                         onPress={() => day.confirm(card, slot, 'omitted')}
@@ -154,7 +154,7 @@ export function MedicationDaySection({ medicamentoId }: { medicamentoId?: string
                 </Text>
                 {card.historical.map((entry) => (
                   <Text key={entry.id} style={{ color: theme.colors.secondary }}>
-                    {entry.estado === 'taken' ? 'Tomada' : 'No tomada'} ·{' '}
+                    {entry.estado === 'taken' ? 'Tomado' : 'No tomado'} ·{' '}
                     {new Date(entry.fecha_hora).toLocaleTimeString('es-CL', {
                       timeZone: 'America/Santiago',
                       hour: '2-digit',

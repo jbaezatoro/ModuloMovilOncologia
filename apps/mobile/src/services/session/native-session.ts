@@ -127,8 +127,7 @@ export async function registerNativePush(
     );
   devices.assertContext(context);
   const projectId = process.env.EXPO_PUBLIC_EXPO_PROJECT_ID;
-  if (!projectId)
-    throw new Error('Falta configurar el proyecto de notificaciones de esta compilación.');
+  if (!projectId) throw new Error('Los avisos no están disponibles en esta versión de la app.');
   const deviceId = await getOrCreateInstallationId();
   const token = await Notifications.getExpoPushTokenAsync({
     projectId,

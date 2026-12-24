@@ -43,7 +43,7 @@ export function PdfReportViewer() {
   const { patientId, manager } = useLocalData();
   const { fontScale } = useWindowDimensions();
 
-  const webViewRef = useRef<WebView>(null);
+  const webViewRef = useRef<WebView<object>>(null);
   const [pdfBase64, setPdfBase64] = useState<string | null>(null);
   const [loading, setLoading] = useState(!jobId);
   // Archivo a leer: el reporte guardado que se abrió, o el recién generado si no quedó en memoria.

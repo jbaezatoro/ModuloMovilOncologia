@@ -652,16 +652,16 @@ export function classifyReminderStatus(
 }
 
 /**
- * Pasa una fecha YYYY-MM-DD a DD/MM/YYYY sin convertirla a UTC (que podría cambiar el día).
+ * Pasa una fecha YYYY-MM-DD a DD-MM-YYYY sin convertirla a UTC (que podría cambiar el día).
  */
 export function formatCivilDateDisplay(civilDate: string): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(civilDate.trim());
   if (!match) return civilDate;
-  return `${match[3]}/${match[2]}/${match[1]}`;
+  return `${match[3]}-${match[2]}-${match[1]}`;
 }
 
 /**
- * Escribe el próximo aviso confirmado: «Hoy a las 15:00», «Mañana a las 07:00» o «20/10/2026 a las 07:00».
+ * Escribe el próximo aviso confirmado: «Hoy a las 15:00», «Mañana a las 07:00» o «20-10-2026 a las 07:00».
  */
 export function formatNextReminderLabel(
   fechaPrevistaUtc: string,

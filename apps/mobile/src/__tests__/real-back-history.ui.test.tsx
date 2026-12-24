@@ -65,8 +65,7 @@ const context = {
 };
 afterEach(() => jest.useRealTimers());
 it('returns from a detail at local index zero to the actual Education origin', async () => {
-  const result = renderRouter(context, { initialUrl: '/educacion' });
-  await result;
+  const result = await renderRouter(context, { initialUrl: '/educacion' });
   await fireEvent.press(await screen.findByRole('button', { name: 'Abrir perfil' }));
   await waitFor(() => expect(result.getPathname()).toBe('/perfil'));
   await fireEvent.press(screen.getByRole('button', { name: 'Volver' }));
@@ -74,8 +73,7 @@ it('returns from a detail at local index zero to the actual Education origin', a
   expect(screen.getByText('Origen Educación')).toBeTruthy();
 });
 it('returns PDF → reportes → Inicio without inserting the Mediciones tab', async () => {
-  const result = renderRouter(context, { initialUrl: '/' });
-  await result;
+  const result = await renderRouter(context, { initialUrl: '/' });
   await fireEvent.press(await screen.findByRole('button', { name: 'Abrir reportes' }));
   await fireEvent.press(await screen.findByRole('button', { name: 'Abrir PDF' }));
   await waitFor(() => expect(result.getPathname()).toBe('/reportes/visor-pdf'));

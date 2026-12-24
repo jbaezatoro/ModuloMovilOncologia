@@ -21,8 +21,8 @@ jest.mock('expo-router', () => ({
     canGoBack: () => false,
     back: jest.fn(),
   },
+  useCanGoBack: () => false,
 }));
-jest.mock('expo-router/react-navigation', () => ({ useNavigationState: () => false }));
 import { OnlineConsentScreen } from '../features/access/SessionScreens';
 import { formatDate } from '../data/local/repository';
 const owner = '964d32f1-6941-579f-9f08-b60342194da9',
@@ -150,7 +150,7 @@ describe('Online consent in the actual screen and session adapter', () => {
     );
     expect(
       await screen.findByText(
-        'Tu aceptación quedó confirmada. Falta la vinculación clínica: solicita tu código desde Perfil.',
+        'Tu aceptación quedó confirmada. Falta vincular tu tratamiento: solicita tu código desde Perfil.',
       ),
     ).toBeTruthy();
     expect(session.getSnapshot().uploadAllowed).toBe(false);
@@ -202,6 +202,28 @@ describe('Online consent in the actual screen and session adapter', () => {
     expect(
       screen.getByRole('button', { name: 'Acepto y autorizo el tratamiento de mis datos' }),
     ).toBeTruthy();
+  });
+  // Visto en el Redmi: con el servidor lento, el botón seguía desactivado sin explicar por qué.
+  it('explains why the accept button is waiting while the terms are being checked', async () => {
+    const { session } = await setup();
+    let release = () => {};
+    const gate = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    const refresh = session.refreshConsent.bind(session);
+    const spy = jest.spyOn(session, 'refreshConsent').mockImplementation(async () => {
+      await gate;
+      await refresh();
+    });
+    await render(<OnlineConsentScreen />);
+    const button = () =>
+      screen.getByRole('button', { name: 'Acepto y autorizo el tratamiento de mis datos' });
+    expect(await screen.findByText('Comprobando los términos vigentes…')).toBeTruthy();
+    expect(button().props.accessibilityState.disabled).toBe(true);
+    release();
+    await waitFor(() => expect(button().props.accessibilityState.disabled).toBe(false));
+    expect(screen.queryByText('Comprobando los términos vigentes…')).toBeNull();
+    spy.mockRestore();
   });
   it('presents a synthetic definition and enables uploads only after C-16 plus fresh C-15', async () => {
     const { session, bodies } = await setup();

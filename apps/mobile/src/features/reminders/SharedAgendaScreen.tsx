@@ -114,7 +114,9 @@ export function SharedAgendaScreen() {
             if (current) await load();
           } catch {
             if (current)
-              setError('No se pudo actualizar la agenda. Se muestra la última copia confirmada.');
+              setError(
+                'No se pudieron actualizar los horarios. Mostramos los últimos confirmados.',
+              );
           }
         })
         .catch(() => undefined);
@@ -304,11 +306,13 @@ export function SharedAgendaScreen() {
       {pending.map((intent) => (
         <InfoCard key={intent.id}>
           <SectionTitle>
-            {intent.state === 'conflict' ? 'Cambio en conflicto' : 'Cambio sin confirmar'}
+            {intent.state === 'conflict'
+              ? 'El horario cambió en otro lugar'
+              : 'Cambio sin confirmar'}
           </SectionTitle>
           <BodyText>
-            La configuración solicitada se conserva y aún no reemplaza la agenda confirmada.
-            Actualiza y revisa el horario antes de volver a editar.
+            Tu cambio está guardado, pero todavía no reemplaza el horario confirmado. Actualiza y
+            revisa el horario antes de volver a editarlo.
           </BodyText>
           {intent.state === 'pending' && (
             <VisualButton
@@ -323,7 +327,7 @@ export function SharedAgendaScreen() {
             />
           )}
           <VisualButton
-            label="Descartar intención y revisar agenda"
+            label="Descartar cambio y revisar horarios"
             secondary
             disabled={busy}
             onPress={() =>
@@ -343,7 +347,7 @@ export function SharedAgendaScreen() {
           <BodyText>
             {lastSync
               ? 'Última actualización: ' + new Date(lastSync).toLocaleString('es-CL')
-              : 'Aún no hay una agenda confirmada en este teléfono.'}
+              : 'Aún no hay horarios confirmados en este teléfono.'}
           </BodyText>
           <BodyText>
             {coverage?.permission
@@ -353,14 +357,14 @@ export function SharedAgendaScreen() {
         </DetailsDisclosure>
         {!!coverage?.pendingCancellations && (
           <BodyText>
-            Quedan avisos anteriores pendientes de cancelar en este teléfono. Vuelve a actualizar la
-            agenda antes de confiar en el nuevo horario.
+            Quedan avisos anteriores pendientes de cancelar en este teléfono. Vuelve a actualizar
+            antes de confiar en el nuevo horario.
           </BodyText>
         )}
         {coverage && coverage.truncated > 0 && (
           <BodyText>
-            Hay {coverage.truncated} avisos fuera de los 64 más próximos. Abre la app regularmente
-            para renovar la cobertura.
+            El teléfono guarda los 64 avisos más próximos y quedan {coverage.truncated} por
+            programar. Abre la app cada cierto tiempo para agregarlos.
           </BodyText>
         )}
         <BodyText>
@@ -369,11 +373,11 @@ export function SharedAgendaScreen() {
         </BodyText>
         {!agendaBackgroundReady && (
           <BodyText>
-            El procesamiento de avisos en segundo plano no está confirmado en este teléfono.
+            No pudimos confirmar que los avisos funcionen con la app cerrada en este teléfono.
           </BodyText>
         )}
         <VisualButton
-          label={busy ? 'Actualizando…' : 'Actualizar agenda'}
+          label={busy ? 'Actualizando…' : 'Actualizar horarios'}
           disabled={busy || !agenda}
           onPress={() => void act(() => reconcileReminders())}
         />

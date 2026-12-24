@@ -154,3 +154,24 @@ export async function acceptConsent(
   ).rows[0]!;
   return { status: 201, body: serializeConsent(row, terms) };
 }
+
+/**
+ * C-18: el paciente retira su consentimiento. Se revocan la aceptación indicada y las anteriores,
+ * porque cada teléfono de la cuenta pudo dejar la suya. Una posterior sigue vigente: el aviso pudo
+ * llegar atrasado. Repetirlo conserva la fecha original.
+ */
+export async function revokeConsent(client: SqlClient, patientId: string, consentId: string) {
+  await client.query(
+    `UPDATE qc_demo_consentimiento SET revocado=true,revocado_el=now()
+    WHERE paciente_id=$1 AND NOT revocado AND otorgado_el <= (
+      SELECT otorgado_el FROM qc_demo_consentimiento WHERE id=$2 AND paciente_id=$1)`,
+    [patientId, consentId],
+  );
+  const row = await one<ConsentRow>(
+    client,
+    'SELECT * FROM qc_demo_consentimiento WHERE id=$1 AND paciente_id=$2',
+    [consentId, patientId],
+  );
+  if (!row) throw new ApiError(404, 'RECURSO_NO_ENCONTRADO', 'Acto de consentimiento inexistente.');
+  return { status: 200, body: serializeConsent(row, await getTerms(client, row.definicion_id)) };
+}

@@ -4,9 +4,11 @@ import ai from '../specs/openapi-ia-rc31.json' with { type: 'json' };
 import gatewaySource from '../specs/openapi-gateway-quimiocare-v1.json' with { type: 'json' };
 import {
   contractInventory,
+  fixtures,
   getClinicalAiExecutionDoc,
   getEvaluationExecutionDoc,
   getGatewayExecutionDoc,
+  validateResponse,
 } from '../src/index.js';
 
 describe('Fidelidad Contractual y Especificaciones de Ejecución', () => {
@@ -164,6 +166,29 @@ describe('Fidelidad Contractual y Especificaciones de Ejecución', () => {
         (clinical.paths as Record<string, object>)['/api/v1/pacientes/me/signos-vitales']!,
       ),
     ).toEqual(['post']);
+  });
+  it('los términos 3.1 solo cambian los párrafos aprobados y conservan la 3.0', () => {
+    const { approvedTerms: current, previousTerms: previous } = fixtures;
+    expect([previous.version, current.version]).toEqual(['3.0', '3.1']);
+    expect(current.id).not.toBe(previous.id);
+    const before = previous.texto_completo.split('\n\n');
+    const after = current.texto_completo.split('\n\n');
+    expect(before.filter((text) => !after.includes(text))).toHaveLength(4);
+    expect(after.filter((text) => !before.includes(text))).toHaveLength(5);
+    // Los dos párrafos de conservación solo cambian la fecha.
+    const deadline = 'hasta el 31 de diciembre de 2026';
+    const extended = before.filter((text) => text.includes(deadline));
+    expect(extended).toHaveLength(2);
+    for (const text of extended)
+      expect(after).toContain(text.replace(deadline, 'hasta el 31 de enero de 2027'));
+    expect(current.texto_completo).not.toContain('2026');
+    expect(current.texto_completo).not.toMatch(/no ofrece un botón|conexión externa está simulada/);
+    expect(validateResponse('C-14', 200, current).errors).toEqual([]);
+  });
+  it('la enmienda C-18 agrega la revocación sin tocar el OpenAPI clínico original', () => {
+    const route = '/api/v1/pacientes/me/consentimientos/revocacion';
+    expect(getClinicalAiExecutionDoc().paths[route]).toHaveProperty('post');
+    expect(clinical.paths).not.toHaveProperty([route]);
   });
   it('la enmienda fija el respaldo local en 30 s sin tocar la copia original', () => {
     const doc = getGatewayExecutionDoc() as unknown as {

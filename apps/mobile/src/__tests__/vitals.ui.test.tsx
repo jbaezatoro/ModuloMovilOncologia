@@ -15,6 +15,7 @@ jest.mock('expo-router', () => ({
     canGoBack: () => true,
     back: (...args: unknown[]) => mockRouterBack(...args),
   },
+  useCanGoBack: () => true,
   useLocalSearchParams: () => ({ id: 'vital-det-1' }),
   useNavigation: () => ({
     dispatch: jest.fn(),
@@ -33,7 +34,6 @@ let mockPreventRemoveCallback: ((event: { data: { action: { type: string } } }) 
   null;
 
 jest.mock('expo-router/react-navigation', () => ({
-  useNavigationState: (selector: (state: { index: number }) => unknown) => selector({ index: 1 }),
   usePreventRemove: (
     preventRemove: boolean,
     callback: (event: { data: { action: { type: string } } }) => void,

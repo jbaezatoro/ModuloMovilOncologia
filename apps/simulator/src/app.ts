@@ -26,7 +26,13 @@ import { applyScenario, guardScenario } from './scenarios.js';
 import { PATIENTS, SCENARIOS } from './types.js';
 import type { DemoPatient, EproInput, ObjectValue, Scenario, SignsInput } from './types.js';
 import { ACTIVE_FORMS, resetDatabase } from './seed-data.js';
-import { acceptConsent, consentStatus, currentTermsId, getTerms } from './consent.js';
+import {
+  acceptConsent,
+  consentStatus,
+  currentTermsId,
+  getTerms,
+  revokeConsent,
+} from './consent.js';
 import {
   completeProfile,
   consumeLinkCode,
@@ -161,6 +167,7 @@ function operationFor(
     ['GET', '/api/v1/terminos/vigente', 'C-14'],
     ['GET', '/api/v1/pacientes/me/consentimientos', 'C-15'],
     ['POST', '/api/v1/pacientes/me/consentimientos', 'C-16'],
+    ['POST', '/api/v1/pacientes/me/consentimientos/revocacion', 'C-18'],
     ['POST', '/api/v1/chat', 'IA-01'],
     ['POST', '/__demo/auth/session', 'D-01'],
     ['POST', '/__demo/auth/refresh', 'D-02'],
@@ -639,6 +646,13 @@ export function createSimulator(
               state!,
               body as { definicion_terminos_id: string; operacion_id: string; codigo?: string },
             ),
+          );
+          break;
+        case 'C-18':
+          result = await revokeConsent(
+            db,
+            principal!.id,
+            String((body as { consentimiento_id: string }).consentimiento_id),
           );
           break;
         case 'IA-01': {

@@ -19,7 +19,7 @@ import {
   protectedDirectory,
   privateSyncLogger,
   assertEncryptedDatabase,
-} from '../../data/sync/native-archive';
+} from '../../data/sync/native-storage';
 import { protectedKey } from '../../data/sync/native-cipher';
 import { clinicalSyncSchema } from '../../data/sync/schema';
 import { createSyncConnection } from '../../data/sync/sql-connection';

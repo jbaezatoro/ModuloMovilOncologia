@@ -1,14 +1,5 @@
 import { AppIcon as Feather } from '../../components/AppIcon';
-import { router } from 'expo-router';
-import {
-  AccessibilityInfo,
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  useWindowDimensions,
-  View,
-} from 'react-native';
+import { AccessibilityInfo, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Screen } from '../../components/Screen';
 import { MascotAvatar } from '../../components/MascotAvatar';
@@ -48,7 +39,6 @@ export function PodcastPlayerScreen() {
     setRate,
     playEpisode,
   } = usePodcastPlayback();
-  const { fontScale } = useWindowDimensions();
 
   const episodeIndex = currentEpisode
     ? publishedPodcasts.findIndex((p) => p.id === currentEpisode.id)
@@ -63,33 +53,8 @@ export function PodcastPlayerScreen() {
   };
 
   return (
-    <Screen isRoot={false} scroll={false}>
+    <Screen isRoot={false} scroll={false} headerTitle={MULTIMEDIA_AND_EDUCATION_COPY.podcastTitle}>
       <View style={styles.container}>
-        {/* Barra superior de navegación */}
-        <View testID="podcast-barra-superior" style={styles.topBar}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Volver a la pantalla anterior"
-            onPress={() => router.back()}
-            style={({ pressed }) => [styles.navBtn, pressed && styles.pressed]}
-          >
-            <Feather name="arrow-left" size={20} color={appTheme.colors.text} />
-            <Text style={styles.navBtnText}>Volver</Text>
-          </Pressable>
-
-          <StatusPill>{MULTIMEDIA_AND_EDUCATION_COPY.podcastTitle}</StatusPill>
-
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Minimizar reproductor y continuar navegando"
-            onPress={() => router.back()}
-            style={({ pressed }) => [styles.navBtn, pressed && styles.pressed]}
-          >
-            <Feather name="chevron-down" size={20} color={appTheme.colors.primary} />
-            {fontScale < 1.3 ? <Text style={styles.navBtnText}>Minimizar</Text> : null}
-          </Pressable>
-        </View>
-
         <ScrollView
           style={styles.scrollArea}
           contentContainerStyle={styles.scrollContent}
@@ -100,16 +65,18 @@ export function PodcastPlayerScreen() {
               {/* Carátula visual con la mascota de QuimioCare */}
               <View style={styles.artworkContainer}>
                 <View style={styles.artworkCircle}>
-                  <MascotAvatar pose="reposo" size="lg" />
+                  <MascotAvatar pose="reposo" size="md" />
                 </View>
               </View>
 
               <View style={styles.metaContainer}>
-                <StatusPill>
-                  {episodeIndex >= 0
-                    ? `Episodio ${episodeNumber} de ${publishedPodcasts.length}`
-                    : 'Podcast'}
-                </StatusPill>
+                <View testID="podcast-episodio" style={styles.episodePill}>
+                  <StatusPill>
+                    {episodeIndex >= 0
+                      ? `Episodio ${episodeNumber} de ${publishedPodcasts.length}`
+                      : 'Podcast'}
+                  </StatusPill>
+                </View>
                 <Text style={styles.episodeTitle}>{currentEpisode.title}</Text>
                 <Text style={styles.episodeCategory}>{currentEpisode.category} · CUIDAQUIMIO</Text>
               </View>
@@ -166,8 +133,8 @@ export function PodcastPlayerScreen() {
               </View>
 
               {/* Selector de velocidad de reproducción */}
+              <Text style={styles.speedLabel}>{MULTIMEDIA_AND_EDUCATION_COPY.audioSpeed}</Text>
               <View testID="podcast-velocidades" style={styles.speedRow}>
-                <Text style={styles.speedLabel}>{MULTIMEDIA_AND_EDUCATION_COPY.audioSpeed}:</Text>
                 {[1.0, 1.25, 1.5].map((rate) => {
                   const isSelected = playbackRate === rate;
                   return (
@@ -191,10 +158,10 @@ export function PodcastPlayerScreen() {
               <View style={styles.backgroundNotice}>
                 <Feather name="shield" size={18} color={appTheme.colors.primary} />
                 <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={styles.backgroundNoticeTitle}>Continuidad en segundo plano</Text>
+                  <Text style={styles.backgroundNoticeTitle}>Sigue sonando si sales de la app</Text>
                   <Text style={styles.backgroundNoticeBody}>
-                    Puedes bloquear tu teléfono o cambiar de aplicación; el audio continuará
-                    reproduciéndose con controles en tu pantalla de bloqueo.
+                    Puedes bloquear el teléfono o abrir otra aplicación. Los controles quedan en la
+                    pantalla de bloqueo.
                   </Text>
                 </View>
               </View>
@@ -228,33 +195,6 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['theme']['colors'])
     container: {
       flex: 1,
     },
-    topBar: {
-      flexDirection: 'row',
-      flexWrap: 'wrap',
-      gap: theme.spacing.xs,
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: theme.spacing.sm,
-      paddingVertical: theme.spacing.xs,
-      marginBottom: theme.spacing.xs,
-    },
-    navBtn: {
-      minHeight: 44,
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: theme.spacing.xs,
-      paddingHorizontal: theme.spacing.sm,
-      paddingVertical: 6,
-      borderRadius: theme.radius.sm,
-      borderWidth: 1.5,
-      borderColor: colors.border,
-      backgroundColor: colors.surface,
-    },
-    navBtnText: {
-      fontSize: 13.5,
-      fontWeight: '700',
-      color: colors.text,
-    },
     pressed: {
       opacity: 0.7,
     },
@@ -285,6 +225,7 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['theme']['colors'])
       gap: 4,
       marginBottom: theme.spacing.md,
     },
+    episodePill: { alignSelf: 'center' },
     episodeTitle: {
       fontSize: 20,
       fontWeight: '800',
@@ -368,13 +309,14 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['theme']['colors'])
       marginVertical: theme.spacing.sm,
     },
     speedLabel: {
+      textAlign: 'center',
       fontSize: 13,
       fontWeight: '700',
       color: colors.text,
     },
     rateBtn: {
       minHeight: 48,
-      minWidth: 48,
+      minWidth: 72,
       paddingHorizontal: theme.spacing.sm,
       paddingVertical: 4,
       borderRadius: theme.radius.sm,

@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { once } from 'node:events';
 import type { Server } from 'node:http';
 import { createHash } from 'node:crypto';
@@ -23,6 +24,7 @@ import {
   mobileFixtures,
   ORIGINAL_TERMS_ID,
   APPROVED_TERMS_ID,
+  PREVIOUS_TERMS_ID,
 } from '../src/seed-data.js';
 import { PATIENTS } from '../src/types.js';
 import { publishEducationMaterials, readEducationMaterials } from '../src/education-materials.js';
@@ -335,6 +337,57 @@ describe('authenticated HTTP against persistent PostgreSQL', () => {
       'se requiere una identidad nueva',
     );
   });
+  describe('edición 3.1 en una base que ya tenía la 3.0', () => {
+    const migration = () =>
+      readFile(
+        new URL('../src/persistence/migrations/012-terminos-v3-1.sql', import.meta.url),
+        'utf8',
+      );
+    const activeId = async () => (await call<{ id: string }>('/api/v1/terminos/vigente')).body.id;
+    const publish = (id: string) =>
+      db.query('UPDATE qc_preparacion_terminos_vigentes SET definicion_id=$1 WHERE codigo=$2', [
+        id,
+        'TERMINOS_PLATAFORMA',
+      ]);
+
+    it('la publica, conserva la aceptación anterior y pide una nueva', async () => {
+      await publish(PREVIOUS_TERMS_ID);
+      await db.query('DELETE FROM qc_demo_terminos WHERE id=$1', [APPROVED_TERMS_ID]);
+      const a = await session();
+      const act = randomUUID();
+      const accepted = await call('/api/v1/pacientes/me/consentimientos', {
+        method: 'POST',
+        token: a.access_token,
+        body: {
+          definicion_terminos_id: PREVIOUS_TERMS_ID,
+          operacion_id: act,
+          codigo: 'TERMINOS_PLATAFORMA',
+        },
+      });
+      expect(accepted.status).toBe(201);
+
+      const sql = await migration();
+      await db.query(sql);
+      await db.query(sql);
+      expect((await call('/api/v1/terminos/vigente')).body).toEqual(fixtures.approvedTerms);
+      const state = await call('/api/v1/pacientes/me/consentimientos', { token: a.access_token });
+      expect(state.body.requiere_aceptacion).toBe(true);
+      expect(state.body.historial_previo).toMatchObject([{ id: act, revocado: false }]);
+      expect(
+        (await db.query('SELECT definicion FROM qc_demo_terminos WHERE id=$1', [PREVIOUS_TERMS_ID]))
+          .rows[0].definicion,
+      ).toEqual(fixtures.previousTerms);
+      // La siembra reconoce el mismo texto: la migración y el archivo no pueden divergir.
+      await seedDatabase(db, config.publicBaseUrl);
+      expect(await activeId()).toBe(APPROVED_TERMS_ID);
+    });
+
+    it('no reemplaza otra edición publicada', async () => {
+      await publish(ORIGINAL_TERMS_ID);
+      await db.query(await migration());
+      expect(await activeId()).toBe(ORIGINAL_TERMS_ID);
+    });
+  });
   it('requires current consent and resolves replay before old-version checks, including revocation', async () => {
     const a = await session();
     expect(
@@ -433,6 +486,54 @@ describe('authenticated HTTP against persistent PostgreSQL', () => {
         })
       ).status,
     ).toBe(404);
+  });
+  it('C-18 revokes the accepted act and the earlier ones, blocks uploads and is repeatable', async () => {
+    const route = '/api/v1/pacientes/me/consentimientos';
+    const a = await session('A'),
+      b = await session('B');
+    const revoke = (token: string, consentimiento_id: string) =>
+      call<{ id: string; revocado: boolean; revocado_el: string | null }>(route + '/revocacion', {
+        method: 'POST',
+        token,
+        body: { consentimiento_id },
+      });
+    const upload = async () =>
+      (
+        await call('/api/v1/pacientes/me/signos-vitales', {
+          method: 'POST',
+          token: a.access_token,
+          body: sign(),
+        })
+      ).status;
+    // Dos aceptaciones vigentes, como las que dejan dos teléfonos de la misma cuenta.
+    const first = (await accept(a.access_token)).input.operacion_id;
+    const second = (await accept(a.access_token)).input.operacion_id;
+    const foreign = (await accept(b.access_token)).input.operacion_id;
+    expect(await upload()).toBe(201);
+
+    const revoked = await revoke(a.access_token, second);
+    expect(revoked.status).toBe(200);
+    expect(validateResponse('C-18', 200, revoked.body).errors).toEqual([]);
+    expect(revoked.body).toMatchObject({ id: second, revocado: true });
+    expect(await upload()).toBe(403);
+    const state = await call(route, { token: a.access_token });
+    expect(state.body.requiere_aceptacion).toBe(true);
+
+    // Repetir el aviso conserva la fecha original.
+    const again = await revoke(a.access_token, second);
+    expect(again.status).toBe(200);
+    expect(again.body.revocado_el).toBe(revoked.body.revocado_el);
+
+    // Un aviso atrasado no anula una aceptación posterior.
+    await accept(a.access_token);
+    expect((await revoke(a.access_token, first)).status).toBe(200);
+    expect(await upload()).toBe(201);
+
+    // No revela ni modifica aceptaciones ajenas o inexistentes.
+    expect((await revoke(a.access_token, foreign)).status).toBe(404);
+    expect((await revoke(a.access_token, randomUUID())).status).toBe(404);
+    expect((await call(route, { token: b.access_token })).body.requiere_aceptacion).toBe(false);
+    expect((await call(route + '/revocacion', { method: 'POST', body: {} })).status).toBe(401);
   });
   // El paciente ve el mismo historial de signos en todos sus teléfonos.
   it('C-17 lists only the session patient signs, newest first, with limit and desde', async () => {

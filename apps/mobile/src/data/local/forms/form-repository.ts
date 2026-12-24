@@ -99,7 +99,7 @@ export function createFormRepository(
   now: Clock = () => new Date().toISOString(),
   clinicalHook?: ClinicalCaptureHook,
 ) {
-  if (!patientId) throw new Error('Selecciona un paciente de prueba.');
+  if (!patientId) throw new Error('Inicia sesión para continuar.');
 
   return {
     async listAssignedForms(periodoClave?: string): Promise<AssignedFormSummary[]> {

@@ -82,7 +82,7 @@ export function FormSectionScreen() {
 
         const definition = await repository.getFormDefinition(formId, version);
         if (!definition) {
-          Alert.alert('Error', 'No se encontró la definición del cuestionario.');
+          Alert.alert('Error', 'No se encontró el cuestionario.');
           router.replace('/formulario');
           return;
         }

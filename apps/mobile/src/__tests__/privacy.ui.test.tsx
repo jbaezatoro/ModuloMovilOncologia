@@ -7,6 +7,7 @@ type Snapshot = {
   user: { id: string; name: string; isDemo: boolean } | null;
   uploadAllowed: boolean;
   consentRevokedAt: string | null;
+  consentRevocationSent?: boolean;
   message: string | null;
   consent: unknown;
   terms: unknown;
@@ -59,8 +60,8 @@ jest.mock('expo-router', () => ({
     canGoBack: () => false,
     back: jest.fn(),
   },
+  useCanGoBack: () => false,
 }));
-jest.mock('expo-router/react-navigation', () => ({ useNavigationState: () => false }));
 
 import { PrivacyScreen } from '../features/profile/PrivacyScreen';
 
@@ -134,6 +135,24 @@ describe('Privacidad y mis datos (A.5, Ley 21.719)', () => {
     } finally {
       alert.mockRestore();
     }
+  });
+
+  it.each([
+    [true, /servidor de QuimioCare ya registró/, /aún no confirma/],
+    [false, /servidor de QuimioCare aún no confirma/, /ya registró/],
+  ])('indica si el servidor registró la revocación (%s)', async (sent, shown, hidden) => {
+    snapshot = {
+      ...snapshot,
+      uploadAllowed: false,
+      consentRevokedAt: '2026-12-03T18:00:00.000Z',
+      consentRevocationSent: sent,
+      state: 'terms_pending',
+    };
+    await render(<PrivacyScreen />);
+    expect(screen.getByText(shown)).toBeTruthy();
+    expect(screen.queryByText(hidden)).toBeNull();
+    // En ambos casos el centro de salud debe saberlo por el paciente.
+    expect(screen.getByText(/Avísale a tu equipo de salud/)).toBeTruthy();
   });
 
   // No se ofrece retirar un consentimiento que no se dio o que no está confirmado.

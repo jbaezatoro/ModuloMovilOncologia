@@ -19,7 +19,40 @@ const { applyOkHttpKeepalive, PING_SECONDS } = require('./plugins/withOkHttpKeep
   PING_SECONDS: number;
 };
 
-/** MainApplication.kt tal como lo genera Expo SDK 57 (React Native 0.86). */
+type GradleProperty = { type: string; key?: string; value: string };
+const { applyReproducibleGradle, enableR8, applyKeepRules } =
+  require('./plugins/withReproducibleGradle.js') as {
+    applyReproducibleGradle: (contents: string) => string;
+    enableR8: (properties: GradleProperty[]) => GradleProperty[];
+    applyKeepRules: (contents: string) => string;
+  };
+
+const { applyReleaseSigning } = require('./plugins/withReleaseSigning.js') as {
+  applyReleaseSigning: (contents: string) => string;
+};
+/** Parte de app/build.gradle que genera Expo SDK 58: la entrega usa la clave de depuración. */
+const APP_GRADLE = [
+  'android {',
+  '    signingConfigs {',
+  '        debug {',
+  "            storeFile file('debug.keystore')",
+  '        }',
+  '    }',
+  '    buildTypes {',
+  '        debug {',
+  '            signingConfig signingConfigs.debug',
+  '        }',
+  '        release {',
+  '            // Caution! In production, you need to generate your own keystore file.',
+  '            signingConfig signingConfigs.debug',
+  '            minifyEnabled false',
+  '        }',
+  '    }',
+  '}',
+  '',
+].join('\n');
+
+/** Versión resumida del MainApplication.kt que genera Expo SDK 58 (React Native 0.88). */
 const MAIN_APPLICATION = [
   'package cl.ubiobio.quimiocare',
   '',
@@ -47,6 +80,13 @@ function plugins() {
 }
 
 describe('configuración Expo del APK universitario', () => {
+  it('no incluye el cliente de desarrollo ni paquetes sin uso', () => {
+    const { dependencies } = require('./package.json') as { dependencies: Record<string, string> };
+    for (const name of ['expo-dev-client', 'expo-screen-orientation', 'expo-sqlite']) {
+      expect(plugins()).not.toContain(name);
+      expect(dependencies).not.toHaveProperty([name]);
+    }
+  });
   it('usa una sola configuración dinámica: app.config.ts', () => {
     expect(existsSync(resolve(projectRoot, 'app.config.js'))).toBe(false);
     expect(expoConfig.getConfigFilePaths(projectRoot).dynamicConfigPath).toBe(
@@ -73,6 +113,18 @@ describe('configuración Expo del APK universitario', () => {
     };
     applySecureNetwork(manifest);
     expect(manifest.manifest.application[0]!.$['android:usesCleartextTraffic']).toBe('false');
+  });
+
+  it('bloquea los permisos que la app no usa, sin quitar los necesarios', () => {
+    const { exp } = expoConfig.getConfig(projectRoot, { skipSDKVersionRequirement: true });
+    expect([...(exp.android?.blockedPermissions ?? [])].sort()).toEqual([
+      'android.permission.READ_EXTERNAL_STORAGE',
+      'android.permission.SYSTEM_ALERT_WINDOW',
+      'android.permission.USE_BIOMETRIC',
+      'android.permission.USE_FINGERPRINT',
+      'android.permission.WRITE_EXTERNAL_STORAGE',
+    ]);
+    expect(exp.android?.permissions).toContain('android.permission.SCHEDULE_EXACT_ALARM');
   });
 
   it('falla de forma explícita si el manifiesto no tiene application', () => {
@@ -104,5 +156,68 @@ describe('configuración Expo del APK universitario', () => {
     expect(() =>
       applyOkHttpKeepalive('package cl.x\n\nclass MainApplication : Application() {}\n'),
     ).toThrow(/super.onCreate/);
+  });
+
+  it('declara como entradas de Gradle la configuración pública, sin variables de laboratorio', () => {
+    const gradle = applyReproducibleGradle('android {}\n');
+    for (const key of ['APP_ENV', 'CLINICAL_URL', 'GATEWAY_URL', 'POWERSYNC_URL', 'AUTH_URL'])
+      expect(gradle).toContain(`"EXPO_PUBLIC_${key}"`);
+    expect(gradle).toContain('--reset-cache');
+    expect(gradle).not.toMatch(/EXPO_PUBLIC_P0[14]_|EXPO_PUBLIC_P07_HTTP_PROBE_URL/);
+    expect(applyReproducibleGradle(gradle)).toBe(gradle);
+  });
+
+  it('activa R8 aunque la plantilla de Expo lo desactive', () => {
+    const key = 'android.enableMinifyInReleaseBuilds';
+    const other = { type: 'property', key: 'hermesEnabled', value: 'true' };
+    const on = { type: 'property', key, value: 'true' };
+    expect(enableR8([{ type: 'property', key, value: 'false' }, other])).toEqual([other, on]);
+    expect(enableR8([other])).toEqual([other, on]);
+  });
+
+  it('R8 conserva completas la base cifrada y PowerSync, que se usan desde código nativo', () => {
+    const rules = applyKeepRules('# reglas de la plantilla\n');
+    expect(rules).toContain('# reglas de la plantilla');
+    for (const name of ['com.op.sqlite', 'com.powersync'])
+      expect(rules).toContain(`-keep class ${name}.** { *; }`);
+    expect(applyKeepRules(rules)).toBe(rules);
+  });
+
+  it('firma la entrega con la clave propia y deja la de depuración solo para desarrollar', () => {
+    const gradle = applyReleaseSigning(APP_GRADLE);
+    const types = gradle.slice(gradle.indexOf('buildTypes'));
+    const release = types.slice(types.indexOf('release {'), types.indexOf('minifyEnabled'));
+    expect(release).toContain('signingConfig signingConfigs.release');
+    expect(release).not.toContain('signingConfigs.debug');
+    expect(types.slice(0, types.indexOf('release {'))).toContain('signingConfigs.debug');
+    // Sin la clave la compilación se detiene, en vez de entregar un APK sin firma o con otra.
+    expect(gradle).toContain('QC_SIGNING_PROPERTIES');
+    expect(gradle).toContain('throw new GradleException');
+    expect(applyReleaseSigning(gradle)).toBe(gradle);
+    expect(plugins()).toContain('./plugins/withReleaseSigning.js');
+  });
+
+  it('se detiene si la plantilla de firma cambió', () => {
+    expect(() => applyReleaseSigning('android {}\n')).toThrow(/firma/);
+  });
+
+  it('es la versión 1.0.0', () => {
+    const { exp } = expoConfig.getConfig(projectRoot, { skipSDKVersionRequirement: true });
+    expect([exp.version, exp.android?.versionCode]).toEqual(['1.0.0', 2]);
+  });
+
+  it('actualiza la lista de entradas de un proyecto Android ya generado', () => {
+    const current = applyReproducibleGradle('android {}\n');
+    const old = current.replace(
+      '"EXPO_PUBLIC_APP_ENV", ',
+      '"EXPO_PUBLIC_APP_ENV", "EXPO_PUBLIC_P04_LAB_ONLY", ',
+    );
+    expect(old).not.toBe(current);
+    expect(applyReproducibleGradle(old)).toBe(current);
+  });
+
+  it('falla de forma explícita si no reconoce el bloque Gradle ya generado', () => {
+    const broken = applyReproducibleGradle('android {}\n').replace('"EXPO_PUBLIC_APP_ENV", ', '');
+    expect(() => applyReproducibleGradle(broken)).toThrow(/bloque Gradle/);
   });
 });

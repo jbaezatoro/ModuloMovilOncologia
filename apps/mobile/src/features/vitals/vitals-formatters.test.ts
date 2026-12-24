@@ -96,8 +96,8 @@ describe('vitals-formatters', () => {
       expect(getDaySectionTitle('2026-10-16', nowIso, 'America/Santiago')).toBe('Ayer');
     });
 
-    it('devuelve fecha formateada DD/MM/YYYY para fechas anteriores', () => {
-      expect(getDaySectionTitle('2026-10-15', nowIso, 'America/Santiago')).toBe('15/10/2026');
+    it('devuelve fecha formateada DD-MM-YYYY para fechas anteriores', () => {
+      expect(getDaySectionTitle('2026-10-15', nowIso, 'America/Santiago')).toBe('15-10-2026');
     });
 
     it('devuelve Ayer correctamente alrededor del cambio de hora de Chile (DST)', () => {
@@ -105,7 +105,7 @@ describe('vitals-formatters', () => {
       const dstTransitionNow = '2026-09-07T03:30:00.000Z';
       expect(getDaySectionTitle('2026-09-06', dstTransitionNow, 'America/Santiago')).toBe('Ayer');
       expect(getDaySectionTitle('2026-09-05', dstTransitionNow, 'America/Santiago')).toBe(
-        '05/09/2026',
+        '05-09-2026',
       );
     });
   });
@@ -161,7 +161,7 @@ describe('vitals-formatters', () => {
       expect(sections[1].data).toHaveLength(1);
       expect(sections[1].data[0].id).toBe('v-yesterday');
 
-      expect(sections[2].title).toBe('10/10/2026');
+      expect(sections[2].title).toBe('10-10-2026');
       expect(sections[2].data).toHaveLength(1);
       expect(sections[2].data[0].id).toBe('v-older');
     });

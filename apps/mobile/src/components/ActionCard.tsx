@@ -83,8 +83,15 @@ export function ActionCard({
       >
         <Feather name={icon} size={tile ? 28 : compact ? 22 : 26} color={textColor} />
       </View>
-      <View style={[styles.copy, tile && styles.tileCopy]}>
-        <Text style={[styles.title, compact && styles.compactTitle, { color: textColor }]}>
+      <View testID="action-card-copy" style={[styles.copy, tile && styles.tileCopy]}>
+        <Text
+          style={[
+            styles.title,
+            compact && styles.compactTitle,
+            tile && styles.tileTitle,
+            { color: textColor },
+          ]}
+        >
           {title}
         </Text>
         {description ? (
@@ -107,11 +114,12 @@ export function ActionCard({
 
 export function ActionCardGrid({ children }: { children: ReactNode }) {
   const { width, fontScale } = useWindowDimensions();
-  const stacked = width < 360 || fontScale >= 1.3;
+  // En dos columnas de 360 dp caben palabras como «medicamentos» solo hasta un 5 % de ampliación.
+  const stacked = width < 360 || fontScale > 1.05;
   return (
-    <View style={[styles.grid, stacked && styles.stacked]}>
+    <View testID="action-card-grid" style={[styles.grid, stacked && styles.stacked]}>
       {React.Children.toArray(children).map((child, index) => (
-        <View key={index} style={styles.cell}>
+        <View key={index} style={!stacked && styles.cell}>
           {child}
         </View>
       ))}
@@ -121,7 +129,7 @@ export function ActionCardGrid({ children }: { children: ReactNode }) {
 
 const styles = StyleSheet.create({
   grid: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'stretch', gap: 12 },
-  stacked: { flexDirection: 'column' },
+  stacked: { flexDirection: 'column', flexWrap: 'nowrap' },
   cell: { flex: 1, minWidth: '45%' },
   card: {
     flexDirection: 'row',
@@ -135,12 +143,13 @@ const styles = StyleSheet.create({
   tileCopy: { flex: 0, flexGrow: 0, alignSelf: 'stretch' },
   tile: {
     width: '100%',
+    flexGrow: 1,
     flexDirection: 'column',
     alignItems: 'flex-start',
     gap: 10,
     minHeight: 148,
     borderWidth: 1,
-    padding: 16,
+    padding: 14,
   },
   compact: { minHeight: 76, paddingVertical: 12, gap: 12 },
   icon: {
@@ -153,8 +162,9 @@ const styles = StyleSheet.create({
   },
   compactIcon: { width: 44, height: 44, borderRadius: 14 },
   tileIcon: { width: 32, height: 32, borderRadius: 0, alignItems: 'flex-start' },
-  copy: { flex: 1, alignSelf: 'stretch', gap: 4, minWidth: 0 },
+  copy: { flex: 1, alignSelf: 'stretch', justifyContent: 'center', gap: 4, minWidth: 0 },
   title: { ...theme.typography.sectionTitle, fontSize: 17.5, lineHeight: 23 },
+  tileTitle: { fontSize: 16, lineHeight: 21 },
   compactTitle: { fontSize: 17, lineHeight: 23 },
   description: { ...theme.typography.body, fontSize: 15, lineHeight: 22 },
   pressed: { opacity: 0.75 },

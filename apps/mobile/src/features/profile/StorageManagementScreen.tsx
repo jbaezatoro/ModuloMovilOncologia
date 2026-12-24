@@ -15,13 +15,7 @@ import {
   EDUCATION_MAX_COPIES,
   EDUCATION_MAX_MEGABYTES,
 } from '../education/education-storage-limits';
-
-function formatBytes(bytes: number): string {
-  if (bytes === 0) return '0 B';
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
+import { formatBytes } from '../../utils/format-bytes';
 
 export function StorageManagementScreen() {
   const { patientId, repository, trackOperation } = useLocalData();
@@ -97,10 +91,10 @@ export function StorageManagementScreen() {
 
   return (
     <Screen mascotPose="resumen" title="Almacenamiento">
-      <SectionTitle>Uso de memoria local</SectionTitle>
+      <SectionTitle>Espacio usado en este teléfono</SectionTitle>
       <InfoCard>
         <DetailRow
-          label="Espacio total estimado"
+          label="Espacio total"
           value={formatBytes((storageInfo?.reportsBytes || 0) + (storageInfo?.copiesBytes || 0))}
         />
       </InfoCard>
@@ -112,11 +106,11 @@ export function StorageManagementScreen() {
           value={`${storageInfo?.reportsCount ?? 0} reportes (${formatBytes(storageInfo?.reportsBytes ?? 0)})`}
         />
         <BodyText>
-          Los reportes PDF y Excel descargados se guardan localmente para que puedas consultarlos
-          sin conexión. Puedes borrarlos en cualquier momento sin perder tus datos de salud.
+          Los reportes PDF y Excel se guardan en este teléfono para que puedas verlos sin conexión.
+          Puedes borrarlos en cualquier momento sin perder tus datos de salud.
         </BodyText>
         <VisualButton
-          label={cleaningReports ? 'Limpiando…' : 'Limpiar reportes generados'}
+          label={cleaningReports ? 'Eliminando…' : 'Eliminar reportes generados'}
           disabled={cleaningReports || (storageInfo?.reportsCount ?? 0) === 0}
           onPress={handleClearReports}
         />
@@ -129,7 +123,8 @@ export function StorageManagementScreen() {
           value={`${storageInfo?.copiesCount ?? 0} guías (${formatBytes(storageInfo?.copiesBytes ?? 0)})`}
         />
         <BodyText>
-          Las guías educativas que marcas para conservar offline o que se preparan automáticamente.
+          Son las guías que la app guarda automáticamente y las que tú eliges conservar para verlas
+          sin conexión.
         </BodyText>
         <VisualButton
           label="Administrar guías educativas"
@@ -138,13 +133,12 @@ export function StorageManagementScreen() {
         />
       </InfoCard>
 
-      <SectionTitle>Regulación automática de cuota</SectionTitle>
+      <SectionTitle>Espacio para guías</SectionTitle>
       <InfoCard>
         <BodyText>
-          QuimioCare regula automáticamente las guías descargadas para no sobrecargar tu teléfono
-          (límite: {EDUCATION_MAX_COPIES} guías o {EDUCATION_MAX_MEGABYTES} MB). Las guías que no
-          hayas consultado recientemente se liberan solas cuando se alcanza el límite, a menos que
-          elijas conservarlas.
+          Para no llenar tu teléfono, QuimioCare guarda hasta {EDUCATION_MAX_COPIES} guías o{' '}
+          {EDUCATION_MAX_MEGABYTES} MB. Al llegar al límite, se borran las que llevas más tiempo sin
+          abrir, salvo las que elegiste conservar.
         </BodyText>
       </InfoCard>
     </Screen>

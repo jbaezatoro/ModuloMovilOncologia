@@ -22,6 +22,7 @@ export const ACTIVE_FORMS = [FOLLOWUP_FORM, FORMS[1]!, FORMS[2]!];
 export const ORIGINAL_TERMS_ID = '783218b5-da7c-5495-83b4-dfd5330ced29';
 export const NEW_TERMS_ID = 'e93105f1-ffcf-5b99-84af-772808e39991';
 export const APPROVED_TERMS_ID = fixtures.approvedTerms.id;
+export const PREVIOUS_TERMS_ID = fixtures.previousTerms.id;
 export const FUTURE_TERMS_ID = '788d0474-3c28-5833-9b04-4cdfb6919ef8';
 export const EDUCATION_ID = '8384c56c-0b01-5629-9108-0ec27217646e';
 
@@ -129,17 +130,19 @@ async function seedInto(client: SqlClient, publicBaseUrl: string): Promise<void>
       [id, 'TERMINOS_PLATAFORMA', version, definition],
     );
   }
-  const approved = structuredClone(fixtures.approvedTerms);
+  const previous = structuredClone(fixtures.previousTerms);
   for (const definition of [
-    approved,
+    structuredClone(fixtures.approvedTerms),
+    previous,
+    // Se sigue armando con la 3.0: su texto ya está guardado en las bases existentes.
     {
-      ...approved,
+      ...previous,
       id: FUTURE_TERMS_ID,
       version: '4.0',
       titulo: 'Prueba de actualización de términos — QuimioCare',
       texto_completo:
         'EDICIÓN TÉCNICA DE PRUEBA: este escenario simula una actualización; no acredita una nueva aprobación institucional.\n\n' +
-        approved.texto_completo,
+        previous.texto_completo,
     },
   ]) {
     await client.query(

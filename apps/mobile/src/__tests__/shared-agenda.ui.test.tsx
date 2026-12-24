@@ -32,6 +32,7 @@ jest.mock('expo-router', () => {
       push: (...args: unknown[]) => mockPush(...args),
       back: () => mockBack(),
     },
+    useCanGoBack: () => false,
     useLocalSearchParams: () => mockParams,
     useNavigation: () => ({ dispatch: jest.fn() }),
     useFocusEffect: (callback: () => void) => {
@@ -43,7 +44,6 @@ jest.mock('expo-router', () => {
 });
 jest.mock('expo-router/react-navigation', () => ({
   usePreventRemove: jest.fn(),
-  useNavigationState: (selector: (state: { index: number }) => unknown) => selector({ index: 0 }),
 }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => '99999999-9999-4999-8999-999999999999' }));
 jest.mock('../services/session/native-session', () => ({ registerNativePush: jest.fn() }));
@@ -223,7 +223,7 @@ describe('Agenda compartida: interfaz confirmada', () => {
     await waitFor(() => expect(screen.getByText('Mi registro diario')).toBeTruthy());
     await fireEvent.press(screen.getByRole('button', { name: 'Estado de los avisos' }));
     expect(screen.getByText(/64 avisos programados/)).toBeTruthy();
-    expect(screen.getByText(/48 avisos fuera/)).toBeTruthy();
+    expect(screen.getByText(/quedan 48 por programar/)).toBeTruthy();
     expect(screen.getByText(/no registran una toma/)).toBeTruthy();
   });
   // La tarjeta de alarmas exactas va antes de la lista de horarios.
@@ -432,8 +432,8 @@ describe('Agenda compartida: interfaz confirmada', () => {
         <SharedAgendaScreen />
       </ThemeProvider>,
     );
-    await waitFor(() => expect(screen.getByText('Cambio en conflicto')).toBeTruthy());
-    expect(screen.getByText(/aún no reemplaza la agenda confirmada/)).toBeTruthy();
+    await waitFor(() => expect(screen.getByText('El horario cambió en otro lugar')).toBeTruthy());
+    expect(screen.getByText(/todavía no reemplaza el horario confirmado/)).toBeTruthy();
     expect(screen.queryByLabelText('Comprobar cambio pendiente')).toBeNull();
   });
   it('distingue un horario confirmado de un fallo posterior del programador y no invita a crearlo otra vez', async () => {

@@ -180,7 +180,7 @@ describe('reportes P07 de capturas ePRO y estado de envío', () => {
       expect(serialized).toContain(identity);
     }
     expect(html).toContain('123/— mmHg');
-    expect(html).toContain('Rechazado');
+    expect(html).toContain('No aceptado');
     expect(html).toContain('&lt;script&gt;');
     expect(html).not.toContain('<script>');
     const sheet = wb.Sheets['Seguimientos ePRO'];

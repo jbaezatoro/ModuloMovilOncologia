@@ -6,12 +6,12 @@ export function clinicalStatusLabel(status: string | null): string {
       return 'Guardado · Pendiente de envío';
     case 'pausado':
     case 'requiere_sesion':
-      return 'Envío pausado · Conservado en este dispositivo';
+      return 'Envío pausado · Guardado en este teléfono';
     case 'aceptado':
-      return 'Enviado al Médico';
+      return 'Enviado al equipo de salud';
     case 'rechazado':
     case 'conflicto':
-      return 'Rechazado · Registro conservado';
+      return 'No aceptado · Guardado en este teléfono';
     case 'conservado_local':
       return 'No enviado · Conservado solo en este teléfono';
     case 'enviado':

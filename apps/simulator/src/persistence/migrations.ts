@@ -15,6 +15,7 @@ export const SIMULATOR_MIGRATIONS = [
   '009-profesional-activo.sql',
   '010-gestion-evaluacion.sql',
   '011-folfox-medicamentos-activos.sql',
+  '012-terminos-v3-1.sql',
 ] as const;
 
 export async function migrateSimulator(

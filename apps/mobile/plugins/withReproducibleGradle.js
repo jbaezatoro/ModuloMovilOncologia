@@ -1,5 +1,12 @@
-// eslint-disable-next-line @typescript-eslint/no-require-imports
-const { withAppBuildGradle } = require('expo/config-plugins');
+/* eslint-disable @typescript-eslint/no-require-imports */
+const { readFileSync, writeFileSync } = require('node:fs');
+const { join } = require('node:path');
+const {
+  withAppBuildGradle,
+  withDangerousMod,
+  withGradleProperties,
+} = require('expo/config-plugins');
+/* eslint-enable @typescript-eslint/no-require-imports */
 
 /**
  * Plugin de Expo para que la compilación Android dé siempre el mismo resultado. Agrega:
@@ -7,20 +14,46 @@ const { withAppBuildGradle } = require('expo/config-plugins');
  *    que Gradle lo rehaga cuando cambian.
  * 2. `--reset-cache` en `extraPackagerArgs`, para que al cambiar de variante el paquete se arme
  *    de nuevo y no se reutilice una caché vieja.
+ * 3. R8 activado, sin depender del valor que traiga la plantilla, con reglas para conservar la
+ *    base cifrada y PowerSync: sus librerías no traen reglas propias. Los errores de Java quedan
+ *    ofuscados; para leerlos hay que guardar el mapping.txt de cada APK.
  */
-function withReproducibleGradle(config) {
-  return withAppBuildGradle(config, (modConfig) => {
-    let buildGradle = modConfig.modResults.contents;
-    const marker = '// QuimioCare: Reproducible Metro packager and demo mode settings';
+const MARKER = '// QuimioCare: Reproducible Metro packager and demo mode settings';
 
-    if (!buildGradle.includes(marker)) {
-      const injection = `
-${marker}
+const PUBLIC_INPUTS = [
+  'EXPO_PUBLIC_APP_ENV',
+  'EXPO_PUBLIC_CLINICAL_URL',
+  'EXPO_PUBLIC_GATEWAY_URL',
+  'EXPO_PUBLIC_AUTH_URL',
+  'EXPO_PUBLIC_AUTH_ISSUER',
+  'EXPO_PUBLIC_AUTH_AUDIENCE',
+  'EXPO_PUBLIC_AUTH_PUBLIC_KEY',
+  'EXPO_PUBLIC_AUTH_REDIRECT_URI',
+  'EXPO_PUBLIC_EXPO_PROJECT_ID',
+  'EXPO_PUBLIC_P07_SYNTHETIC_REVIEW',
+  'EXPO_PUBLIC_POWERSYNC_URL',
+];
+const inputsList = '[' + PUBLIC_INPUTS.map((key) => `"${key}"`).join(', ') + ']';
+
+function applyReproducibleGradle(contents) {
+  if (contents.includes(MARKER)) {
+    // Si prebuild reutiliza un proyecto Android ya generado, solo se pone al día la lista.
+    const existing = /\["EXPO_PUBLIC_APP_ENV"[^\]]*\](?=\.each)/;
+    if (!existing.test(contents))
+      throw new Error(
+        'No se reconoce el bloque Gradle reproducible; regenera el proyecto Android.',
+      );
+    return contents.replace(existing, inputsList);
+  }
+  return (
+    contents +
+    `
+${MARKER}
 afterEvaluate {
     tasks.matching { it.name.startsWith("createBundle") && it.name.endsWith("JsAndAssets") }.configureEach {
         def demoModeVal = findProperty("EXPO_PUBLIC_DEMO_MODE") ?: (System.getenv("EXPO_PUBLIC_DEMO_MODE") ?: "")
         inputs.property("EXPO_PUBLIC_DEMO_MODE", demoModeVal)
-        ["EXPO_PUBLIC_APP_ENV", "EXPO_PUBLIC_CLINICAL_URL", "EXPO_PUBLIC_GATEWAY_URL", "EXPO_PUBLIC_AUTH_URL", "EXPO_PUBLIC_AUTH_ISSUER", "EXPO_PUBLIC_AUTH_AUDIENCE", "EXPO_PUBLIC_AUTH_PUBLIC_KEY", "EXPO_PUBLIC_AUTH_REDIRECT_URI", "EXPO_PUBLIC_EXPO_PROJECT_ID", "EXPO_PUBLIC_P01_PROBE_ENABLED", "EXPO_PUBLIC_P01_CLINICAL_URL", "EXPO_PUBLIC_P01_POWERSYNC_URL", "EXPO_PUBLIC_P01_EXPO_PROJECT_ID", "EXPO_PUBLIC_P04_PROBE_ENABLED", "EXPO_PUBLIC_P04_LAB_ONLY", "EXPO_PUBLIC_P07_SYNTHETIC_REVIEW", "EXPO_PUBLIC_P07_HTTP_PROBE_URL", "EXPO_PUBLIC_POWERSYNC_URL"].each { key ->
+        ${inputsList}.each { key ->
             inputs.property(key, System.getenv(key) ?: "")
         }
         
@@ -43,44 +76,51 @@ afterEvaluate {
         }
     }
 }
-`;
-      buildGradle += injection;
-      modConfig.modResults.contents = buildGradle;
-    }
-
-    // Si prebuild reutiliza un proyecto Android ya generado, se actualiza el bloque que agregamos antes.
-    if (buildGradle.includes(marker) && !buildGradle.includes('"EXPO_PUBLIC_P04_LAB_ONLY"')) {
-      buildGradle = buildGradle.replace(
-        '"EXPO_PUBLIC_P01_EXPO_PROJECT_ID"].each',
-        '"EXPO_PUBLIC_P01_EXPO_PROJECT_ID", "EXPO_PUBLIC_P04_PROBE_ENABLED", "EXPO_PUBLIC_P04_LAB_ONLY", "EXPO_PUBLIC_P07_SYNTHETIC_REVIEW", "EXPO_PUBLIC_P07_HTTP_PROBE_URL", "EXPO_PUBLIC_POWERSYNC_URL"].each',
-      );
-      if (!buildGradle.includes('"EXPO_PUBLIC_P04_LAB_ONLY"'))
-        throw new Error('Revisar el bloque Gradle reproducible antes de cambiar de entorno.');
-      modConfig.modResults.contents = buildGradle;
-    }
-    if (
-      buildGradle.includes(marker) &&
-      !buildGradle.includes('"EXPO_PUBLIC_P07_SYNTHETIC_REVIEW"')
-    ) {
-      buildGradle = buildGradle.replace(
-        '"EXPO_PUBLIC_POWERSYNC_URL"].each',
-        '"EXPO_PUBLIC_P07_SYNTHETIC_REVIEW", "EXPO_PUBLIC_P07_HTTP_PROBE_URL", "EXPO_PUBLIC_POWERSYNC_URL"].each',
-      );
-      if (!buildGradle.includes('"EXPO_PUBLIC_P07_SYNTHETIC_REVIEW"'))
-        throw new Error('Revisar las entradas Gradle del laboratorio P07.');
-      modConfig.modResults.contents = buildGradle;
-    }
-    if (buildGradle.includes(marker) && !buildGradle.includes('"EXPO_PUBLIC_P07_HTTP_PROBE_URL"')) {
-      buildGradle = buildGradle.replace(
-        '"EXPO_PUBLIC_POWERSYNC_URL"].each',
-        '"EXPO_PUBLIC_P07_HTTP_PROBE_URL", "EXPO_PUBLIC_POWERSYNC_URL"].each',
-      );
-      if (!buildGradle.includes('"EXPO_PUBLIC_P07_HTTP_PROBE_URL"'))
-        throw new Error('Revisar las entradas Gradle de la prueba HTTP nativa.');
-      modConfig.modResults.contents = buildGradle;
-    }
-    return modConfig;
-  });
+`
+  );
 }
 
-module.exports = withReproducibleGradle;
+const R8_PROPERTY = 'android.enableMinifyInReleaseBuilds';
+
+function enableR8(properties) {
+  return [
+    ...properties.filter((item) => item.type !== 'property' || item.key !== R8_PROPERTY),
+    { type: 'property', key: R8_PROPERTY, value: 'true' },
+  ];
+}
+
+const KEEP_MARKER = '# QuimioCare: librerías que se usan desde código nativo';
+const KEEP_RULES = `
+${KEEP_MARKER}
+-keep class com.op.sqlite.** { *; }
+-keep class com.powersync.** { *; }
+`;
+
+function applyKeepRules(contents) {
+  return contents.includes(KEEP_MARKER) ? contents : contents + KEEP_RULES;
+}
+
+const withKeepRules = (config) =>
+  withDangerousMod(config, [
+    'android',
+    (mod) => {
+      const file = join(mod.modRequest.platformProjectRoot, 'app/proguard-rules.pro');
+      writeFileSync(file, applyKeepRules(readFileSync(file, 'utf8')));
+      return mod;
+    },
+  ]);
+
+module.exports = (config) =>
+  withGradleProperties(
+    withAppBuildGradle(withKeepRules(config), (mod) => {
+      mod.modResults.contents = applyReproducibleGradle(mod.modResults.contents);
+      return mod;
+    }),
+    (mod) => {
+      mod.modResults = enableR8(mod.modResults);
+      return mod;
+    },
+  );
+module.exports.applyReproducibleGradle = applyReproducibleGradle;
+module.exports.enableR8 = enableR8;
+module.exports.applyKeepRules = applyKeepRules;

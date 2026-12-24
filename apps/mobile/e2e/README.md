@@ -7,15 +7,15 @@ con su base cifrada, la sincronización y la navegación de Expo Router.
 
 ## Flujos
 
-| Archivo                                 | Qué comprueba                                                                   |
-| --------------------------------------- | ------------------------------------------------------------------------------- |
-| `flows/01-navegacion.yaml`              | Las cuatro pestañas abren y muestran su contenido principal.                    |
-| `flows/02-validacion-signos.yaml`       | Temperatura fuera de rango y dolor ENA vacío muestran sus errores; no guarda.   |
-| `flows/03-graficas-signos.yaml`         | Cambio de periodo (7, 30, 90 días) y de gráfica en el historial de signos.      |
-| `flows/04-educacion.yaml`               | Filtros del material educativo y apertura de una categoría CUIDAQUIMIO.         |
-| `flows/05-recordatorios.yaml`           | Enlace profundo `quimiocare://recordatorios` y regreso al inicio.               |
-| `flows/06-perfil-cancelar-cierre.yaml`  | El diálogo «¿Cerrar sesión?» se cancela y la sesión sigue abierta.              |
-| `flows/07-guardar-y-enviar-signos.yaml` | Guarda un signo vital sintético y espera «Enviado al Médico» y cero pendientes. |
+| Archivo                                 | Qué comprueba                                                                            |
+| --------------------------------------- | ---------------------------------------------------------------------------------------- |
+| `flows/01-navegacion.yaml`              | Las cuatro pestañas abren y muestran su contenido principal.                             |
+| `flows/02-validacion-signos.yaml`       | Temperatura fuera de rango y dolor ENA vacío muestran sus errores; no guarda.            |
+| `flows/03-graficas-signos.yaml`         | Cambio de periodo (7, 30, 90 días) y de gráfica en el historial de signos.               |
+| `flows/04-educacion.yaml`               | Filtros del material educativo y apertura de una categoría CUIDAQUIMIO.                  |
+| `flows/05-recordatorios.yaml`           | Enlace profundo `quimiocare://recordatorios` y regreso al inicio.                        |
+| `flows/06-perfil-cancelar-cierre.yaml`  | El diálogo «¿Cerrar sesión?» se cancela y la sesión sigue abierta.                       |
+| `flows/07-guardar-y-enviar-signos.yaml` | Guarda un signo vital sintético y espera «Enviado al equipo de salud» y cero pendientes. |
 
 `subflows/abrir-inicio.yaml` reinicia la app sin borrar sus datos y espera la pestaña Inicio.
 Los flujos 01 a 06 no guardan datos clínicos, no cambian permisos ni cierran la sesión, así que se
@@ -30,7 +30,7 @@ etiqueta `guarda-datos`, la suite normal lo excluye (`config.yaml`) y se corre a
 pnpm run test:e2e:envio
 ```
 
-«Enviado al Médico» solo aparece cuando el servidor confirmó la recepción, así que el flujo
+«Enviado al equipo de salud» solo aparece cuando el servidor confirmó la recepción, así que el flujo
 comprueba el guardado local, la subida y el acuse. No revisa la base del servidor.
 
 ## Requisitos

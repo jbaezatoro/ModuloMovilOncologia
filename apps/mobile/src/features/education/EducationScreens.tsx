@@ -672,7 +672,7 @@ export function EducationCategoryScreen() {
                           ? currentInteraction?.revisionDeclaradaEn
                             ? `Video revisado el ${formatDate(currentInteraction.revisionDeclaradaEn)}`
                             : currentInteraction
-                              ? 'Video abierto (pendiente de confirmar)'
+                              ? 'Video abierto · sin marcar como visto'
                               : 'Requiere internet'
                           : isDownloaded
                             ? currentCopy?.revisionDeclarada
@@ -688,8 +688,7 @@ export function EducationCategoryScreen() {
                       <View style={styles.noticeBox}>
                         <Feather name="info" size={18} color={appTheme.colors.primary} />
                         <Text style={styles.noticeText}>
-                          Los videos educativos se abren externamente en YouTube y requieren
-                          conexión activa.
+                          Los videos se abren en YouTube y necesitan internet.
                         </Text>
                       </View>
                     ) : null}
@@ -920,9 +919,7 @@ export function EducationResourceScreen() {
     try {
       const netState = await Network.getNetworkStateAsync();
       if (!netState.isConnected || netState.isInternetReachable === false) {
-        setOpError(
-          'No hay conexión a internet disponible. Los videos de YouTube requieren conexión activa para su reproducción.',
-        );
+        setOpError('No hay conexión a internet disponible. Los videos necesitan internet.');
         return;
       }
 
@@ -981,7 +978,7 @@ export function EducationResourceScreen() {
       });
       refreshStatus();
     } catch {
-      setOpError('No se pudo registrar la declaración de revisión del video.');
+      setOpError('No se pudo marcar el video como visto.');
     } finally {
       if (isMountedRef.current) setActionBusy(false);
     }
@@ -991,7 +988,7 @@ export function EducationResourceScreen() {
     if (!repository || !patientId || !effectiveResource || busy || !database) return;
     if (!resource) {
       setOpError(
-        'El catálogo es necesario para recuperar o descargar una nueva copia. Solo la lectura de la copia existente está disponible.',
+        'Necesitas conexión para descargar esta guía de nuevo. Puedes seguir viendo la copia guardada.',
       );
       return;
     }
@@ -1082,7 +1079,7 @@ export function EducationResourceScreen() {
             .catch(() => {});
         }
       } else {
-        setOpError('No se pudo leer el archivo de la guía en el disco.');
+        setOpError('No se pudo leer la guía guardada.');
       }
     } catch {
       setOpError('No se pudo abrir el archivo guardado en este teléfono.');
@@ -1095,8 +1092,7 @@ export function EducationResourceScreen() {
     <Screen title={effectiveResource.title}>
       {isOlderCopy ? (
         <BodyText>
-          La copia guardada corresponde a una revisión anterior. Actualízala con conexión para
-          obtener la publicación vigente.
+          Tienes guardada una versión anterior. Conéctate a internet para actualizarla.
         </BodyText>
       ) : null}
 
@@ -1118,12 +1114,12 @@ export function EducationResourceScreen() {
             ? interaction?.revisionDeclaradaEn
               ? `Video revisado el ${formatDate(interaction.revisionDeclaradaEn)}`
               : interaction
-                ? 'Video abierto (pendiente de confirmar)'
+                ? 'Video abierto · sin marcar como visto'
                 : 'Requiere internet'
             : isDownloaded
               ? localCopy?.revisionDeclarada
                 ? `Material revisado el ${localCopy.revisionDeclaradaEn ? formatDate(localCopy.revisionDeclaradaEn) : 'sí'}`
-                : 'Guardado en este teléfono (pendiente de revisión)'
+                : 'Guardado en este teléfono'
               : isFileMissing
                 ? 'Archivo no disponible'
                 : 'Disponible para descarga'}
@@ -1143,7 +1139,7 @@ export function EducationResourceScreen() {
       {/* Texto que explica la imagen, para leer sin conexión o con TalkBack */}
       {effectiveResource.textoAccesible ? (
         <InfoCard>
-          <SectionTitle>Contenido explicativo accesible</SectionTitle>
+          <SectionTitle>Contenido en texto</SectionTitle>
           <BodyText style={{ lineHeight: 22 }}>{effectiveResource.textoAccesible}</BodyText>
         </InfoCard>
       ) : null}
@@ -1223,7 +1219,7 @@ export function EducationResourceScreen() {
           />
           {interaction && !interaction.revisionDeclaradaEn ? (
             <VisualButton
-              label={busy ? 'Confirmando…' : 'Declarar video revisado'}
+              label={busy ? 'Confirmando…' : 'Marcar como visto'}
               secondary
               disabled={busy}
               onPress={() => void handleDeclareYouTubeReviewed()}
@@ -1253,7 +1249,7 @@ export function EducationResourceScreen() {
 
           {!localCopy?.revisionDeclarada ? (
             <VisualButton
-              label={busy ? 'Confirmando…' : 'Declarar material revisado'}
+              label={busy ? 'Confirmando…' : 'Marcar como visto'}
               disabled={
                 busy ||
                 (effectiveResource.type === 'infografia' && (!imageLoaded || imageLoadError))
