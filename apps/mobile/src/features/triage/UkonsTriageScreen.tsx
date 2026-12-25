@@ -61,6 +61,19 @@ function civil(iso: string) {
   return `${String(p.day).padStart(2, '0')}-${String(p.month).padStart(2, '0')}-${p.year} ${p.hourMinute}`;
 }
 
+/**
+ * Lo que respondió el paciente sobre la fiebre. Con tratamiento, el malestar general basta para dar
+ * rojo: se nombra para que una temperatura normal no parezca el motivo.
+ */
+function feverReason(temperature: number | null, unwell: YesNoUnknown | null): string {
+  if (temperature === null)
+    return unwell === 'unknown'
+      ? 'Sin temperatura medida y sin saber si hay malestar general'
+      : 'Malestar general sin temperatura medida';
+  const measured = `Temperatura ${String(temperature).replace('.', ',')} °C`;
+  return unwell === 'yes' ? `${measured} y malestar general` : measured;
+}
+
 /** Al cambiar de paciente o de entorno, la evaluación en curso se descarta por completo. */
 export function TriageScreen() {
   const { patientId, clinicalStore } = useLocalData();
@@ -535,9 +548,7 @@ function UkonsTriage() {
             <BodyText key={f.problem}>
               {`${COLOR_LABEL[f.color]} · ${
                 f.problem.startsWith('fiebre')
-                  ? temperature === null
-                    ? 'Malestar general sin temperatura medida'
-                    : `Temperatura ${String(temperature).replace('.', ',')} °C`
+                  ? feverReason(temperature, f.problem === 'fiebre_con_tsac' ? unwell : null)
                   : `${UKONS_PATIENT_PROBLEMS.find((p) => p.id === f.problem)?.title}: ${patientOptionText(f.problem, f.grade)}`
               }${f.note === 'immunotherapy' ? ' (sube a rojo por la inmunoterapia)' : f.note === 'antidiarrheal' ? ' (sube a rojo porque sigue tras el antidiarreico)' : ''}`}
             </BodyText>
