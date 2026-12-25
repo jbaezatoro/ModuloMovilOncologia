@@ -2,6 +2,7 @@ jest.mock('../features/home/MedicationDaySection', () => ({ MedicationDaySection
 jest.mock('../features/sync/GlobalStatusNotice', () => ({ RecordsStatusCard: () => null }));
 import type { SqlConnection } from '../data/local/core/sql';
 let mockIdentity: unknown = null;
+let mockSessionState = 'context_ready';
 jest.mock('../features/profile/IdentityProfileScreens', () => {
   const actual = jest.requireActual('../features/profile/IdentityProfileScreens');
   return {
@@ -9,7 +10,7 @@ jest.mock('../features/profile/IdentityProfileScreens', () => {
     useProfileIdentity: () => ({
       identity: mockIdentity,
       session: null,
-      snapshot: { identity: mockIdentity },
+      snapshot: { identity: mockIdentity, state: mockSessionState },
       trackOperation: (fn: () => unknown) => fn(),
       isClosing: false,
     }),
@@ -431,6 +432,19 @@ describe('HomeScreen UI tests (Bloque 2)', () => {
     expect(screen.queryByText('Signos de alarma y ayuda urgente')).toBeNull();
     expect(screen.queryByText('Cerrar sesión')).toBeNull();
     expect(screen.getByRole('button', { name: 'Mis medicamentos' })).toBeTruthy();
+  });
+
+  it('explica en la tarjeta del cuestionario que faltan los términos, no internet', async () => {
+    mockSessionState = 'terms_pending';
+    mockEproHub.mockResolvedValue({ status: null, current: null, drafts: [], captures: [] });
+    try {
+      await render(<HomeScreen />);
+      expect(
+        await screen.findByText('Acepta los términos para recibir el cuestionario.'),
+      ).toBeTruthy();
+    } finally {
+      mockSessionState = 'context_ready';
+    }
   });
 
   it('variante sin tratamiento vinculado: muestra aviso tranquilo y botón para solicitar código', async () => {

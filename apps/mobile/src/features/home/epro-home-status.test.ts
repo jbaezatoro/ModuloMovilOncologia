@@ -41,4 +41,35 @@ describe('home status of the replicated global ePRO', () => {
     );
     expect(eproHomeDescription(null)).toContain('no está disponible');
   });
+  it('explica qué falta cuando el cuestionario todavía no puede llegar', () => {
+    const now = new Date('2026-10-28T05:00:00Z');
+    const empty = hub({ status: null, current: null });
+    const session = (state: string, status = 'available') =>
+      ({ state, identity: { clinicalStatus: status, treatmentStatus: status } }) as Parameters<
+        typeof eproHomeDescription
+      >[2];
+    expect(eproHomeDescription(empty, now, session('terms_pending', 'missing'))).toBe(
+      'Acepta los términos para recibir el cuestionario.',
+    );
+    expect(eproHomeDescription(empty, now, session('clinical_incomplete', 'missing'))).toBe(
+      'Vincula tu tratamiento para recibir el cuestionario.',
+    );
+    // Si el servidor no respondió, no se puede afirmar que falte la vinculación.
+    for (const other of [
+      session('clinical_incomplete', 'unavailable'),
+      session('context_ready'),
+      { state: 'offline', identity: null } as unknown as Parameters<typeof eproHomeDescription>[2],
+    ])
+      expect(eproHomeDescription(empty, now, other)).toBe(
+        'Conéctate a internet para recibir el cuestionario.',
+      );
+  });
+  it('conserva el cuestionario ya recibido aunque falte aceptar los términos', () => {
+    expect(
+      eproHomeDescription(hub(), new Date('2026-10-28T05:00:00Z'), {
+        state: 'terms_pending',
+        identity: null,
+      }),
+    ).toBe('Completa tu cuestionario diario de seguimiento.');
+  });
 });

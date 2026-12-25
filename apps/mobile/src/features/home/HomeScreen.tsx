@@ -132,7 +132,7 @@ export function HomeScreen() {
   } = useReminderStatus({ tipo: 'registro_vitales' });
 
   const [resumingNotices, setResumingNotices] = useState(false);
-  const { identity } = useProfileIdentity();
+  const { identity, snapshot: sessionSnapshot } = useProfileIdentity();
   const isUnlinked = Boolean(identity && identity.treatmentStatus !== 'available');
 
   useFocusEffect(
@@ -419,7 +419,7 @@ export function HomeScreen() {
               ? 'Consultando tu seguimiento…'
               : dailyStatusError
                 ? 'Abre el formulario para reintentar.'
-                : eproHomeDescription(dailyStatus)
+                : eproHomeDescription(dailyStatus, undefined, sessionSnapshot)
           }
           icon="clipboard"
           href="/formulario"
