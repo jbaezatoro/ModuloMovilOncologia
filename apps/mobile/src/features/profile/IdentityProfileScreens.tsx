@@ -106,7 +106,7 @@ function PersonalFields() {
   const profile = identity?.profile;
   return profile ? (
     <InfoCard>
-      <DetailRow label="Nombre" value={profile.nombre ?? 'Sin registro'} />
+      <DetailRow label="Nombre" value={profile.nombre ?? 'Sin registro'} layout="fit" />
       <DetailRow label="RUT" value={profile.rut ? formatRut(profile.rut) : 'Sin registro'} />
       <DetailRow label="Correo" value={profile.email} layout="fit" />
       <DetailRow label="Teléfono" value={profile.telefono ?? 'Sin registro'} />

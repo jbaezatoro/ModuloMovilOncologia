@@ -241,6 +241,12 @@ describe('Profile y Reports UI (Bloque 5)', () => {
         flexShrink: 1,
         textAlign: 'right',
       });
+      // El nombre usa el mismo espacio: una palabra larga no se parte en varias líneas.
+      expect(StyleSheet.flatten(screen.getByText('María González').props.style)).toMatchObject({
+        flex: 0,
+        flexGrow: 1,
+        flexShrink: 1,
+      });
       expect(screen.getByText('12.345.678-5')).toBeTruthy();
 
       // Los tres destinos del diseño, más los datos del paciente que se pueden editar.
