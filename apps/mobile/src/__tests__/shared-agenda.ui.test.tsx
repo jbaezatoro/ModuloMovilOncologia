@@ -214,6 +214,17 @@ describe('Agenda compartida: interfaz confirmada', () => {
       ),
     );
   });
+  it('centra el texto de los accesos rápidos de días aunque ocupe dos líneas', async () => {
+    await render(
+      <ThemeProvider>
+        <SharedAgendaEditScreen />
+      </ThemeProvider>,
+    );
+    for (const texto of ['Todos', 'Lun a Vie', 'Fin de semana']) {
+      expect(screen.getByText(texto)).toHaveStyle({ textAlign: 'center' });
+    }
+  });
+
   it('muestra horarios confirmados y cobertura limitada real', async () => {
     await render(
       <ThemeProvider>

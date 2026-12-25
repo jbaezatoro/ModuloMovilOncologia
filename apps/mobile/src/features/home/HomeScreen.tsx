@@ -251,13 +251,21 @@ export function HomeScreen() {
     }
 
     if (evaluation.status === 'rule_disabled') {
+      // Con varios horarios en pausa no se abre uno cualquiera: la persona elige en la lista.
+      const severalPaused = evaluation.rulesCount > 1;
       return (
         <>
-          <Text style={styles.description}>Este horario está en pausa.</Text>
+          <Text style={styles.description}>
+            {severalPaused
+              ? 'Tus horarios de medición están en pausa.'
+              : 'Este horario está en pausa.'}
+          </Text>
           <VisualButton
             label="Activar o revisar horarios"
             secondary
-            onPress={() => openEditForRule(evaluation.ruleId)}
+            onPress={() =>
+              severalPaused ? router.push('/recordatorios') : openEditForRule(evaluation.ruleId)
+            }
           />
         </>
       );
