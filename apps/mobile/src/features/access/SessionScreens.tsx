@@ -385,7 +385,7 @@ export function CompleteProfileScreen() {
               snapshot.identity.profile.nombre ?? snapshot.user?.name ?? 'Sin nombre informado'
             }
           />
-          <DetailRow label="Correo" value={snapshot.identity.profile.email} layout="vertical" />
+          <DetailRow label="Correo" value={snapshot.identity.profile.email} layout="fit" />
         </InfoCard>
       ) : snapshot.user?.name ? (
         <BodyText>{snapshot.user.name}</BodyText>

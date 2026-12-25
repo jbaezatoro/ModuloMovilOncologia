@@ -73,7 +73,7 @@ jest.mock('../providers/ThemeProvider', () => ({
 const mockPatientProfile = {
   paciente_id: 'paciente-a',
   nombre: 'María González',
-  rut: '12.345.678-9',
+  rut: '123456785',
   email: 'maria@ejemplo.com',
   telefono: '+56912345678',
   fecha_nacimiento: '1975-04-12',
@@ -232,11 +232,16 @@ describe('Profile y Reports UI (Bloque 5)', () => {
         expect(screen.getByText('María González')).toBeTruthy();
       });
 
-      // El correo ocupa todo el ancho de la tarjeta para no partirse en varias líneas.
+      // El correo va a la derecha y usa todo el espacio libre, sin reservar la mitad para el nombre
+      // del campo. Si no cabe, baja completo a la línea siguiente.
+      expect(StyleSheet.flatten(screen.getByText('Correo').props.style)).toMatchObject({ flex: 0 });
       expect(StyleSheet.flatten(screen.getByText('maria@ejemplo.com').props.style)).toMatchObject({
-        width: '100%',
-        textAlign: 'left',
+        flex: 0,
+        flexGrow: 1,
+        flexShrink: 1,
+        textAlign: 'right',
       });
+      expect(screen.getByText('12.345.678-5')).toBeTruthy();
 
       // Los tres destinos del diseño, más los datos del paciente que se pueden editar.
       expect(screen.getByRole('button', { name: 'Actualizar mis datos' })).toBeTruthy();

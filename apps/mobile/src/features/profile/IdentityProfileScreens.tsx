@@ -3,6 +3,7 @@ import { router } from 'expo-router';
 import type { ClinicalMedicamentoResponse } from '@quimiocare/contracts';
 import { cacheMedicationForReminder } from '../../data/local/clinical-context/medication-cache';
 import { formatCivilDateDisplay } from '../../services/reminders/reminder-status';
+import { formatRut } from '../../utils/rut-chileno';
 import { useState, useSyncExternalStore } from 'react';
 import { Text } from 'react-native';
 import { Screen } from '../../components/Screen';
@@ -106,8 +107,8 @@ function PersonalFields() {
   return profile ? (
     <InfoCard>
       <DetailRow label="Nombre" value={profile.nombre ?? 'Sin registro'} />
-      <DetailRow label="RUT" value={profile.rut ?? 'Sin registro'} />
-      <DetailRow label="Correo" value={profile.email} layout="vertical" />
+      <DetailRow label="RUT" value={profile.rut ? formatRut(profile.rut) : 'Sin registro'} />
+      <DetailRow label="Correo" value={profile.email} layout="fit" />
       <DetailRow label="Teléfono" value={profile.telefono ?? 'Sin registro'} />
       <DetailRow
         label="Fecha de nacimiento"

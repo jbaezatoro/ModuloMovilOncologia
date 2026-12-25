@@ -215,14 +215,32 @@ export function DetailRow({
 }: {
   label: string;
   value: string;
-  layout?: 'horizontal' | 'vertical';
+  /** 'fit' deja a la derecha un valor largo sin espacios, como un correo; si no cabe, baja de línea. */
+  layout?: 'horizontal' | 'vertical' | 'fit';
 }) {
   const styles = useStyles();
   const isVertical = layout === 'vertical';
+  const isFit = layout === 'fit';
   return (
-    <View style={[styles.row, isVertical && styles.rowVertical]}>
-      <Text style={[styles.rowLabel, isVertical && styles.rowLabelVertical]}>{label}</Text>
-      <Text style={[styles.rowValue, isVertical && styles.rowValueVertical]}>{value}</Text>
+    <View style={[styles.row, isVertical && styles.rowVertical, isFit && styles.rowFit]}>
+      <Text
+        style={[
+          styles.rowLabel,
+          isVertical && styles.rowLabelVertical,
+          isFit && styles.rowLabelFit,
+        ]}
+      >
+        {label}
+      </Text>
+      <Text
+        style={[
+          styles.rowValue,
+          isVertical && styles.rowValueVertical,
+          isFit && styles.rowValueFit,
+        ]}
+      >
+        {value}
+      </Text>
     </View>
   );
 }
@@ -482,6 +500,9 @@ function useStyles() {
       color: colors.text,
     },
     rowValueVertical: { flex: 0, textAlign: 'left', width: '100%' },
+    rowFit: { flexWrap: 'wrap' },
+    rowLabelFit: { flex: 0 },
+    rowValueFit: { flex: 0, flexGrow: 1, flexShrink: 1, maxWidth: '100%' },
     feedbackCard: {
       padding: theme.spacing.md,
       gap: theme.spacing.sm,
