@@ -73,6 +73,19 @@ function normalizeTimeDraft(raw: string): string | null {
   return null;
 }
 
+/** Lee una fecha escrita como DD-MM-AAAA y la devuelve como YYYY-MM-DD, o null si no es real. */
+function parseDateDraft(raw: string): string | null {
+  const match = /^(\d{2})-(\d{2})-(\d{4})$/.exec(raw.trim());
+  if (!match) return null;
+  const civilDate = `${match[3]}-${match[2]}-${match[1]}`;
+  return isValidCivilDate(civilDate) ? civilDate : null;
+}
+
+/** Texto inicial del ingreso por teclado: la fecha como DD-MM-AAAA y la hora sin cambios. */
+function toKeyboardDraft(value: string | null): string {
+  return value ? formatCivilDateDisplay(value) : '';
+}
+
 export function DateTimePickerField(props: DateTimePickerFieldProps) {
   const { label, helperText, accessibilityLabel, disabled = false, mode } = props;
   const { theme: appTheme } = useAppTheme();
@@ -80,13 +93,13 @@ export function DateTimePickerField(props: DateTimePickerFieldProps) {
 
   const [showPicker, setShowPicker] = useState(false);
   const [showKeyboardInput, setShowKeyboardInput] = useState(false);
-  const [keyboardDraft, setKeyboardDraft] = useState(props.value ?? '');
-  const keyboardDraftRef = useRef(props.value ?? '');
+  const [keyboardDraft, setKeyboardDraft] = useState(toKeyboardDraft(props.value));
+  const keyboardDraftRef = useRef(toKeyboardDraft(props.value));
   const [keyboardError, setKeyboardError] = useState<string | null>(null);
 
   useEffect(() => {
     if (!showKeyboardInput) {
-      const next = props.value ?? '';
+      const next = toKeyboardDraft(props.value);
       keyboardDraftRef.current = next;
       setKeyboardDraft(next);
     }
@@ -116,8 +129,9 @@ export function DateTimePickerField(props: DateTimePickerFieldProps) {
     } else {
       const formatted = formatDateFromPicker(selectedDate);
       props.onChange(formatted);
-      keyboardDraftRef.current = formatted;
-      setKeyboardDraft(formatted);
+      const draft = toKeyboardDraft(formatted);
+      keyboardDraftRef.current = draft;
+      setKeyboardDraft(draft);
     }
   };
 
@@ -135,12 +149,13 @@ export function DateTimePickerField(props: DateTimePickerFieldProps) {
       props.onChange(normalized);
       setShowKeyboardInput(false);
     } else {
-      if (!isValidCivilDate(trimmed)) {
-        setKeyboardError('Ingresa una fecha real en formato AAAA-MM-DD (ej. 2026-10-16).');
+      const civilDate = parseDateDraft(trimmed);
+      if (!civilDate) {
+        setKeyboardError('Ingresa una fecha real en formato DD-MM-AAAA (ej. 16-10-2026).');
         return;
       }
       setKeyboardError(null);
-      props.onChange(trimmed);
+      props.onChange(civilDate);
       setShowKeyboardInput(false);
     }
   };
@@ -149,7 +164,7 @@ export function DateTimePickerField(props: DateTimePickerFieldProps) {
     props.mode === 'time'
       ? props.value || '07:00'
       : props.value
-        ? `${formatCivilDateDisplay(props.value)} (${props.value})`
+        ? formatCivilDateDisplay(props.value)
         : (props.placeholder ?? 'Seleccionar fecha');
 
   const pickerValue = useMemo(
@@ -220,11 +235,12 @@ export function DateTimePickerField(props: DateTimePickerFieldProps) {
                 setKeyboardDraft(normalized);
                 props.onChange(normalized);
               }
-            } else if (isValidCivilDate(trimmed)) {
-              props.onChange(trimmed);
+            } else {
+              const civilDate = parseDateDraft(trimmed);
+              if (civilDate) props.onChange(civilDate);
             }
           } else {
-            const initial = props.value ?? '';
+            const initial = toKeyboardDraft(props.value);
             keyboardDraftRef.current = initial;
             setKeyboardDraft(initial);
           }
@@ -255,8 +271,9 @@ export function DateTimePickerField(props: DateTimePickerFieldProps) {
                 const trimmed = text.trim();
                 if (props.mode === 'time' && isValidTimeHhMm(trimmed)) {
                   props.onChange(trimmed);
-                } else if (props.mode === 'date' && isValidCivilDate(trimmed)) {
-                  props.onChange(trimmed);
+                } else if (props.mode === 'date') {
+                  const civilDate = parseDateDraft(trimmed);
+                  if (civilDate) props.onChange(civilDate);
                 }
               }}
               onBlur={() => {
@@ -269,13 +286,16 @@ export function DateTimePickerField(props: DateTimePickerFieldProps) {
                     setKeyboardError(null);
                     props.onChange(normalized);
                   }
-                } else if (isValidCivilDate(trimmed)) {
-                  setKeyboardError(null);
-                  props.onChange(trimmed);
+                } else {
+                  const civilDate = parseDateDraft(trimmed);
+                  if (civilDate) {
+                    setKeyboardError(null);
+                    props.onChange(civilDate);
+                  }
                 }
               }}
               onSubmitEditing={handleApplyKeyboardInput}
-              placeholder={mode === 'time' ? '07:00' : '2026-10-16'}
+              placeholder={mode === 'time' ? '07:00' : '16-10-2026'}
               placeholderTextColor={appTheme.colors.secondary}
               keyboardType="numbers-and-punctuation"
               maxLength={mode === 'time' ? 5 : 10}

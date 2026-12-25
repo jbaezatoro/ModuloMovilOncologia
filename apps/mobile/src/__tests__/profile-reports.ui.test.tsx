@@ -1,7 +1,7 @@
 /// <reference types="jest" />
 
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { AccessibilityInfo, Alert } from 'react-native';
+import { AccessibilityInfo, StyleSheet, Alert } from 'react-native';
 
 // El aviso de identificación aparece antes de cada «Compartir». Por defecto las pruebas lo confirman.
 let mockShareChoice: 'Compartir' | 'Cancelar' = 'Compartir';
@@ -230,6 +230,12 @@ describe('Profile y Reports UI (Bloque 5)', () => {
 
       await waitFor(() => {
         expect(screen.getByText('María González')).toBeTruthy();
+      });
+
+      // El correo ocupa todo el ancho de la tarjeta para no partirse en varias líneas.
+      expect(StyleSheet.flatten(screen.getByText('maria@ejemplo.com').props.style)).toMatchObject({
+        width: '100%',
+        textAlign: 'left',
       });
 
       // Los tres destinos del diseño, más los datos del paciente que se pueden editar.

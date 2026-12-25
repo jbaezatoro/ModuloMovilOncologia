@@ -495,7 +495,7 @@ describe('Agenda compartida: interfaz confirmada', () => {
     );
     await fireEvent.changeText(
       await screen.findByLabelText('Campo de texto fecha para Fecha de inicio'),
-      '2026-12-01',
+      '01-12-2026',
     );
     mockDay = '2026-11-24';
     await view.rerender(

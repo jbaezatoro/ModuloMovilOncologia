@@ -107,7 +107,7 @@ function PersonalFields() {
     <InfoCard>
       <DetailRow label="Nombre" value={profile.nombre ?? 'Sin registro'} />
       <DetailRow label="RUT" value={profile.rut ?? 'Sin registro'} />
-      <DetailRow label="Correo" value={profile.email} />
+      <DetailRow label="Correo" value={profile.email} layout="vertical" />
       <DetailRow label="Teléfono" value={profile.telefono ?? 'Sin registro'} />
       <DetailRow
         label="Fecha de nacimiento"
