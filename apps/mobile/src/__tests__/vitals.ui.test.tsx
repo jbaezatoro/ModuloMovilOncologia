@@ -364,6 +364,9 @@ describe('VitalsDataScreens UI tests (Bloque 3)', () => {
       await render(<VitalDataDetailScreen />);
 
       expect(screen.getByText('Detalle del registro')).toBeTruthy();
+      // La fecha ya incluye la hora: no se repite
+      const heading = screen.getByText(/2026/);
+      expect(String(heading.props.children).match(/\d{1,2}:\d{2}/g)).toHaveLength(1);
       expect(screen.getByText('120/80 mmHg')).toBeTruthy();
       expect(screen.getByText('Guardado en este dispositivo')).toBeTruthy();
     });

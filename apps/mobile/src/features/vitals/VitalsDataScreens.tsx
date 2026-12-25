@@ -598,9 +598,7 @@ export function VitalDataDetailScreen() {
       ) : (
         <>
           <InfoCard>
-            <SectionTitle>
-              {`${formatDate(record.fecha_registro)} · ${formatRecordTime(record.fecha_registro)}`}
-            </SectionTitle>
+            <SectionTitle>{formatDate(record.fecha_registro)}</SectionTitle>
             <DetailRow label="Temperatura corporal" value={formatVital(record.temperatura, '°C')} />
             <DetailRow
               label="Presión arterial"

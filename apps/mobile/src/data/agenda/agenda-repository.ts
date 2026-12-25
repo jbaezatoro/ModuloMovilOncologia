@@ -8,7 +8,9 @@ import type {
 import type { SqlConnection } from '../local/core/sql';
 import type { OperationalScope, OperationalEvent } from './operational-outbox';
 import {
+  agendaInstant,
   normalizedReminder,
+  parseOccurrenceId,
   validReminderDates,
   validMedicationReference,
 } from '@quimiocare/contracts/agenda';
@@ -19,6 +21,15 @@ export type AgendaIntent = {
   state: 'pending' | 'conflict';
   created_at: string;
 };
+/** Aviso que llegó a este teléfono. Sin tipo ni título si su recordatorio ya no existe. */
+export interface AgendaActivity {
+  id: string;
+  tipo: GatewayRecordatorio['tipo'] | null;
+  titulo: string | null;
+  programadoEn: string;
+  recibidoEn: string | null;
+  abiertoEn: string | null;
+}
 export function agendaRepository(
   db: SqlConnection,
   scope: OperationalScope,
@@ -95,6 +106,51 @@ export function agendaRepository(
       }
       assertContext();
       return { state, rules, completed };
+    },
+    /** Avisos que llegaron a este teléfono, del más reciente al más antiguo. */
+    async activity(limit: number): Promise<AgendaActivity[]> {
+      assertContext();
+      const rows = await db.all<{
+        occurrence_id: string;
+        received_at: string | null;
+        opened_at: string | null;
+      }>(
+        `SELECT o.occurrence_id,
+           MIN(CASE WHEN o.event<>'abierto' THEN e.created_at END) AS received_at,
+           MIN(CASE WHEN o.event='abierto' THEN e.created_at END) AS opened_at
+         FROM qc_agenda_observation o
+         JOIN qc_gateway_outbox e
+           ON e.id=o.operation_id AND e.owner=o.owner AND e.environment=o.environment
+         WHERE o.owner=? AND o.environment=?
+         GROUP BY o.occurrence_id
+         ORDER BY MAX(e.created_at) DESC,o.occurrence_id DESC LIMIT ?`,
+        [...keys, limit],
+      );
+      const rules = new Map(
+        (
+          await db.all<{ id: string; rule_json: string }>(
+            'SELECT id,rule_json FROM qc_agenda_rule WHERE owner=? AND environment=?',
+            keys,
+          )
+        ).map((v) => [v.id, JSON.parse(v.rule_json) as GatewayRecordatorio]),
+      );
+      assertContext();
+      return rows.flatMap((row) => {
+        const occurrence = parseOccurrenceId(row.occurrence_id);
+        if (!occurrence) return [];
+        const rule = rules.get(occurrence.id);
+        return [
+          {
+            id: row.occurrence_id,
+            tipo: rule?.tipo ?? null,
+            titulo: rule?.titulo ?? null,
+            programadoEn: agendaInstant(occurrence.date, occurrence.time),
+            // Si la app se enteró del aviso recién al abrirlo, no se sabe cuándo llegó.
+            recibidoEn: row.received_at === row.opened_at ? null : row.received_at,
+            abiertoEn: row.opened_at,
+          },
+        ];
+      });
     },
     async acknowledge(value: GatewayRecordatorioEnvelope, id: string) {
       assertContext();

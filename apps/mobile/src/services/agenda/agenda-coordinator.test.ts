@@ -9,6 +9,7 @@ import type {
 import { AGENDA_POLICY, reminderOccurrence } from '@quimiocare/contracts/agenda';
 import { createSqliteTestHarness } from '../../data/local/testing/sqlite-test-harness';
 import { migrateDatabase } from '../../data/local/migrations';
+import { agendaRepository } from '../../data/agenda/agenda-repository';
 import { enqueueOperational } from '../../data/agenda/operational-outbox';
 import {
   AgendaCoordinator,
@@ -405,6 +406,80 @@ describe('Push y respaldo local de agenda (lógica, aceptación Android aparte)'
     expect(await s.coordinator.observe(data, 'opened')).toBe('/vitales/registrar');
     await s.coordinator.observe(data, 'opened');
     expect(await s.db.first('SELECT count(*) AS n FROM qc_gateway_outbox')).toEqual({ n: 2 });
+  });
+  describe('historial de avisos que llegaron a este teléfono', () => {
+    it('muestra una sola vez el aviso recibido por push y luego abierto', async () => {
+      const s = await setup([{ ...rule, tipo: 'epro', titulo: 'Responder cuestionario' }]);
+      await s.coordinator.reconcile();
+      expect(await s.coordinator.repository.activity(25)).toEqual([]);
+      s.setNow('2026-10-29T11:00:10Z');
+      await s.coordinator.processPush(s.payload);
+      const received = {
+        id: s.payload.ocurrencia_id,
+        tipo: 'epro',
+        titulo: 'Responder cuestionario',
+        programadoEn: '2026-10-29T11:00:00.000Z',
+        recibidoEn: '2026-10-29T11:00:10Z',
+        abiertoEn: null,
+      };
+      expect(await s.coordinator.repository.activity(25)).toEqual([received]);
+      const data = [...s.native.pending.values()].find((v) => v.at === null)!.data;
+      s.setNow('2026-10-29T11:03:00Z');
+      await s.coordinator.observe(data, 'opened');
+      expect(await s.coordinator.repository.activity(25)).toEqual([
+        { ...received, abiertoEn: '2026-10-29T11:03:00Z' },
+      ]);
+    });
+    it('incluye la alarma de respaldo y conserva el aviso si se elimina el recordatorio', async () => {
+      const s = await setup();
+      await s.coordinator.reconcile();
+      const data = [...s.native.pending.values()][0]!.data;
+      s.setNow('2026-10-29T11:02:01Z');
+      await s.coordinator.observe(data, 'received');
+      await s.coordinator.repository.acknowledgeDelete(rule.id);
+      expect(await s.coordinator.repository.activity(25)).toEqual([
+        {
+          id: s.payload.ocurrencia_id,
+          tipo: null,
+          titulo: null,
+          programadoEn: '2026-10-29T11:00:00.000Z',
+          recibidoEn: '2026-10-29T11:02:01Z',
+          abiertoEn: null,
+        },
+      ]);
+    });
+    it('no inventa la hora de llegada si la app se enteró del aviso recién al abrirlo', async () => {
+      const s = await setup();
+      await s.coordinator.reconcile();
+      const data = [...s.native.pending.values()][0]!.data;
+      s.setNow('2026-10-29T11:05:00Z');
+      await s.coordinator.observe(data, 'opened');
+      expect(await s.coordinator.repository.activity(25)).toMatchObject([
+        { recibidoEn: null, abiertoEn: '2026-10-29T11:05:00Z' },
+      ]);
+    });
+    it('ordena del más reciente al más antiguo, respeta el límite y no mezcla cuentas', async () => {
+      const s = await setup([{ ...rule, horas: ['08:00', '09:00'] }]);
+      await s.coordinator.reconcile();
+      const at = (hour: string) =>
+        [...s.native.pending.values()].find((v) =>
+          v.data.payload.ocurrencia_id.endsWith('2026-10-29:' + hour),
+        )!.data;
+      const [first, second] = [at('0800'), at('0900')];
+      s.setNow('2026-10-29T11:01:00Z');
+      await s.coordinator.observe(first, 'received');
+      s.setNow('2026-10-29T12:01:00Z');
+      await s.coordinator.observe(second, 'received');
+      const ids = async (limit: number) =>
+        (await s.coordinator.repository.activity(limit)).map((v) => v.id);
+      expect(await ids(25)).toEqual([second.payload.ocurrencia_id, first.payload.ocurrencia_id]);
+      expect(await ids(1)).toEqual([second.payload.ocurrencia_id]);
+      for (const other of [
+        { ...binding, environment: 'otro' },
+        { ...binding, owner: '22222222-2222-4222-8222-222222222222' },
+      ])
+        expect(await agendaRepository(s.db, other, () => undefined).activity(25)).toEqual([]);
+    });
   });
   it('abrir el aviso de un medicamento lleva a su registro sin confirmar ninguna toma', async () => {
     const medicationId = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
