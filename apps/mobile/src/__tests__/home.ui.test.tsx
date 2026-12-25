@@ -20,7 +20,7 @@ jest.mock('../features/profile/IdentityProfileScreens', () => {
 /// <reference types="jest" />
 
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Linking } from 'react-native';
+import { Linking, StyleSheet } from 'react-native';
 
 const mockRouterPush = jest.fn();
 const mockEproHub = jest.fn();
@@ -398,6 +398,20 @@ describe('HomeScreen UI tests (Bloque 2)', () => {
     expect(greetingDesync).toBe('Hola, te damos la bienvenida');
     expect(greetingDesync).not.toContain('Paciente A');
   });
+
+  it.each([
+    ['María Elena Morales', 'row-reverse'],
+    ['plataformaoncologica ubb', 'column'],
+  ])(
+    'en el saludo de «%s» la tarjeta usa %s para no cortar el nombre',
+    async (nombre, direction) => {
+      mockRepository.profile.mockResolvedValue({ ...mockProfile, nombre });
+      await render(<HomeScreen />);
+      expect(await screen.findByText(`Hola, ${nombre}`)).toBeTruthy();
+      const hero = screen.getByTestId('mascot-hero-reposo');
+      expect(StyleSheet.flatten(hero.props.style)).toMatchObject({ flexDirection: direction });
+    },
+  );
 
   it('muestra el MascotHero (pose reposo) y el acceso secundario a Mis medicamentos, Avisos, Recordatorios, Reportes y Asistente', async () => {
     await render(<HomeScreen />);
