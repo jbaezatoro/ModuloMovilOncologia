@@ -106,7 +106,9 @@ export function IdentityScreen() {
               closing: 'Cerrando sesión',
               profile_incomplete: 'Datos personales pendientes',
               terms_pending: 'Términos pendientes',
-              clinical_incomplete: 'Tratamiento sin vincular',
+              clinical_incomplete: snapshot.stale
+                ? 'Comprobando sesión'
+                : 'Tratamiento sin vincular',
               service_unavailable: 'Servicio no disponible',
               preparing_storage: 'Preparando almacenamiento',
             }[snapshot.state]

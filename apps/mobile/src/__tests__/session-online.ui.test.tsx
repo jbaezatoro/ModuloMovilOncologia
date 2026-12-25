@@ -23,7 +23,7 @@ jest.mock('expo-router', () => ({
   },
   useCanGoBack: () => false,
 }));
-import { OnlineConsentScreen } from '../features/access/SessionScreens';
+import { IdentityScreen, OnlineConsentScreen } from '../features/access/SessionScreens';
 import { formatDate } from '../data/local/repository';
 const owner = '964d32f1-6941-579f-9f08-b60342194da9',
   term = '8fa30249-41a0-434f-a624-36dfba1c0cd1',
@@ -272,4 +272,18 @@ describe('Online consent in the actual screen and session adapter', () => {
       screen.queryByRole('button', { name: 'Acepto y autorizo el tratamiento de mis datos' }),
     ).toBeNull();
   });
+});
+
+it('«Sesión y permisos» solo dice que falta vincular cuando está comprobado', async () => {
+  const { session } = await setup();
+  const base = { ...session.getSnapshot(), state: 'clinical_incomplete' as const };
+  const snapshot = jest.spyOn(session, 'getSnapshot').mockReturnValue({ ...base, stale: true });
+  const view = await render(<IdentityScreen />);
+  expect(screen.getByText('Comprobando sesión')).toBeTruthy();
+  expect(screen.queryByText('Tratamiento sin vincular')).toBeNull();
+  await view.unmount();
+
+  snapshot.mockReturnValue({ ...base, stale: false });
+  await render(<IdentityScreen />);
+  expect(screen.getByText('Tratamiento sin vincular')).toBeTruthy();
 });

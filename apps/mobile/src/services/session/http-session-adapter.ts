@@ -702,7 +702,10 @@ export class HttpSessionAdapter implements SessionAdapter {
           ? null
           : !check.canUpload(consent, terms)
             ? 'Los envíos están pausados hasta confirmar los términos vigentes. Puedes seguir registrando y consultar tu historial.'
-            : 'Falta vincular tu tratamiento con tu equipo de salud. Puedes seguir registrando y consultar tu historial.',
+            : this.snapshot.stale
+              ? // Con una copia sin comprobar no se puede afirmar que falte la vinculación.
+                'Estamos comprobando tus datos. Puedes seguir registrando y consultar tu historial.'
+              : 'Falta vincular tu tratamiento con tu equipo de salud. Puedes seguir registrando y consultar tu historial.',
       });
     } catch (error) {
       this.assert(epoch, owner);

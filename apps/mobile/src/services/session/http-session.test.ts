@@ -1,6 +1,7 @@
 import { describe, it, expect, vi } from 'vitest';
 import { randomUUID } from 'node:crypto';
 import { HttpSessionAdapter } from './http-session-adapter';
+import { needsSessionRecovery } from './session-recovery';
 import { DeviceClient } from './device-client';
 import { sessionConfig } from './session-config';
 import type { CredentialVault } from './credential-vault';
@@ -537,6 +538,56 @@ describe('HTTP identity, credentials and account isolation', () => {
     expect(h.session.getSnapshot().identity?.clinicalStatus).toBe('unavailable');
     expect(h.session.getSnapshot().stale).toBe(true);
     expect(h.session.getSnapshot().uploadAllowed).toBe(false);
+  });
+  describe('no afirma que falte la vinculación con datos sin comprobar', () => {
+    const checking =
+      'Estamos comprobando tus datos. Puedes seguir registrando y consultar tu historial.';
+    it('al abrir la app, mientras el perfil todavía se está consultando', async () => {
+      const h = harness();
+      await login(h);
+      let release = () => {};
+      const waiting = new Promise<void>((resolve) => (release = resolve));
+      const session = new HttpSessionAdapter({
+        config,
+        vault: h.vault,
+        newId: randomUUID,
+        fetch: async (input, init) => {
+          if (String(input).endsWith('/api/v1/auth/me')) await waiting;
+          return h.fake(input, init);
+        },
+      });
+      const restoring = session.restore();
+      await vi.waitFor(() => expect(session.getState()).toBe('reauthenticating'));
+      await session.refreshConsent();
+      expect(session.getSnapshot()).toMatchObject({
+        message: checking,
+        stale: true,
+        uploadAllowed: false,
+      });
+      // La recuperación automática debe seguir activa.
+      expect(needsSessionRecovery(session.getSnapshot())).toBe(true);
+      release();
+      await restoring;
+      expect(session.getSnapshot()).toMatchObject({
+        state: 'context_ready',
+        message: null,
+        uploadAllowed: true,
+      });
+    });
+    it('cuando el servidor no pudo entregar el perfil clínico', async () => {
+      const h = harness();
+      await login(h);
+      h.setClinical(503);
+      await h.session.refreshIdentity();
+      expect(h.session.getSnapshot()).toMatchObject({ message: checking, uploadAllowed: false });
+      expect(needsSessionRecovery(h.session.getSnapshot())).toBe(true);
+    });
+    it('si el servidor confirma que falta, lo sigue avisando', async () => {
+      const h = harness();
+      h.setTreatment(404);
+      await login(h);
+      expect(h.session.getSnapshot().message).toContain('Falta vincular tu tratamiento');
+    });
   });
   it('distinguishes confirmed 404 profile/treatment absence from 503', async () => {
     const h = harness();
