@@ -70,7 +70,7 @@ export function MedicalTeamScreen() {
           <InfoCard key={prof.id}>
             <SectionTitle>{prof.nombre}</SectionTitle>
             <DetailRow label="Especialidad" value={prof.especialidad} />
-            {prof.email ? <DetailRow label="Correo" value={prof.email} /> : null}
+            {prof.email ? <DetailRow label="Correo" value={prof.email} layout="fit" /> : null}
             <DetailRow label="Vinculado desde" value={formatDate(prof.fecha_vinculacion)} />
             <StatusPill>
               Equipo tratante activo · Información recibida el {formatDate(prof.obtenido_en)}

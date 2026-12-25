@@ -2,6 +2,7 @@ jest.mock('../features/home/MedicationDaySection', () => ({ MedicationDaySection
 jest.mock('../features/sync/GlobalStatusNotice', () => ({ RecordsStatusCard: () => null }));
 import type { SqlConnection } from '../data/local/core/sql';
 let mockIdentity: unknown = null;
+let mockSessionState = 'context_ready';
 jest.mock('../features/profile/IdentityProfileScreens', () => {
   const actual = jest.requireActual('../features/profile/IdentityProfileScreens');
   return {
@@ -9,7 +10,7 @@ jest.mock('../features/profile/IdentityProfileScreens', () => {
     useProfileIdentity: () => ({
       identity: mockIdentity,
       session: null,
-      snapshot: { identity: mockIdentity },
+      snapshot: { identity: mockIdentity, state: mockSessionState },
       trackOperation: (fn: () => unknown) => fn(),
       isClosing: false,
     }),
@@ -19,7 +20,7 @@ jest.mock('../features/profile/IdentityProfileScreens', () => {
 /// <reference types="jest" />
 
 import { fireEvent, render, screen } from '@testing-library/react-native';
-import { Linking } from 'react-native';
+import { Linking, StyleSheet } from 'react-native';
 
 const mockRouterPush = jest.fn();
 const mockEproHub = jest.fn();
@@ -398,6 +399,20 @@ describe('HomeScreen UI tests (Bloque 2)', () => {
     expect(greetingDesync).not.toContain('Paciente A');
   });
 
+  it.each([
+    ['María Elena Morales', 'row-reverse'],
+    ['plataformaoncologica ubb', 'column'],
+  ])(
+    'en el saludo de «%s» la tarjeta usa %s para no cortar el nombre',
+    async (nombre, direction) => {
+      mockRepository.profile.mockResolvedValue({ ...mockProfile, nombre });
+      await render(<HomeScreen />);
+      expect(await screen.findByText(`Hola, ${nombre}`)).toBeTruthy();
+      const hero = screen.getByTestId('mascot-hero-reposo');
+      expect(StyleSheet.flatten(hero.props.style)).toMatchObject({ flexDirection: direction });
+    },
+  );
+
   it('muestra el MascotHero (pose reposo) y el acceso secundario a Mis medicamentos, Avisos, Recordatorios, Reportes y Asistente', async () => {
     await render(<HomeScreen />);
 
@@ -431,6 +446,19 @@ describe('HomeScreen UI tests (Bloque 2)', () => {
     expect(screen.queryByText('Signos de alarma y ayuda urgente')).toBeNull();
     expect(screen.queryByText('Cerrar sesión')).toBeNull();
     expect(screen.getByRole('button', { name: 'Mis medicamentos' })).toBeTruthy();
+  });
+
+  it('explica en la tarjeta del cuestionario que faltan los términos, no internet', async () => {
+    mockSessionState = 'terms_pending';
+    mockEproHub.mockResolvedValue({ status: null, current: null, drafts: [], captures: [] });
+    try {
+      await render(<HomeScreen />);
+      expect(
+        await screen.findByText('Acepta los términos para recibir el cuestionario.'),
+      ).toBeTruthy();
+    } finally {
+      mockSessionState = 'context_ready';
+    }
   });
 
   it('variante sin tratamiento vinculado: muestra aviso tranquilo y botón para solicitar código', async () => {

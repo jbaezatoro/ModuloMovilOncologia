@@ -27,6 +27,9 @@ import {
 import { theme } from '../../theme';
 import { consumeHomeScrollToTop, subscribeHomeScrollToTop } from './home-scroll-signal';
 
+// Letras que caben en una línea junto a la mascota. Una palabra más larga se partiría.
+const MAX_WORD_BESIDE_MASCOT = 14;
+
 export function resolveHomeGreeting(options: {
   loadingProfile: boolean;
   profile: PatientProfileRecord | null;
@@ -132,7 +135,7 @@ export function HomeScreen() {
   } = useReminderStatus({ tipo: 'registro_vitales' });
 
   const [resumingNotices, setResumingNotices] = useState(false);
-  const { identity } = useProfileIdentity();
+  const { identity, snapshot: sessionSnapshot } = useProfileIdentity();
   const isUnlinked = Boolean(identity && identity.treatmentStatus !== 'available');
 
   useFocusEffect(
@@ -388,6 +391,7 @@ export function HomeScreen() {
         title={greetingText}
         description="Tus registros y cuidados diarios en este teléfono."
         compact
+        stacked={greetingText.split(/\s+/).some((word) => word.length > MAX_WORD_BESIDE_MASCOT)}
       />
 
       {isUnlinked ? (
@@ -419,7 +423,7 @@ export function HomeScreen() {
               ? 'Consultando tu seguimiento…'
               : dailyStatusError
                 ? 'Abre el formulario para reintentar.'
-                : eproHomeDescription(dailyStatus)
+                : eproHomeDescription(dailyStatus, undefined, sessionSnapshot)
           }
           icon="clipboard"
           href="/formulario"

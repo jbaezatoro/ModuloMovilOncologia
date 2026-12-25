@@ -138,6 +138,8 @@ export interface MascotHeroProps {
   description?: string;
   compact?: boolean;
   centered?: boolean;
+  /** Pone la mascota arriba para que el texto use todo el ancho de la tarjeta. */
+  stacked?: boolean;
   testID?: string;
 }
 
@@ -148,6 +150,7 @@ export function MascotHero({
   description,
   compact = false,
   centered = false,
+  stacked = false,
   testID,
 }: MascotHeroProps) {
   const { theme: appTheme } = useAppTheme();
@@ -159,6 +162,7 @@ export function MascotHero({
       style={[
         styles.heroCard,
         compact ? styles.heroRow : isCentered ? styles.heroCentered : styles.heroRow,
+        stacked && styles.heroCentered,
         {
           backgroundColor: appTheme.colors.surface,
           borderColor: appTheme.colors.cardBorder ?? appTheme.colors.border,
@@ -166,7 +170,13 @@ export function MascotHero({
       ]}
     >
       <MascotAvatar pose={pose} size={compact ? 'md' : isCentered ? 'hero' : 'lg'} framed={false} />
-      <View style={[styles.heroCopy, isCentered && styles.heroCopyCentered]}>
+      <View
+        style={[
+          styles.heroCopy,
+          isCentered && styles.heroCopyCentered,
+          stacked && styles.heroCopyStacked,
+        ]}
+      >
         {eyebrow ? (
           <Text
             style={[
@@ -233,6 +243,10 @@ const styles = StyleSheet.create({
   heroCopyCentered: {
     alignItems: 'center',
     flex: 0,
+  },
+  heroCopyStacked: {
+    flex: 0,
+    width: '100%',
   },
   eyebrow: {
     fontFamily: 'NunitoSans-Bold',

@@ -1,7 +1,7 @@
 /// <reference types="jest" />
 
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
-import { AccessibilityInfo, Alert } from 'react-native';
+import { AccessibilityInfo, StyleSheet, Alert } from 'react-native';
 
 // El aviso de identificación aparece antes de cada «Compartir». Por defecto las pruebas lo confirman.
 let mockShareChoice: 'Compartir' | 'Cancelar' = 'Compartir';
@@ -73,7 +73,7 @@ jest.mock('../providers/ThemeProvider', () => ({
 const mockPatientProfile = {
   paciente_id: 'paciente-a',
   nombre: 'María González',
-  rut: '12.345.678-9',
+  rut: '123456785',
   email: 'maria@ejemplo.com',
   telefono: '+56912345678',
   fecha_nacimiento: '1975-04-12',
@@ -231,6 +231,23 @@ describe('Profile y Reports UI (Bloque 5)', () => {
       await waitFor(() => {
         expect(screen.getByText('María González')).toBeTruthy();
       });
+
+      // El correo va a la derecha y usa todo el espacio libre, sin reservar la mitad para el nombre
+      // del campo. Si no cabe, baja completo a la línea siguiente.
+      expect(StyleSheet.flatten(screen.getByText('Correo').props.style)).toMatchObject({ flex: 0 });
+      expect(StyleSheet.flatten(screen.getByText('maria@ejemplo.com').props.style)).toMatchObject({
+        flex: 0,
+        flexGrow: 1,
+        flexShrink: 1,
+        textAlign: 'right',
+      });
+      // El nombre usa el mismo espacio: una palabra larga no se parte en varias líneas.
+      expect(StyleSheet.flatten(screen.getByText('María González').props.style)).toMatchObject({
+        flex: 0,
+        flexGrow: 1,
+        flexShrink: 1,
+      });
+      expect(screen.getByText('12.345.678-5')).toBeTruthy();
 
       // Los tres destinos del diseño, más los datos del paciente que se pueden editar.
       expect(screen.getByRole('button', { name: 'Actualizar mis datos' })).toBeTruthy();
