@@ -41,6 +41,26 @@ interface UpcomingItem {
   zonaHoraria?: string | null;
 }
 
+/** Aviso que ya llegó, venga de la agenda compartida o de los recordatorios antiguos. */
+interface ActivityItem {
+  id: string;
+  tipo: UpcomingItem['tipo'] | null;
+  titulo?: string | null;
+  fechaPrevistaUtc: string;
+  recibidaObservadaEn: string | null;
+  abiertaEn: string | null;
+  error: string | null;
+}
+
+const SHARED_KINDS = {
+  signos: 'registro_vitales',
+  epro: 'cuestionario_diario',
+  medicacion: 'medicacion',
+} as const;
+
+const lastActivity = (item: ActivityItem) =>
+  Math.max(Date.parse(item.recibidaObservadaEn ?? '') || 0, Date.parse(item.abiertaEn ?? '') || 0);
+
 /** Nombre, icono y acción de cada tipo de aviso; el botón lleva a donde se responde. */
 const NOTICE_KINDS = {
   registro_vitales: {
@@ -196,21 +216,35 @@ export function NoticesTrayScreen() {
   );
 
   // 2. Pestaña «Actividad»: del más reciente al más antiguo (por hora de apertura o, si no, de recepción)
-  const loadActivity = useCallback(async (): Promise<NotificationItem[]> => {
-    if (!repository?.reminders?.listNotifications) return [];
-    return repository.reminders.listNotifications({
-      limit,
-      soloObservadas: true,
-      orderBy: 'actividad_reciente',
-    });
-  }, [repository, limit]);
+  const loadActivity = useCallback(async (): Promise<ActivityItem[]> => {
+    const legacy: ActivityItem[] = repository?.reminders?.listNotifications
+      ? await repository.reminders.listNotifications({
+          limit,
+          soloObservadas: true,
+          orderBy: 'actividad_reciente',
+        })
+      : [];
+    if (!sharedAgenda) return legacy;
+    const shared = (await sharedAgenda.repository.activity(limit)).map(
+      (item): ActivityItem => ({
+        id: item.id,
+        tipo: item.tipo && SHARED_KINDS[item.tipo],
+        titulo: item.titulo,
+        fechaPrevistaUtc: item.programadoEn,
+        recibidaObservadaEn: item.recibidoEn,
+        abiertaEn: item.abiertoEn,
+        error: null,
+      }),
+    );
+    return [...shared, ...legacy].sort((a, b) => lastActivity(b) - lastActivity(a)).slice(0, limit);
+  }, [repository, sharedAgenda, limit]);
 
   const {
     value: activityItems,
     loading: loadingActivity,
     error: errorActivity,
     refresh: refreshActivity,
-  } = useFocusedValue(loadActivity, [] as NotificationItem[], {
+  } = useFocusedValue(loadActivity, [] as ActivityItem[], {
     queryKey: `${patientId ?? 'default'}:reminders:activity:${limit}`,
     context: RemindersRevisionContext,
   });
@@ -229,7 +263,7 @@ export function NoticesTrayScreen() {
     context: RemindersRevisionContext,
   });
 
-  const getActivityBadge = (item: NotificationItem) => {
+  const getActivityBadge = (item: ActivityItem) => {
     if (item.abiertaEn) {
       return <StatusPill>Abierto</StatusPill>;
     }
@@ -449,13 +483,19 @@ export function NoticesTrayScreen() {
           ) : (
             <View style={styles.listContainer}>
               {activityItems.map((item) => {
-                const kind = NOTICE_KINDS[item.tipo];
+                const kind = item.tipo ? NOTICE_KINDS[item.tipo] : null;
                 return (
                   <InfoCard key={item.id}>
                     <View style={styles.cardHeader}>
                       <View style={styles.typeBadge}>
-                        <Feather name={kind.icon} size={18} color={appTheme.colors.primary} />
-                        <Text style={styles.typeText}>{kind.title}</Text>
+                        <Feather
+                          name={kind?.icon ?? 'clock'}
+                          size={18}
+                          color={appTheme.colors.primary}
+                        />
+                        <Text style={styles.typeText}>
+                          {item.titulo ?? kind?.title ?? 'Recordatorio'}
+                        </Text>
                       </View>
                       {getActivityBadge(item)}
                     </View>
@@ -474,13 +514,15 @@ export function NoticesTrayScreen() {
                       <DetailRow label="Problema" value="No se pudo programar" />
                     ) : null}
 
-                    <View style={styles.cardActions}>
-                      <VisualButton
-                        label={kind.action}
-                        secondary
-                        onPress={() => router.push(kind.href)}
-                      />
-                    </View>
+                    {kind ? (
+                      <View style={styles.cardActions}>
+                        <VisualButton
+                          label={kind.action}
+                          secondary
+                          onPress={() => router.push(kind.href)}
+                        />
+                      </View>
+                    ) : null}
                   </InfoCard>
                 );
               })}

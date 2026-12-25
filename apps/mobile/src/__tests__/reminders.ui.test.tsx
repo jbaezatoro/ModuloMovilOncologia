@@ -614,6 +614,50 @@ describe('Incremento 5: UI de Recordatorios y Avisos Locales', () => {
       expect(openSettingsSpy).toHaveBeenCalled();
     });
 
+    it('Actividad muestra los avisos de la agenda compartida que llegaron al teléfono', async () => {
+      const localData = mockUseLocalData() as Record<string, unknown>;
+      const activity = jest.fn().mockResolvedValue([
+        {
+          id: 'ocurrencia-abierta',
+          tipo: 'epro',
+          titulo: 'Mi cuestionario',
+          programadoEn: '2026-10-16T12:00:00.000Z',
+          recibidoEn: '2026-10-16T12:00:10.000Z',
+          abiertoEn: '2026-10-16T12:03:00.000Z',
+        },
+        {
+          id: 'ocurrencia-eliminada',
+          tipo: null,
+          titulo: null,
+          programadoEn: '2026-10-15T12:00:00.000Z',
+          recibidoEn: '2026-10-15T12:00:10.000Z',
+          abiertoEn: null,
+        },
+      ]);
+      mockUseLocalData.mockReturnValue({
+        ...localData,
+        sharedAgenda: {
+          read: jest.fn().mockResolvedValue({ rules: [] }),
+          repository: { activity },
+        },
+      });
+      try {
+        await render(<NoticesTrayScreen />);
+        await fireEvent.press(await screen.findByRole('tab', { name: 'Ver actividad' }));
+        expect(await screen.findByText('Mi cuestionario')).toBeTruthy();
+        expect(screen.getByText('Abierto')).toBeTruthy();
+        expect(screen.getByText('Recordatorio')).toBeTruthy();
+        expect(screen.getByText('Recibido')).toBeTruthy();
+        expect(screen.queryByText('Sin avisos en esta vista')).toBeNull();
+        const actions = screen.getAllByRole('button', { name: 'Responder cuestionario' });
+        expect(actions).toHaveLength(1);
+        await fireEvent.press(actions[0]);
+        expect(mockRouterPush).toHaveBeenCalledWith('/formulario');
+      } finally {
+        mockUseLocalData.mockReturnValue(localData);
+      }
+    });
+
     it('muestra tarjeta de error con reintento si falla la consulta de Actividad', async () => {
       mockReminderRepo.listNotifications.mockRejectedValueOnce(
         new Error('Error de lectura en base de datos'),
