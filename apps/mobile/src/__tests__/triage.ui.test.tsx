@@ -269,6 +269,35 @@ describe('Orientación de síntomas con UKONS v3', () => {
     expect(screen.getByText(/Mídete la temperatura/)).toBeTruthy();
   });
 
+  it.each([
+    ['36,8', 'Sí', 'Rojo · Temperatura 36,8 °C y malestar general'],
+    ['38,2', 'Sí', 'Rojo · Temperatura 38,2 °C y malestar general'],
+    ['38,2', 'No sé', 'Rojo · Temperatura 38,2 °C'],
+    ['36,8', 'No', 'Verde · Temperatura 36,8 °C'],
+    [null, 'Sí', 'Rojo · Malestar general sin temperatura medida'],
+    [null, 'No sé', 'Rojo · Sin temperatura medida y sin saber si hay malestar general'],
+  ])(
+    'con quimioterapia, temperatura %s y malestar «%s» muestra «%s»',
+    async (temperature, unwell, text) => {
+      await basics({ temperature, unwell });
+      await press('Continuar');
+      await act(async () => {
+        await press('No tengo ninguno de estos problemas');
+      });
+      expect(screen.getByText(text)).toBeTruthy();
+    },
+  );
+
+  it('sin tratamiento, el malestar respondido antes no aparece como motivo', async () => {
+    await basics({ temperature: '38,2', unwell: 'Sí' });
+    await press(/^No: ¿Estás recibiendo quimioterapia/);
+    await press('Continuar');
+    await act(async () => {
+      await press('No tengo ninguno de estos problemas');
+    });
+    expect(screen.getByText('Rojo · Temperatura 38,2 °C')).toBeTruthy();
+  });
+
   it('no permite continuar sin temperatura válida ni respuestas obligatorias', async () => {
     await render(<TriageScreen />);
     await press('Comenzar');
