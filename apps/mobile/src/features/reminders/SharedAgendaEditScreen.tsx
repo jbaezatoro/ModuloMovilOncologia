@@ -580,6 +580,8 @@ const createStyles = (theme: AppTheme) =>
     },
     presetChipText: {
       fontSize: 13,
+      // «Fin de semana» puede ocupar dos líneas: sin esto, la segunda queda pegada a la izquierda.
+      textAlign: 'center',
       fontFamily: theme.typography.label.fontFamily,
       fontWeight: '600',
       color: theme.colors.secondary,

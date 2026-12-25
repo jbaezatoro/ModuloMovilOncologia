@@ -301,6 +301,44 @@ describe('HomeScreen UI tests (Bloque 2)', () => {
     },
   );
 
+  it.each([
+    {
+      caso: 'un solo horario en pausa abre ese horario',
+      rulesCount: 1,
+      texto: 'Este horario está en pausa.',
+      destino: '/recordatorios/editar?id=rule-vitales-1',
+    },
+    {
+      caso: 'varios horarios en pausa abren la lista para elegir cuál activar',
+      rulesCount: 3,
+      texto: 'Tus horarios de medición están en pausa.',
+      destino: '/recordatorios',
+    },
+  ])('«Activar o revisar horarios»: $caso', async ({ rulesCount, texto, destino }) => {
+    const previous = mockReminderState;
+    mockReminderState = {
+      ...previous,
+      loading: false,
+      evaluation: {
+        ...previous.evaluation,
+        status: 'rule_disabled',
+        deviceAvailability: 'available',
+        ruleId: 'rule-vitales-1',
+        rulesCount,
+        enabledRulesCount: 0,
+      },
+    };
+    try {
+      await render(<HomeScreen />);
+      expect(screen.getByText(texto)).toBeTruthy();
+      await fireEvent.press(screen.getByRole('button', { name: 'Activar o revisar horarios' }));
+      expect(mockRouterPush).toHaveBeenCalledTimes(1);
+      expect(mockRouterPush).toHaveBeenCalledWith(destino);
+    } finally {
+      mockReminderState = previous;
+    }
+  });
+
   it('permite acceso al registro manual de signos vitales cuando deviceAvailability === permission_required', async () => {
     mockReminderState = {
       ...mockReminderState,
